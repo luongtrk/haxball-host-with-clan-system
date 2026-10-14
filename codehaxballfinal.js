@@ -6062,7 +6062,11 @@ async function startPenaltyShootout() {
 }
 
 async function endPenaltyShootout(winner) {
-  // 1. Trả cầu thủ về đúng đội để chuẩn bị tổng kết
+  // 1. DỪNG TRẬN ĐẤU NGAY LẬP TỨC: Ngăn không cho bất kỳ cầu thủ nào bị spawn vào sân penalty
+  room.stopGame();
+  isPlaying = false;
+
+  // 2. Trả cầu thủ về đúng đội ở sảnh chờ (Lúc này trận đã dừng, KHÔNG ai bị spawn vào sân)
   for (let i = 0; i < 2; i++) {
     for (const id of game.penalty.groups[i]) {
       await room.setPlayerTeam(id, i + 1);
@@ -6071,24 +6075,32 @@ async function endPenaltyShootout(winner) {
 
   room.reorderPlayers(Object.values(captains), true);
 
-  // 2. Cập nhật người thắng chung cuộc
+  // 3. Cập nhật người thắng chung cuộc và tổng kết trận đấu
   prevWinner = winner;
-
-  // 🎯 GỌI HÀM TỔNG KẾT TẠI ĐÂY
-  // Lúc này dữ liệu Pen (+1/-1 điểm) đã được cộng thẳng vào object của trận 120p
   handlePostGame(winner);
-
-  room.stopGame(); // Dừng trận đấu
 
   isTakingPenalty = false;
   isPicking = false;
 
-  // 3. Load lại map phù hợp
+  // 4. Load lại map phù hợp
   let playerCount = getNonAfkPlayers().length;
-  if (playerCount >= 8) loadStadium("5v5");
-  else if (playerCount >= 6) loadStadium("3v3");
-  else if (playerCount >= 2) loadStadium("1v1");
-  else loadStadium("training");
+  if (playerCount >= 8) await loadStadium("5v5");
+  else if (playerCount >= 6) await loadStadium("3v3");
+  else if (playerCount >= 2) await loadStadium("1v1");
+  else await loadStadium("training");
+
+  // 5. Đợi một chút để mọi người nhìn kết quả rồi chuyển sang Pick / Rand
+  await new Promise(r => setTimeout(r, AFTER_GAME_REST * 1000));
+
+  if (room.getScores() !== null || isPicking) return;
+
+  if (MODE == "rand") {
+    randPlayers();
+  } else {
+    if (stadium.name !== "training") {
+      pickPlayers();
+    }
+  };
 }
 
 async function takePenalty() {
@@ -6188,6 +6200,7 @@ function startPickMode() {
   requestPick();
 }
 async function pickPlayers() {
+  if (isPicking) return;
   let players = getNonAfkPlayers();
 
   let currentMaxPlayers = MAX_PLAYERS;
@@ -7024,7 +7037,7 @@ room.onGameStop = async function (byPlayer) {
   // Đợi một chút để mọi người nhìn kết quả
   await new Promise(r => setTimeout(r, AFTER_GAME_REST * 1000));
 
-  if (room.getScores() !== null) return;
+  if (room.getScores() !== null || isPicking) return;
 
   // Kích hoạt chế độ chọn người hoặc chia team ngẫu nhiên
   if (MODE == "rand") {
