@@ -3442,11 +3442,125 @@ function showSpecTable() {
   room.sendAnnouncement("Hướng dẫn: nhập số hoặc tag để chọn người chơi (VD: 2 hoặc @32MBVRAM). Nhập '0' để tự động chọn người chơi có thống kê tốt nhất", captains[pickTurn], YELLOW, "small", 0);
 }
 
+const AUTO_BAN_COMPACT_TERMS = [
+  // Xúc phạm Chủ tịch Hồ Chí Minh (không trùng "hochiminh")
+  "hochominh", "8keo", "tamkeo", "honghien",
+  "dmbacho", "dmmbacho", "dcmbacho", "ditbacho", "ditmebacho", "dubacho",
+  "bachongu", "bachocho", "bachosucvat", "chuibacho", "xucphambacho",
+  "dmhochiminh", "dithochiminh", "hochiminhngu", "dmhcm", "dithcm", "hcmngu",
+  // Xúc phạm Đảng Cộng sản
+  "dmcs", "dmmcs", "dcmcs", "ditcs", "ditmecs", "ducs",
+  "dcsngu", "dmdcs", "ditdcs", "dcscho",
+  "dmdangcs", "dmdangcongsan", "ditdangcs", "ditdangcongsan",
+  "dangcongsanngu", "congsanngu", "congsancho", "congsanrac", "congsansucvat",
+  "boncongsan", "lucongsan", "docongsan", "chongcong", "dietcong",
+  "fuckcs", "fckcs", "fuckdcs", "fuckcongsan", "anticongsan", "antics",
+  // Phản quốc / chống phá Việt Nam
+  "phanquoc", "phandong", "viettan", "nguyquyen",
+  "fuckvn", "fckvn", "fuckvietnam", "fckvietnam",
+  "vietnamngu", "vietnamcho", "vietnamrac", "dmvietnam", "ditvietnam",
+  "xoasovn", "xoasovietnam", "dietvn", "dietvietnam",
+  "calicon", "baque", "3que", "covangbasoc", "covang3soc", "co3que", "bannuochaidan", "kebannuoc"
+];
+
+const AUTO_BAN_SPACED_REGEX = /\b(?:v\s*n\s*c\s*h|ho\s+cho|bon\s+cs|lu\s+cs|do\s+cs|cs\s+ngu|cs\s+cho|dac\s+vu\s+cs|co\s+ba\s+que|co\s+3\s+que|co\s+vang\s+(?:ba|3)\s+soc|(?:dm|dmm|dcm|dit|ditme|fuck|fck)\s+dang)\b/;
+const AUTO_BAN_RAW_REGEX = /\b(?:phản\s+quốc|phản\s+động|phản\s+bội\s+tổ\s+quốc|cờ\s+vàng|(?:kẻ|lũ|bọn|đồ)\s+bán\s+nước|bán\s+nước\s+hại\s+dân|ngụy\s+quyền|đả\s+đảo\s+(?:đảng|cộng\s+sản|việt\s+nam|bác\s+hồ))\b/u;
+
+const AUTO_BAN_TARGET_COMPACT = ["hochiminh", "bacho", "chutichho", "dangcongsan", "congsan", "vietnam", "toquoc"];
+const AUTO_BAN_TARGET_SPACED_REGEX = /\b(?:ho\s+chi\s+minh|bac\s+ho|chu\s+tich\s+ho|cu\s+ho|hcm|dang\s+cong\s+san|cong\s+san|dcs|dcsvn|csvn|viet\s+nam|vietnam|to\s+quoc|vn)\b/;
+const AUTO_BAN_TARGET_RAW_REGEX = /\bđảng\b/u;
+
+const AUTO_BAN_INSULT_RAW_REGEX = /\b(?:ngu|lồn|cặc|địt|đụ|chó|đần|bẩn|rác|cứt|chết|xúc\s+phạm|chửi|đả\s+đảo|lật\s+đổ|xóa\s+sổ|diệt)\b/u;
+const AUTO_BAN_INSULT_SPACED_REGEX = /\b(?:dm|dmm|dcm|dcmm|dit|ditme|dme|du\s+me|du\s+ma|loz|l0z|cai\s+lon|con\s+lon|mat\s+lon|cac|cak|buoi|suc\s+vat|sucvat|mat\s+day|matday|khon\s+nan|khonnan|thoi\s+nat|thoinat|rac\s+ruoi|racruoi|vo\s+hoc|vohoc|oc\s+cho|occho|con\s+cho|thang\s+cho|do\s+cho|cho\s+de|da\s+dao|lat\s+do|xoa\s+so|xuc\s+pham|chui|fuck|fck|fuk|shit|bitch|trash|dog|scum|suck|sucks|anti|hate)\b/;
+
+function normalizePlayerNameForAutoBan(rawName) {
+  let cleaned = String(rawName || "");
+  if (typeof INVISIBLE_CHARACTERS !== "undefined" && Array.isArray(INVISIBLE_CHARACTERS)) {
+    for (const ch of INVISIBLE_CHARACTERS) {
+      if (ch && ch !== "\t") cleaned = cleaned.split(ch).join("");
+    }
+  }
+  cleaned = cleaned.replace(/[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFEFF\uFFA0]/g, "");
+
+  const cyrillicMap = {
+    "а": "a", "А": "A", "е": "e", "Е": "E", "о": "o", "О": "O",
+    "р": "p", "Р": "P", "с": "c", "С": "C", "х": "x", "Х": "X",
+    "у": "y", "У": "Y", "і": "i", "І": "I", "һ": "h", "Һ": "H",
+    "в": "b", "В": "B", "к": "k", "К": "K", "м": "m", "М": "M",
+    "н": "h", "Н": "H", "т": "t", "Т": "T"
+  };
+  cleaned = cleaned.replace(/[аАеЕоОрРсСхХуУіІһҺвВкКмМнНтТ]/g, ch => cyrillicMap[ch] || ch);
+
+  const nfkcLower = cleaned.normalize("NFKC").toLowerCase();
+  const rawLower = nfkcLower.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+  const noAccent = nfkcLower
+    .replace(/đ/g, "d")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  const spaced = noAccent.replace(/[^a-z0-9]+/g, " ").trim();
+  const compact = spaced.replace(/\s+/g, "");
+
+  const haxCompact = noAccent
+    .replace(/1/g, "l")
+    .replace(/[@4]/g, "a")
+    .replace(/0/g, "o")
+    .replace(/3/g, "e")
+    .replace(/[5$]/g, "s")
+    .replace(/[^a-z0-9]/g, "");
+
+  return { rawLower, spaced, compact, haxCompact };
+}
+
+function getAutoBanNameReason(playerName) {
+  const { rawLower, spaced, compact, haxCompact } = normalizePlayerNameForAutoBan(playerName);
+
+  // Rule 1: Cấm haxball.app kể cả chèn khoảng trắng, ký tự ẩn, dấu chấm hoặc leetspeak
+  if (haxCompact.includes("haxballapp") || /h+a+x+b+a+l+a+p{2,}/.test(haxCompact)) {
+    return "Tên chứa quảng cáo/domain bị cấm (haxball.app)";
+  }
+
+  // Rule 2: Từ khóa xúc phạm lãnh tụ, Đảng Cộng sản hoặc phản quốc trực tiếp
+  if (
+    AUTO_BAN_COMPACT_TERMS.some(term => compact.includes(term)) ||
+    AUTO_BAN_SPACED_REGEX.test(spaced) ||
+    AUTO_BAN_RAW_REGEX.test(rawLower)
+  ) {
+    return "Tên vi phạm nghiêm trọng quy định (xúc phạm lãnh tụ, Đảng Cộng sản hoặc chống phá Việt Nam)";
+  }
+
+  // Rule 3: Tổ hợp (Đối tượng nhạy cảm + Từ ngữ xúc phạm/chống phá)
+  const hasTarget =
+    AUTO_BAN_TARGET_COMPACT.some(term => compact.includes(term)) ||
+    AUTO_BAN_TARGET_SPACED_REGEX.test(spaced) ||
+    AUTO_BAN_TARGET_RAW_REGEX.test(rawLower);
+
+  if (hasTarget) {
+    const hasInsult =
+      AUTO_BAN_INSULT_RAW_REGEX.test(rawLower) ||
+      AUTO_BAN_INSULT_SPACED_REGEX.test(spaced);
+    if (hasInsult) {
+      return "Tên vi phạm nghiêm trọng quy định (xúc phạm lãnh tụ, Đảng Cộng sản hoặc chống phá Việt Nam)";
+    }
+  }
+
+  return null;
+}
+
 function isPlayerValid(player) {
   if (player.name.trim().length == 0) {
     room.kickPlayer(player.id, "Người chơi không có tên");
     return false;
   };
+  if (!(typeof SUPER_ADMIN_AUTHS !== "undefined" && SUPER_ADMIN_AUTHS.includes(player.auth))) {
+    const autoBanReason = getAutoBanNameReason(player.name);
+    if (autoBanReason) {
+      ban(player.id, `[AUTO-BAN] ${autoBanReason}`, 0);
+      room.sendAnnouncement(`🛡️ [AUTO-BAN] Đã tự động cấm vĩnh viễn 1 người chơi vi phạm quy định đặt tên.`, null, RED, "small-bold", 0);
+      return false;
+    }
+  }
   if (INVISIBLE_CHARACTERS.some(char => player.name.includes(char))) {
     room.kickPlayer(player.id, "Tên người chơi chứa kí tự không hợp lệ");
     return false;
