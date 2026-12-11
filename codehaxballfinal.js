@@ -1,4 +1,14 @@
-const SUPER_ADMIN_AUTHS = [""];
+const getEnv = (key, fallback = "") =>
+  typeof process !== "undefined" && process.env && typeof process.env[key] === "string"
+    ? process.env[key].trim()
+    : fallback;
+const getEnvList = (key) =>
+  getEnv(key)
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+const SUPER_ADMIN_AUTHS = getEnvList("SUPER_ADMIN_AUTHS");
 const MODE = "pick";
 const ROOM_NAME = `⚽𝘼𝙪𝙩𝙤 𝙍𝙤𝙤𝙢 (RANK & CLAN) | LỎ NHẤT VN`;
 const PUBLIC = true;
@@ -6,11 +16,9 @@ const ACTIVITY_TIMEOUT = 10;
 const AFK_TIMEOUT = 10 * 60;
 const FIRST_PICK_TIMEOUT = 15;
 const PICK_TIMEOUT = 25;
-const PAUSE_TIMEOUT = 15;
 const PENALTY_TIMEOUT = 10;
 const AFTER_GAME_REST = 2.5;
 const PREDICTION_PERIOD = 60;
-const MAX_SUBSTITUTIONS = 2;
 const MAX_PLAYERS = 5;
 const TIME_LIMIT = 4;
 const SCORE_LIMIT = 4;
@@ -39,6 +47,8 @@ const ROLE = {
   ADMIN: 1,
   SUPER_ADMIN: 2,
 };
+const DEFAULT_ELO = 1200;
+const ELO_MIN = 100;
 const PLAYER_SCORING_RULES = {
   goals: 5,
   assists: 2,
@@ -68,6 +78,23 @@ const EFFECT_NAMES = [
   "Bom Hạt Nhân (Nuke)",         // 12 (Đổi từ Bom hẹn giờ)
   "Mưa Sao Băng Chói Lòa",       // 13 (Thêm tính từ cho ngầu)
   "Bão Cuồng Phong Càn Quét"     // 14 (Đổi từ Lốc xoáy)
+];
+const EFFECT_PRICES = [
+  50,  // 0: Hào Quang Super Saiyan (Hiếm)
+  55,  // 1: Động Đất Kinh Hoàng (Hiếm)
+  25,  // 2: Vũ Điệu Chiến Thắng (Phổ thông)
+  25,  // 3: Sàn Nhảy Disco (Phổ thông)
+  90,  // 4: Thần La Thiên Chinh (Sử thi)
+  60,  // 5: Khung Thành Bùng Nổ (Hiếm)
+  30,  // 6: Mảnh Vỡ Hỗn Độn (Phổ thông)
+  35,  // 7: Pháo Sáng Di Động (Phổ thông)
+  70,  // 8: Cơn Mưa Đạn Xuyên Thấu (Hiếm)
+  150, // 9: Siêu Hố Đen Vũ Trụ (Huyền thoại)
+  175, // 10: Dải Ngân Hà Hoàng Kim (Huyền thoại)
+  100, // 11: Phi Lôi Thần Thuật (Sử thi)
+  200, // 12: Bom Hạt Nhân (Huyền thoại)
+  110, // 13: Mưa Sao Băng Chói Lòa (Sử thi)
+  120  // 14: Bão Cuồng Phong Càn Quét (Sử thi)
 ];
 // ===== HỆ THỐNG ANTI-TOXIC VOTEKICK =====
 const BAD_WORDS = ["chịch", "buòi", "buồi", "buoi", "đit", "fucking", "cunt", "dcmm", "đcmm", "me may", "con mẹ mày", "con me may", "loz", "lòn", "lon", "lồn", "cặc", "fuck", "bitch", "shit", "concac", "nigga", "địt", "con cac", "dit", "đmm", "ad ngu", "duma", "đụ", "backy", "namky", "bắc kỳ", "nam kỳ", "namki", "backi", "bac ky", "nam ky", "nam kì", "bắc kì"];
@@ -498,20 +525,20 @@ const PENALTY_MISS_COMMENTARIES = [
   "Sút hỏng. Đối thủ đã phán đoán thành công ý đồ dứt điểm.",
 ];
 
-const DISCORD_LOG_WEBHOOK = "";
-const DISCORD_WEBHOOK = "";
-const DISCORD_STATS_WEBHOOK = ""
+const DISCORD_LOG_WEBHOOK = getEnv("DISCORD_LOG_WEBHOOK");
+const DISCORD_WEBHOOK = getEnv("DISCORD_WEBHOOK");
+const DISCORD_STATS_WEBHOOK = getEnv("DISCORD_STATS_WEBHOOK");
 // ⚠️ WEBHOOK BÁO CÁO LỖI: Dùng cùng DISCORD_WEBHOOK hoặc thay bằng webhook riêng nếu muốn kênh riêng
-const DISCORD_REPORT_WEBHOOK = ""; // ← Đổi thành URL webhook khác nếu muốn gửi vào kênh riêng
+const DISCORD_REPORT_WEBHOOK = getEnv("DISCORD_REPORT_WEBHOOK"); // ← Cấu hình trong .env nếu muốn gửi vào kênh riêng
 // Discord User ID của các admin cần được tag khi có báo cáo lỗi
 // Hướng dẫn lấy ID: Bật Developer Mode trong Discord → chuột phải vào tên user → "Copy User ID"
-const REPORT_TAG_USER_IDS = [""]; // ← Điền ID thật vào đây!
+const REPORT_TAG_USER_IDS = getEnvList("REPORT_TAG_USER_IDS");
 const STADIUM_TRAINING = '{"name": "Practice","width": 250,"height": 250,"cameraWidth": 0,"cameraHeight": 0,"maxViewWidth": 0,"cameraFollow": "ball","spawnDistance": 170,"redSpawnPoints": [],"blueSpawnPoints": [],"kickOffReset": "partial","bg": {"color": "718C5A","type": "grass","height": 150,"width": 150,"cornerRadius": 0,"kickOffRadius": 0},"traits": {"ballArea": {"vis": false,"bCoef": 1,"cMask": ["ball"]},"goalPost": {"radius": 8,"invMass": 0,"bCoef": 0.5},"goalNet": {"vis": true,"bCoef": 0.1,"cMask": ["ball"]},"kickOffBarrier": {"vis": false,"bCoef": 0.1,"cGroup": ["redKO","blueKO"],"cMask": ["red","blue"]},"line": {"vis": true,"bCoef": 0,"cMask": [""]}},"vertexes": [],"segments": [],"goals": [],"discs": [],"planes": [{"normal": [0,-1],"dist": -200},{"normal": [0,1],"dist": -200},{"normal": [-1,0],"dist": -200},{"normal": [1,0],"dist": -200},{"normal": [0,-1],"dist": -150,"trait": "ballArea"},{"normal": [0,1],"dist": -150,"trait": "ballArea"},{"normal": [-1,0],"dist": -150,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea"},{"normal": [1,0],"dist": -150,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea"}],"joints": [],"playerPhysics": {"radius": 15.5,"bCoef": 0.35,"invMass": 0.5,"damping": 0.96,"cGroup": ["red","blue"],"acceleration": 0.118,"gravity": [0,0],"kickingAcceleration": 0.083,"kickingDamping": 0.96,"kickStrength": 4.7,"kickback": 0},"ballPhysics": {"radius": 6,"bCoef": 0.468,"cMask": ["all"],"damping": 0.99,"invMass": 1.4,"gravity": [0,0],"color": "BDFF80","cGroup": ["ball"],"canBeStored": true},"canBeStored": true}';
 const STADIUM_1v1 = '{"name":"KFL 1v1 2v2 By DaYo from HaxMaps","width":480,"height":230,"bg":{"kickOffRadius":60,"color":"525252"},"vertexes":[{"x":-401.4,"y":-200,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":401.4,"y":-200,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":401.4,"y":200,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":-401.4,"y":200,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":0,"y":200,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":0,"y":-200,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":0,"y":-80,"cMask":["red","blue"],"cGroup":["redKO","blueKO"],"color":"ffffff"},{"x":0,"y":80,"cMask":["red","blue"],"cGroup":["redKO","blueKO"],"color":"ffffff"},{"x":-400,"y":60,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":-400,"y":-60,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":400,"y":-60,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":400,"y":60,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":0,"y":230,"cMask":[],"cGroup":[]},{"x":0,"y":-230,"cMask":[],"cGroup":[]},{"x":436.4,"y":-60,"cMask":[],"cGroup":[],"color":"5957ff"},{"x":436.4,"y":60,"cMask":[],"cGroup":[],"color":"5957ff"},{"x":-436.4,"y":-60,"cMask":[],"cGroup":[],"color":"ff5757"},{"x":-436.4,"y":60,"cMask":[],"cGroup":[],"color":"ff5757"},{"x":400,"y":-135,"cMask":["wall"],"cGroup":["wall"]},{"x":400,"y":135,"cMask":["wall"],"cGroup":["wall"],"curve":180},{"x":-400,"y":-135,"cMask":["wall"],"cGroup":["wall"],"curve":180,"_data":{"mirror":{}}},{"x":-400,"y":135,"cMask":["wall"],"cGroup":["wall"]},{"x":-400,"y":-201.4,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":400,"y":-201.4,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":400,"y":201.4,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":-400,"y":201.4,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":435,"y":-61.4,"cMask":[],"cGroup":[],"color":"5957ff"},{"x":435,"y":61.4,"cMask":[],"cGroup":[],"color":"5957ff"},{"x":-435,"y":-61.4,"cMask":[],"cGroup":[],"color":"ff5757"},{"x":-435,"y":61.4,"cMask":[],"cGroup":[],"color":"ff5757"},{"x":-400,"y":135,"cMask":["wall"],"cGroup":["wall"],"curve":180},{"x":400,"y":-135,"cMask":["wall"],"cGroup":["wall"],"curve":180},{"x":-39.70962850170082,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-39.439628568644224,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-38.599457340390344,"y":8.577657186753411,"cMask":["wall"],"cGroup":["wall"]},{"x":-12.167333969347064,"y":-39.86836860352869,"cMask":["wall"],"cGroup":["wall"]},{"x":-9.864305764766423,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-3.160793923255983,"y":-45.4438457749184,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":0,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":23.85882621501726,"y":-45.28500027146,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-1.715531437350682,"y":-23.15967440423421,"cMask":["wall"],"cGroup":["wall"]},{"x":23.15967440423421,"y":-22.730791544896537,"cMask":["wall"],"cGroup":["wall"]},{"x":31.57871768309533,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":32.16621445032529,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":55,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-37.56521420501247,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-37.29521427195587,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-37.56521420501247,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-37.29521427195587,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-35.13279364200405,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-34.86279370894746,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-40.10095151508689,"y":7.826910099405138,"cMask":["wall"],"cGroup":["wall"]},{"x":-13.668828144043612,"y":-40.61911569087696,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-36.8477141365777,"y":9.828902332333866,"cMask":["wall"],"cGroup":["wall"]},{"x":-10.415590765534422,"y":-38.61712345794823,"cMask":["wall"],"cGroup":["wall"]},{"x":-36.613888547160386,"y":8.180543428107411,"cMask":["wall"],"cGroup":["wall"]},{"x":-7.878736971536467,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-38.99657109903633,"y":10.960339738629349,"cMask":["wall"],"cGroup":["wall"]},{"x":-10.261419523412414,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-1.175225130026027,"y":-45.04673201627241,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":1.9855687932299562,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":0.016116145911946544,"y":-44.64961825762642,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":3.1769100691679295,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-1.3184176787046924,"y":-21.174105611004254,"cMask":["wall"],"cGroup":["wall"]},{"x":23.5567881628802,"y":-20.74522275166658,"cMask":["wall"],"cGroup":["wall"]},{"x":-0.5241901614127096,"y":-18.79142305912831,"cMask":["wall"],"cGroup":["wall"]},{"x":24.351015680172182,"y":-18.362540199790637,"cMask":["wall"],"cGroup":["wall"]},{"x":-3.160793923255983,"y":-42.26693570575047,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":23.85882621501726,"y":-42.10809020229207,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-3.160793923255983,"y":-39.48713939522853,"cMask":["wall"],"cGroup":["wall"]},{"x":23.85882621501726,"y":-39.32829389177013,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-2.946245715851926,"y":-44.207199958117776,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":24.073374422421317,"y":-44.048354454659375,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":34.302406014000624,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":34.88990278123059,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":36.68563330354275,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":37.273130070772716,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":32.506675491688455,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":55,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":32.84713653305161,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":55,"y":43.4945141098152,"cMask":["wall"],"cGroup":["wall"]},{"x":2.222303693945231,"y":-45.017316182298636,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":5.383097617201214,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":4.428491241978515,"y":-43.914222408281994,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":7.5892851652344975,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-37.56521420501247,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-37.29521427195587,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-36.45504304370199,"y":9.006540046091088,"cMask":["wall"],"cGroup":["wall"]},{"x":-35.42079990832411,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-35.15079997526752,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-35.42079990832411,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-35.15079997526752,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-32.447841442424945,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-32.718379412259104,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-37.95653721839854,"y":8.255792958742814,"cMask":["wall"],"cGroup":["wall"]},{"x":-34.70329983988935,"y":10.257785191671543,"cMask":["wall"],"cGroup":["wall"]},{"x":-34.46947425047203,"y":8.609426287445087,"cMask":["wall"],"cGroup":["wall"]},{"x":-36.85215680234798,"y":11.389222597967025,"cMask":["wall"],"cGroup":["wall"]},{"x":-35.56106555856469,"y":11.54443376968455,"cMask":["wall"],"cGroup":["wall"]},{"x":-9.12894218752141,"y":-36.90159202059755,"cMask":["wall"],"cGroup":["wall"]},{"x":-35.56106555856469,"y":11.54443376968455,"cMask":["wall"],"cGroup":["wall"]},{"x":-9.12894218752141,"y":-36.90159202059755,"cMask":["wall"],"cGroup":["wall"]},{"x":-40.88802132883167,"y":12.536548263458796,"cMask":["wall"],"cGroup":["wall"]},{"x":-12.152869753207753,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-44.75098551676566,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-44.48098558370906,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-43.64081435545518,"y":8.577657186753411,"cMask":["wall"],"cGroup":["wall"]},{"x":-17.208690984411902,"y":-39.86836860352869,"cMask":["wall"],"cGroup":["wall"]},{"x":-14.905662779831259,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-8.20215093832082,"y":-45.4438457749184,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-5.041357015064836,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":18.817469199952424,"y":-45.28500027146,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-6.756888452415518,"y":-23.15967440423421,"cMask":["wall"],"cGroup":["wall"]},{"x":18.118317389169373,"y":-22.730791544896537,"cMask":["wall"],"cGroup":["wall"]},{"x":26.537360668030495,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":27.124857435260456,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":55,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-42.606571220077306,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-42.3365712870207,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-42.606571220077306,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-42.3365712870207,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-40.174150657068886,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-39.9041507240123,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-45.14230853015172,"y":7.826910099405138,"cMask":["wall"],"cGroup":["wall"]},{"x":-18.71018515910845,"y":-40.61911569087696,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-41.88907115164254,"y":9.828902332333866,"cMask":["wall"],"cGroup":["wall"]},{"x":-15.456947780599258,"y":-38.61712345794823,"cMask":["wall"],"cGroup":["wall"]},{"x":-41.65524556222522,"y":8.180543428107411,"cMask":["wall"],"cGroup":["wall"]},{"x":-12.920093986601303,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-44.03792811410116,"y":10.960339738629349,"cMask":["wall"],"cGroup":["wall"]},{"x":-15.30277653847725,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-6.216582145090863,"y":-45.04673201627241,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-3.05578822183488,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-5.025240869152889,"y":-44.64961825762642,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-1.8644469458969066,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-6.359774693769529,"y":-21.174105611004254,"cMask":["wall"],"cGroup":["wall"]},{"x":18.515431147815363,"y":-20.74522275166658,"cMask":["wall"],"cGroup":["wall"]},{"x":-5.565547176477546,"y":-18.79142305912831,"cMask":["wall"],"cGroup":["wall"]},{"x":19.309658665107346,"y":-18.362540199790637,"cMask":["wall"],"cGroup":["wall"]},{"x":-8.20215093832082,"y":-42.26693570575047,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":18.817469199952424,"y":-42.10809020229207,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-8.20215093832082,"y":-39.48713939522853,"cMask":["wall"],"cGroup":["wall"]},{"x":18.817469199952424,"y":-39.32829389177013,"cMask":["wall"],"cGroup":["wall"]},{"x":-7.9876027309167625,"y":-44.207199958117776,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":19.03201740735648,"y":-44.048354454659375,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":29.261048998935788,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":29.848545766165753,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":31.644276288477915,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":33.854194221406914,"y":43.4945141098152,"cMask":["wall"],"cGroup":["wall"]},{"x":27.46531847662362,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":55,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":27.805779517986775,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":55,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-2.819053321119605,"y":-45.017316182298636,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":0.3417406021363778,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-0.6128657730863214,"y":-43.914222408281994,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":2.5479281501696613,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-42.606571220077306,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-42.3365712870207,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-41.496400058766824,"y":9.006540046091088,"cMask":["wall"],"cGroup":["wall"]},{"x":-40.46215692338895,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-40.19215699033235,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-40.46215692338895,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-40.19215699033235,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-38.02973636038053,"y":-47.002316878116766,"cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{}}},{"x":-37.75973642732394,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":-42.99789423346337,"y":8.255792958742814,"cMask":["wall"],"cGroup":["wall"]},{"x":-39.74465685495419,"y":10.257785191671543,"cMask":["wall"],"cGroup":["wall"]},{"x":-39.510831265536865,"y":8.609426287445087,"cMask":["wall"],"cGroup":["wall"]},{"x":-41.89351381741281,"y":11.389222597967025,"cMask":["wall"],"cGroup":["wall"]},{"x":-40.602422573629525,"y":11.54443376968455,"cMask":["wall"],"cGroup":["wall"]},{"x":-14.170299202586246,"y":-36.90159202059755,"cMask":["wall"],"cGroup":["wall"]},{"x":-40.602422573629525,"y":11.54443376968455,"cMask":["wall"],"cGroup":["wall"]},{"x":-14.170299202586246,"y":-36.90159202059755,"cMask":["wall"],"cGroup":["wall"]},{"x":-45.9293783438965,"y":12.536548263458796,"cMask":["wall"],"cGroup":["wall"]},{"x":-17.19422676827259,"y":45.33391918015176,"cMask":["wall"],"cGroup":["wall"]},{"x":55,"y":42,"cMask":["wall"],"cGroup":["wall"]},{"x":35.59589441669825,"y":42,"cMask":["wall"],"cGroup":["wall"]}],"segments":[{"v0":5,"v1":6,"color":"ffffff","bCoef":0,"cMask":[],"cGroup":[]},{"v0":4,"v1":7,"color":"ffffff","bCoef":0,"cMask":[],"cGroup":[]},{"v0":6,"v1":13,"vis":false,"bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO","blueKO"]},{"v0":7,"v1":12,"vis":false,"bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO","blueKO"]},{"v0":6,"v1":7,"curve":180,"color":"ffffff","bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO"],"curveF":6.123233995736766e-17},{"v0":7,"v1":6,"curve":180,"color":"ffffff","bCoef":0.1,"cMask":["red","blue"],"cGroup":["blueKO"],"curveF":6.123233995736766e-17},{"v0":10,"v1":14,"color":"5957ff","bCoef":0.1,"cMask":["ball"],"bias":-10},{"v0":26,"v1":27,"color":"5957ff","bCoef":0.1,"cMask":["ball"],"bias":-10},{"v0":15,"v1":11,"color":"5957ff","bCoef":0.1,"cMask":["ball"],"bias":-10},{"v0":8,"v1":17,"color":"ff5757","bCoef":0.1,"cMask":["ball"],"bias":-10,"y":60},{"v0":29,"v1":28,"color":"ff5757","bCoef":0.1,"cMask":["ball"],"bias":-10},{"v0":16,"v1":9,"color":"ff5757","bCoef":0.1,"cMask":["ball"],"bias":-10,"y":-60},{"v0":9,"v1":8,"color":"C5C5C5","bCoef":0,"cMask":[]},{"v0":10,"v1":11,"color":"C5C5C5","bCoef":0,"cMask":[]},{"v0":0,"v1":1,"color":"ffffff","cMask":["ball"],"bias":-10},{"v0":23,"v1":10,"color":"ffffff","cMask":["ball"],"bias":-10},{"v0":11,"v1":24,"color":"ffffff","cMask":["ball"],"bias":-10},{"v0":2,"v1":3,"color":"ffffff","cMask":["ball"],"bias":-10},{"v0":25,"v1":8,"color":"ffffff","cMask":["ball"],"bias":-10},{"v0":9,"v1":22,"color":"ffffff","cMask":["ball"],"bias":-10},{"v0":20,"v1":30,"curve":180,"color":"626262","cMask":["wall"],"cGroup":["wall"]},{"v0":19,"v1":31,"curve":180,"color":"626262","cMask":["wall"],"cGroup":["wall"]},{"v0":32,"v1":33,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":34,"v1":35,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":34,"v1":36,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":37,"v1":38,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":40,"v1":41,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":42,"v1":43,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":43,"v1":44,"color":"ffffff","cMask":["wall"],"cGroup":["wall"],"y":45.33391918015176},{"v0":45,"v1":46,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":47,"v1":48,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":49,"v1":50,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":51,"v1":52,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":53,"v1":54,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":55,"v1":56,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":57,"v1":58,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":59,"v1":60,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":61,"v1":62,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":63,"v1":64,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":65,"v1":66,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":67,"v1":68,"color":"ffffff","cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{},"arc":{"a":[-3.160793923255983,-42.26693570575047],"b":[23.85882621501726,-42.10809020229207],"radius":null,"center":[null,null],"from":null,"to":null}}},{"v0":69,"v1":70,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":71,"v1":72,"color":"ffffff","cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{},"arc":{"a":[-2.946245715851926,-44.207199958117776],"b":[24.073374422421317,-44.048354454659375],"radius":null,"center":[null,null],"from":null,"to":null}}},{"v0":73,"v1":74,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":75,"v1":76,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":77,"v1":78,"color":"ffffff","cMask":["wall"],"cGroup":["wall"],"y":45.33391918015176},{"v0":79,"v1":80,"color":"ffffff","cMask":["wall"],"cGroup":["wall"],"y":45.33391918015176},{"v0":81,"v1":82,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":83,"v1":84,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":85,"v1":86,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":88,"v1":89,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":90,"v1":91,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":92,"v1":93,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":98,"v1":99,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":100,"v1":101,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":102,"v1":103,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":104,"v1":105,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":106,"v1":107,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":106,"v1":108,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":109,"v1":110,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":112,"v1":113,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":114,"v1":115,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":115,"v1":116,"color":"ffffff","cMask":["wall"],"cGroup":["wall"],"y":45.33391918015176},{"v0":117,"v1":118,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":119,"v1":120,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":121,"v1":122,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":125,"v1":126,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":127,"v1":128,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":129,"v1":130,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":131,"v1":132,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":133,"v1":134,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":135,"v1":136,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":137,"v1":138,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":139,"v1":140,"color":"ffffff","cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{},"arc":{"a":[-8.20215093832082,-42.26693570575047],"b":[18.817469199952424,-42.10809020229207],"radius":null,"center":[null,null],"from":null,"to":null}}},{"v0":141,"v1":142,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":143,"v1":144,"color":"ffffff","cMask":["wall"],"cGroup":["wall"],"_data":{"mirror":{},"arc":{"a":[-7.9876027309167625,-44.207199958117776],"b":[19.03201740735648,-44.048354454659375],"radius":null,"center":[null,null],"from":null,"to":null}}},{"v0":145,"v1":146,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":147,"v1":148,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":149,"v1":150,"color":"ffffff","cMask":["wall"],"cGroup":["wall"],"y":45.33391918015176},{"v0":151,"v1":152,"color":"ffffff","cMask":["wall"],"cGroup":["wall"],"y":45.33391918015176},{"v0":153,"v1":154,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":155,"v1":156,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":157,"v1":158,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":160,"v1":161,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":162,"v1":163,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":164,"v1":165,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":170,"v1":171,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":172,"v1":173,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":80,"v1":148,"color":"ffffff","cMask":["wall"],"cGroup":["wall"]},{"v0":176,"v1":177,"color":"ffffff","cMask":["wall"],"cGroup":["wall"],"y":42}],"planes":[{"normal":[0,1],"dist":-230,"bCoef":0,"_data":{"extremes":{"normal":[0,1],"dist":-230,"canvas_rect":[-1651.0297475714392,-536.7697609817459,1652.880677781721,536.7697609817459],"a":[-1651.0297475714392,-230],"b":[1652.880677781721,-230]}}},{"normal":[0,-1],"dist":-230,"bCoef":0,"_data":{"extremes":{"normal":[0,-1],"dist":-230,"canvas_rect":[-1651.0297475714392,-536.7697609817459,1652.880677781721,536.7697609817459],"a":[-1651.0297475714392,230],"b":[1652.880677781721,230]}}},{"normal":[1,0],"dist":-480,"bCoef":0,"_data":{"extremes":{"normal":[1,0],"dist":-480,"canvas_rect":[-1651.0297475714392,-536.7697609817459,1652.880677781721,536.7697609817459],"a":[-480,-536.7697609817459],"b":[-480,536.7697609817459]}}},{"normal":[-1,0],"dist":-480,"bCoef":0,"_data":{"extremes":{"normal":[-1,0],"dist":-480,"canvas_rect":[-1651.0297475714392,-536.7697609817459,1652.880677781721,536.7697609817459],"a":[480,-536.7697609817459],"b":[480,536.7697609817459]}}}],"goals":[{"p0":[-407.9,60],"p1":[-407.9,-60],"team":"red"},{"p0":[407.9,60],"p1":[407.9,-60],"team":"blue"}],"discs":[{"radius":5.4,"invMass":0,"pos":[-400,-60],"color":"ffffff"},{"radius":5.4,"invMass":0,"pos":[-400,60],"color":"ffffff"},{"radius":5.4,"invMass":0,"pos":[400,-60],"color":"ffffff"},{"radius":5.4,"invMass":0,"pos":[400,60],"color":"ffffff"},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false}],"playerPhysics":{"bCoef":0,"acceleration":0.11,"kickingAcceleration":0.083,"kickStrength":4.2},"ballPhysics":{"radius":5.8,"invMass":1.55,"pos":[0,0],"color":"FFF26D","bCoef":0.412,"cGroup":["ball","kick","score"]},"traits":{},"joints":[],"redSpawnPoints":[],"blueSpawnPoints":[],"canBeStored":false}';
 const STADIUM_3v3 = '{"name": "lỏ | 3v3","width": 800,"height": 350,"spawnDistance": 350,"bg": {"type": "hockey","width": 700,"height": 320,"kickOffRadius": 100,"cornerRadius": 0,"color": "6D925C"},"vertexes": [{"x": 701,"y": 320,"trait": "ballArea"},{"x": 698,"y": -317,"trait": "ballArea"},{"x": 0,"y": 100,"bCoef": 0.15,"trait": "kickOffBarrier","color": "F8F8F8","vis": true,"curve": 180},{"x": 0,"y": -100,"bCoef": 0.15,"trait": "kickOffBarrier","color": "F8F8F8","vis": true,"curve": 180},{"x": 0,"y": -349,"trait": "kickOffBarrier"},{"x": -701,"y": -80,"cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","curve": 0,"color": "FFFFFF","pos": [-700,-80],"p0": [-707.25,0]},{"x": -740,"y": -80,"cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","curve": 0,"color": "FFFFFF","pos": [-700,-80],"p0": [-707.25,0]},{"x": -740,"y": 80,"cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","curve": 0,"color": "FFFFFF","pos": [-700,80],"p0": [-707.25,0]},{"x": -701,"y": 80,"cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","curve": 0,"color": "FFFFFF","pos": [-700,80],"p0": [-707.25,0]},{"x": 699,"y": -80,"cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","curve": 0,"color": "FFFFFF","pos": [700,-80]},{"x": 740,"y": -80,"cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","curve": 0,"color": "FFFFFF","pos": [700,-80]},{"x": 740,"y": 80,"cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","curve": 0,"color": "FFFFFF","pos": [700,80]},{"x": 699,"y": 80,"cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","curve": 0,"color": "FFFFFF","pos": [700,80]},{"x": -700,"y": 80,"bCoef": 1.15,"cMask": ["ball"],"trait": "ballArea","color": "F8F8F8","pos": [-700,80],"p0": [-707.25,0]},{"x": -700,"y": 321,"bCoef": 1.15,"cMask": ["ball"],"trait": "ballArea","color": "F8F8F8"},{"x": -700,"y": -80,"bCoef": 1.15,"cMask": ["ball"],"trait": "ballArea","color": "F8F8F8","pos": [-700,-80],"p0": [-707.25,0]},{"x": -700,"y": -319,"bCoef": 1.15,"cMask": ["ball"],"trait": "ballArea","color": "F8F8F8"},{"x": -700,"y": 320,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","color": "FFFFFF"},{"x": 701,"y": 320,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","color": "FFFFFF"},{"x": 700,"y": 80,"bCoef": 1.15,"cMask": ["ball"],"trait": "ballArea","pos": [700,80]},{"x": 700,"y": 320,"bCoef": 1.15,"cMask": ["ball"],"trait": "ballArea"},{"x": 700,"y": -317,"bCoef": 1.15,"cMask": ["ball"],"trait": "ballArea","color": "F8F8F8"},{"x": 700,"y": -80,"bCoef": 1.15,"cMask": ["ball"],"trait": "ballArea","color": "F8F8F8","pos": [700,-80]},{"x": 698,"y": -317,"bCoef": 0,"cMask": ["ball"],"trait": "ballArea"},{"x": 698,"y": -317,"bCoef": 0,"cMask": ["ball"],"trait": "ballArea"},{"x": -701,"y": -320,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","curve": 0,"color": "FFFFFF"},{"x": 698,"y": -320,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","curve": 0,"color": "FFFFFF"},{"x": 0,"y": -319,"bCoef": 0.1,"cMask": ["red","blue"],"cGroup": ["redKO","blueKO"],"trait": "kickOffBarrier","color": "FFFFFF"},{"x": 0,"y": -100,"bCoef": 0.1,"cMask": ["red","blue"],"cGroup": ["redKO","blueKO"],"trait": "kickOffBarrier","color": "FFFFFF"},{"x": 0,"y": 100,"bCoef": 0.1,"cMask": ["red","blue"],"cGroup": ["redKO","blueKO"],"trait": "kickOffBarrier","color": "FFFFFF"},{"x": 0,"y": 320,"bCoef": 0.1,"cMask": ["red","blue"],"cGroup": ["redKO","blueKO"],"trait": "kickOffBarrier","color": "FFFFFF"},{"x": 0,"y": -100,"bCoef": 0.1,"cMask": ["red","blue"],"trait": "kickOffBarrier","vis": true,"color": "F8F8F8"},{"x": 0,"y": -100,"trait": "kickOffBarrier","color": "F8F8F8","vis": true,"curve": -180},{"x": 0,"y": -100,"trait": "kickOffBarrier","color": "F8F8F8","vis": true,"curve": 0},{"x": -706.3571428571429,"y": 77.95238095238096,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","curve": 0,"vis": false,"pos": [-700,80],"p0": [-707.25,0]},{"x": -706.3571428571429,"y": 318.95238095238096,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","curve": 0,"vis": false},{"x": -706.3571428571429,"y": -320,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","vis": false,"curve": 0},{"x": -706.3571428571429,"y": -81,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","vis": false,"curve": 0,"pos": [-700,-80],"p0": [-707.25,0]},{"x": 708.2619047619047,"y": -319.0476190476191,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","vis": false,"curve": 0},{"x": 708.2619047619047,"y": -82.0476190476191,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","vis": false,"curve": 0,"pos": [700,-80]},{"x": 707.2619047619047,"y": 81.04761904761904,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","curve": 0,"vis": false,"pos": [700,80]},{"x": 707.2619047619047,"y": 321.04761904761904,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","curve": 0,"vis": false},{"x": 0,"y": -100,"bCoef": 0.1,"trait": "line"},{"x": -700,"y": -80,"bCoef": 0.1,"trait": "line","p0": [-707.25,0],"color": "ff9494"},{"x": -700,"y": 80,"bCoef": 0.1,"trait": "line","p0": [-707.25,0],"color": "ff9494"},{"x": 700,"y": -80,"bCoef": 0.1,"trait": "line","color": "a3baff"},{"x": 700,"y": 80,"bCoef": 0.1,"trait": "line","color": "a3baff"},{"x": -700,"y": 270,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": -470,"y": 270,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": -700,"y": 307,"bCoef": 0.1,"trait": "line","curve": -90,"color": "FFFFFF"},{"x": -686,"y": 320,"bCoef": 0.1,"trait": "line","curve": -90,"color": "FFFFFF"},{"x": -700,"y": -270,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": -470,"y": -270,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": -700,"y": -305,"bCoef": 0.1,"trait": "line","curve": 90,"color": "FFFFFF"},{"x": -687,"y": -320,"bCoef": 0.1,"trait": "line","curve": 90,"color": "FFFFFF"},{"x": 700,"y": -303,"bCoef": 0.1,"trait": "line","curve": -90,"color": "FFFFFF"},{"x": 684,"y": -320,"bCoef": 0.1,"trait": "line","curve": -90,"color": "FFFFFF"},{"x": 700,"y": 306,"bCoef": 0.1,"trait": "line","curve": 90,"color": "FFFFFF"},{"x": 687,"y": 320,"bCoef": 0.1,"trait": "line","curve": 90,"color": "FFFFFF"},{"x": 700,"y": 270,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": 470,"y": 270,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": 700,"y": -270,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": 470,"y": -270,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": 470,"y": 270,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": 470,"y": -270,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": -514,"y": 0.5555555555555562,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": -514,"y": -1.4444444444444438,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": -514,"y": 2.5555555555555562,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": -514,"y": -3.4444444444444438,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": -514,"y": -2.4444444444444438,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": -514,"y": 1.5555555555555562,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": -514,"y": -3.9444444444444438,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": -514,"y": 3.0555555555555562,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": 514,"y": -0.11111111111110983,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": 514,"y": -2.11111111111111,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": 514,"y": 1.8888888888888902,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": 514,"y": -4.11111111111111,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": 514,"y": -3.11111111111111,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": 514,"y": 0.8888888888888902,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": 514,"y": -4.61111111111111,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": 514,"y": 2.38888888888889,"bCoef": 0.1,"trait": "line","curve": 180,"color": "FFFFFF"},{"x": 703,"y": -319,"bCoef": 0,"cMask": ["ball"],"trait": "ballArea","color": "FFFFFF","vis": false,"curve": 0},{"x": 703,"y": -82,"bCoef": 0,"cMask": ["ball"],"trait": "ballArea","color": "FFFFFF","pos": [700,-80],"vis": false,"curve": 0},{"x": 703,"y": 81,"bCoef": 0,"cMask": ["ball"],"trait": "ballArea","pos": [700,80],"vis": false,"curve": 0,"color": "FFFFFF"},{"x": 703,"y": 321,"bCoef": 0,"cMask": ["ball"],"trait": "ballArea","vis": false,"curve": 0,"color": "FFFFFF"},{"x": -703,"y": 78,"bCoef": 0,"cMask": ["ball"],"trait": "ballArea","color": "FFFFFF","pos": [-700,80],"vis": false,"p0": [-707.25,0]},{"x": -703,"y": 319,"bCoef": 0,"cMask": ["ball"],"trait": "ballArea","color": "FFFFFF","vis": false},{"x": -703,"y": -82,"bCoef": 0,"cMask": ["ball"],"trait": "ballArea","color": "FFFFFF","pos": [-700,-80],"vis": false,"p0": [-707.25,0]},{"x": -703,"y": -321,"bCoef": 0,"cMask": ["ball"],"trait": "ballArea","color": "FFFFFF","vis": false},{"x": 0,"y": 100,"bCoef": 0.15,"trait": "kickOffBarrier","color": "FFFFFF","vis": true,"curve": 180},{"x": 0,"y": -100,"bCoef": 0.15,"trait": "kickOffBarrier","color": "FFFFFF","vis": true,"curve": 180},{"x": 0,"y": 100,"bCoef": 0.15,"trait": "kickOffBarrier","color": "FFFFFF","vis": true,"curve": 180},{"x": 0,"y": -100,"bCoef": 0.15,"trait": "kickOffBarrier","color": "FFFFFF","vis": true,"curve": 180},{"x": -0.13291470434327612,"y": 100,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": -0.13291470434327612,"y": -100.36002093144947,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": 0,"y": 99.04761904761905,"trait": "kickOffBarrier"},{"x": 0,"y": 350,"bCoef": 0.15,"trait": "kickOffBarrier","color": "F8F8F8","vis": true,"curve": 180},{"x": -699.4653214422947,"y": 168.7268590662594,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": -594.9755404186691,"y": 168.7268590662594,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": -699.4653214422947,"y": -168.7268590662594,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": -594.9755404186691,"y": -168.7268590662594,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": 700.7870182057165,"y": 167.8781102469103,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": 594.954218584181,"y": 167.8781102469103,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": 700.7870182057165,"y": -169.57560788560852,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": 594.954218584181,"y": -169.57560788560852,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 0},{"x": -470.00000000000006,"y": 120,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": -100},{"x": -470.00000000000006,"y": -120,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": -100},{"x": 469.9999999999995,"y": 120,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 100},{"x": 469.9999999999995,"y": -120,"bCoef": 0.1,"trait": "line","color": "FFFFFF","curve": 100}],"segments": [{"v0": 5,"v1": 6,"curve": 0,"color": "FFFFFF","cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","pos": [-700,-80],"y": -80,"p0": [-707.25,0]},{"v0": 6,"v1": 7,"color": "FFFFFF","cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","x": -740,"p0": [-707.25,0]},{"v0": 7,"v1": 8,"curve": 0,"color": "FFFFFF","cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","pos": [-700,80],"y": 80,"p0": [-707.25,0]},{"v0": 9,"v1": 10,"curve": 0,"color": "FFFFFF","cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","pos": [700,-80],"y": -80},{"v0": 10,"v1": 11,"color": "FFFFFF","cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","x": 740},{"v0": 11,"v1": 12,"curve": 0,"color": "FFFFFF","cMask": ["ball"],"cGroup": ["red","blue"],"trait": "goalNet","pos": [700,80],"y": 80},{"v0": 2,"v1": 3,"curve": 180,"vis": true,"color": "F8F8F8","bCoef": 0.15,"cGroup": ["blueKO"],"trait": "kickOffBarrier"},{"v0": 2,"v1": 3,"curve": -180,"vis": true,"color": "F8F8F8","bCoef": 0.15,"cGroup": ["redKO"],"trait": "kickOffBarrier"},{"v0": 3,"v1": 4,"trait": "kickOffBarrier"},{"v0": 13,"v1": 14,"vis": true,"color": "F8F8F8","bCoef": 1.15,"cMask": ["ball"],"trait": "ballArea","x": -700},{"v0": 15,"v1": 16,"vis": true,"color": "F8F8F8","bCoef": 1.15,"cMask": ["ball"],"trait": "ballArea","x": -700},{"v0": 17,"v1": 18,"vis": true,"color": "FFFFFF","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","y": 320},{"v0": 19,"v1": 20,"vis": true,"color": "F8F8F8","bCoef": 1.15,"cMask": ["ball"],"trait": "ballArea","x": 700},{"v0": 21,"v1": 22,"vis": true,"color": "F8F8F8","bCoef": 1.15,"cMask": ["ball"],"trait": "ballArea","x": 700},{"v0": 23,"v1": 24,"vis": true,"color": "F8F8F8","bCoef": 0,"cMask": ["ball"],"trait": "ballArea","x": 550,"y": -240},{"v0": 25,"v1": 26,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","y": -320},{"v0": 27,"v1": 28,"vis": true,"color": "FFFFFF","bCoef": 0.1,"cMask": ["red","blue"],"cGroup": ["redKO","blueKO"],"trait": "kickOffBarrier"},{"v0": 29,"v1": 30,"vis": true,"color": "FFFFFF","bCoef": 0.1,"cMask": ["red","blue"],"cGroup": ["redKO","blueKO"],"trait": "kickOffBarrier"},{"v0": 34,"v1": 35,"curve": 0,"vis": false,"color": "F8F8F8","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","x": -707.5},{"v0": 36,"v1": 37,"curve": 0,"vis": false,"color": "F8F8F8","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","x": -707.5},{"v0": 38,"v1": 39,"curve": 0,"vis": false,"color": "F8F8F8","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","x": 707.5},{"v0": 40,"v1": 41,"curve": 0,"vis": false,"color": "F8F8F8","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","x": 707.5},{"v0": 43,"v1": 44,"curve": 0,"vis": true,"color": "ff9494","bCoef": 0.1,"trait": "line","x": -700,"p0": [-707.25,0]},{"v0": 45,"v1": 46,"curve": 0,"vis": true,"color": "a3baff","bCoef": 0.1,"trait": "line","x": 700},{"v0": 47,"v1": 48,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"v0": 50,"v1": 49,"curve": -90,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"v0": 51,"v1": 52,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"v0": 48,"v1": 52,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -470},{"v0": 54,"v1": 53,"curve": 90,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"v0": 56,"v1": 55,"curve": -90,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"v0": 58,"v1": 57,"curve": 90,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"v0": 59,"v1": 60,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"v0": 61,"v1": 62,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"v0": 63,"v1": 64,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": 470},{"v0": 66,"v1": 65,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -514},{"v0": 65,"v1": 66,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -514},{"v0": 68,"v1": 67,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -514},{"v0": 67,"v1": 68,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -514},{"v0": 70,"v1": 69,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -514},{"v0": 69,"v1": 70,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -514},{"v0": 72,"v1": 71,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -514},{"v0": 71,"v1": 72,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -514},{"v0": 74,"v1": 73,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": 514},{"v0": 73,"v1": 74,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": 514},{"v0": 76,"v1": 75,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": 514},{"v0": 75,"v1": 76,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": 514},{"v0": 78,"v1": 77,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": 514},{"v0": 77,"v1": 78,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": 514},{"v0": 80,"v1": 79,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": 514},{"v0": 79,"v1": 80,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": 514},{"v0": 81,"v1": 82,"curve": 0,"vis": false,"color": "FFFFFF","bCoef": 0,"cMask": ["ball"],"trait": "ballArea","x": 703},{"v0": 83,"v1": 84,"curve": 0,"vis": false,"color": "FFFFFF","bCoef": 0,"cMask": ["ball"],"trait": "ballArea","x": 703},{"v0": 85,"v1": 86,"vis": false,"color": "FFFFFF","bCoef": 0,"cMask": ["ball"],"trait": "ballArea","x": -703},{"v0": 87,"v1": 88,"vis": false,"color": "FFFFFF","bCoef": 0,"cMask": ["ball"],"trait": "ballArea","x": -703},{"v0": 89,"v1": 90,"curve": -180,"vis": true,"color": "FFFFFF","bCoef": 0.15,"cGroup": ["redKO"],"trait": "kickOffBarrier"},{"v0": 91,"v1": 92,"curve": 180,"vis": true,"color": "FFFFFF","bCoef": 0.15,"cGroup": ["blueKO"],"trait": "kickOffBarrier"},{"v0": 95,"v1": 96,"trait": "kickOffBarrier"},{"v0": 97,"v1": 98,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"v0": 99,"v1": 100,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"v0": 98,"v1": 100,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -470},{"v0": 101,"v1": 102,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"v0": 103,"v1": 104,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"v0": 102,"v1": 104,"curve": 0,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -470},{"v0": 105,"v1": 106,"curve": -100,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -470},{"v0": 107,"v1": 108,"curve": 100,"vis": true,"color": "FFFFFF","bCoef": 0.1,"trait": "line","x": -470}],"goals": [{"p0": [-706.25,-75],"p1": [-706.25,80],"team": "red"},{"p0": [706.25,80],"p1": [706.25,-80],"team": "blue"}],"discs": [{"radius": 5,"pos": [-700,80],"color": "FFFFFF","trait": "goalPost","y": 80,"p0": [-707.25,0]},{"radius": 5,"pos": [-700,-80],"color": "FFFFFF","trait": "goalPost","y": -80,"x": -560,"p0": [-707.25,0]},{"radius": 5,"pos": [700,80],"color": "FFFFFF","trait": "goalPost","y": 80},{"radius": 5,"pos": [700,-80],"color": "FFFFFF","trait": "goalPost","y": -80},{"radius": 3,"invMass": 0,"pos": [-700,320],"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"radius": 3,"invMass": 0,"pos": [-700,-320],"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"radius": 3,"invMass": 0,"pos": [700,-320],"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"radius": 3,"invMass": 0,"pos": [700,320],"color": "FFFFFF","bCoef": 0.1,"trait": "line"},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false}],"planes": [{"normal": [0,1],"dist": -320,"bCoef": 1,"trait": "ballArea","vis": false,"curve": 0,"_data": {"extremes": {"normal": [0,1],"dist": -320,"canvas_rect": [-800,-350,10006,10006],"a": [-800,-320],"b": [10006,-320]}}},{"normal": [0,-1],"dist": -320,"bCoef": 1,"trait": "ballArea","_data": {"extremes": {"normal": [0,-1],"dist": -320,"canvas_rect": [-800,-350,10006,10006],"a": [-800,320],"b": [10006,320]}}},{"normal": [0,1],"dist": -350,"bCoef": 0.1,"_data": {"extremes": {"normal": [0,1],"dist": -350,"canvas_rect": [-800,-350,10006,10006],"a": [-800,-350],"b": [10006,-350]}}},{"normal": [0,-1],"dist": -350,"bCoef": 0.1,"_data": {"extremes": {"normal": [0,-1],"dist": -350,"canvas_rect": [-800,-350,10006,10006],"a": [-800,350],"b": [10006,350]}}},{"normal": [1,0],"dist": -760,"bCoef": 0.1,"_data": {"extremes": {"normal": [1,0],"dist": -760,"canvas_rect": [-800,-350,10006,10006],"a": [-760,-350],"b": [-760,10006]}}},{"normal": [-1,0],"dist": -760,"bCoef": 0.1,"_data": {"extremes": {"normal": [-1,0],"dist": -760,"canvas_rect": [-800,-350,10006,10006],"a": [760,-350],"b": [760,10006]}}},{"normal": [1,0],"dist": -760,"bCoef": 0.1,"trait": "ballArea","vis": false,"curve": 0,"_data": {"extremes": {"normal": [1,0],"dist": -760,"canvas_rect": [-800,-350,10006,10006],"a": [-760,-350],"b": [-760,10006]}}},{"normal": [-1,0],"dist": -760,"bCoef": 0.1,"trait": "ballArea","vis": false,"curve": 0,"_data": {"extremes": {"normal": [-1,0],"dist": -760,"canvas_rect": [-800,-350,10006,10006],"a": [760,-350],"b": [760,10006]}}}],"traits": {"ballArea": {"vis": false,"bCoef": 1,"cMask": ["ball"]},"goalPost": {"radius": 8,"invMass": 0,"bCoef": 0.5},"goalNet": {"vis": true,"bCoef": 0.1,"cMask": ["all"]},"line": {"vis": true,"bCoef": 0.1,"cMask": [""]},"kickOffBarrier": {"vis": false,"bCoef": 0.1,"cGroup": ["redKO","blueKO"],"cMask": ["red","blue"]}},"playerPhysics": {"bCoef": 0,"acceleration": 0.11,"kickingAcceleration": 0.083,"kickStrength": 4.4},"ballPhysics": {"radius": 5.8,"bCoef": 0.412,"invMass": 1.5,"color": "BDFF80"},"joints": [],"redSpawnPoints": [[-200,0],[-200,-80],[-200,80]],"blueSpawnPoints": [[200,0],[200,-80],[200,80]],"cameraWidth": 0,"cameraHeight": 0,"maxViewWidth": 0,"cameraFollow": "ball","canBeStored": false,"kickOffReset": "partial"}';
 const STADIUM = '{"name": "lỏ | Stadium","width": 900,"height": 400,"spawnDistance": 400,"bg": {"type": "grass","width": 800,"height": 350,"kickOffRadius": 95,"cornerRadius": 0,"color": "718B5B"},"vertexes": [{"x": -800,"y": 350,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": 30,"color": "ffffff","curve": 0,"vis": false},{"x": -800,"y": 100,"bCoef": 0.95,"cMask": ["all"],"trait": "ballArea","bias": -30,"curve": 0,"vis": false,"color": "ffffff"},{"x": -800,"y": -100,"bCoef": 0.95,"cMask": ["all"],"trait": "ballArea","bias": 0,"curve": 0,"vis": true,"color": "ffffff"},{"x": -800,"y": -350,"bCoef": 0.95,"cMask": ["ball"],"trait": "ballArea","bias": -30,"color": "ffffff","curve": 0,"vis": false},{"x": 800,"y": 350,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": 30,"color": "ffffff","curve": 0,"vis": false},{"x": 800,"y": 100,"bCoef": 0.95,"cMask": ["all"],"trait": "ballArea","bias": 0,"curve": 0,"color": "ffffff","vis": false},{"x": 800,"y": -100,"bCoef": 0.95,"cMask": ["all"],"trait": "ballArea","bias": 30,"curve": 0,"color": "ffffff"},{"x": 800,"y": -350,"bCoef": 0.95,"cMask": ["ball"],"trait": "ballArea","bias": -30,"color": "ffffff","curve": 0,"vis": false},{"x": 0,"y": 404,"trait": "kickOffBarrier"},{"x": 0,"y": 95,"trait": "line","color": "ffffff"},{"x": 0,"y": -95,"trait": "line","color": "ffffff"},{"x": 0,"y": -404,"trait": "kickOffBarrier"},{"x": -835,"y": -100,"bCoef": 0.05,"cMask": ["all"],"trait": "goalNet","radius": 0,"curve": 0,"color": "ffffff"},{"x": 835,"y": -100,"bCoef": 0.05,"cMask": ["all"],"trait": "goalNet","radius": 0,"curve": 0,"color": "ffffff"},{"x": -835,"y": 100,"bCoef": 0.05,"cMask": ["all"],"trait": "goalNet","radius": 0,"curve": 0,"color": "ffffff"},{"x": 835,"y": 100,"bCoef": 0.05,"cMask": ["all"],"trait": "goalNet","radius": 0,"curve": 0,"color": "ffffff"},{"x": 0,"y": 95,"trait": "kickOffBarrier","curve": 180,"color": "ffffff"},{"x": 0,"y": -95,"trait": "kickOffBarrier","curve": 180,"color": "ffffff"},{"x": 800,"y": -100,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","curve": 0,"bias": -30,"vis": false},{"x": 0,"y": 350,"bCoef": 0.1,"cMask": ["red","blue"],"cGroup": ["redKO","blueKO"],"trait": "kickOffBarrier","color": "ffffff"},{"x": 0,"y": -350,"bCoef": 0.1,"cMask": ["red","blue"],"cGroup": ["redKO","blueKO"],"trait": "kickOffBarrier","color": "ffffff"},{"x": -45,"y": -25,"bCoef": 0,"trait": "line"},{"x": -30,"y": -25,"bCoef": 0,"trait": "line"},{"x": -30,"y": 10,"bCoef": 0,"trait": "line"},{"x": -10,"y": 10,"bCoef": 0,"trait": "line"},{"x": -10,"y": 25,"bCoef": 0,"trait": "line"},{"x": -45,"y": 25,"bCoef": 0,"trait": "line"},{"x": 10,"y": -25,"bCoef": 0,"trait": "line"},{"x": 45,"y": -25,"bCoef": 0,"trait": "line"},{"x": 45,"y": 25,"bCoef": 0,"trait": "line"},{"x": 10,"y": 25,"bCoef": 0,"trait": "line"},{"x": 22,"y": -12,"bCoef": 0,"trait": "line"},{"x": 33,"y": -12,"bCoef": 0,"trait": "line"},{"x": 33,"y": 12,"bCoef": 0,"trait": "line"},{"x": 22,"y": 12,"bCoef": 0,"trait": "line"},{"x": 26.14449016918153,"y": -41,"bCoef": 0,"trait": "line","color": "ffffff","_data": {"mirror": {}}},{"x": 35.43832241020169,"y": -41.73215465122187,"bCoef": 0,"trait": "line","color": "ffffff","_data": {"mirror": {}}},{"x": 27.474013107757965,"y": -31.504851902657116,"bCoef": 0,"trait": "line","color": "ffffff","_data": {"mirror": {}}},{"x": 0,"y": 0,"bCoef": 0,"trait": "line","vis": false},{"x": 0,"y": 0,"bCoef": 0,"trait": "line","vis": false},{"x": 800,"y": 225,"bCoef": 0,"trait": "line","color": "ffffff"},{"x": 800,"y": -225,"bCoef": 0,"trait": "line","color": "ffffff"},{"x": 560,"y": -225,"bCoef": 0,"trait": "line","curve": 0,"color": "ffffff"},{"x": 560,"y": 225,"bCoef": 0,"trait": "line","curve": 0,"color": "ffffff"},{"x": 560,"y": 95,"bCoef": 0,"trait": "line","curve": 100,"color": "ffffff"},{"x": 560,"y": -95,"bCoef": 0,"trait": "line","curve": 100,"color": "ffffff"},{"x": -560,"y": -225,"bCoef": 0,"trait": "line","color": "ffffff"},{"x": -560,"y": 225,"bCoef": 0,"trait": "line","color": "ffffff"},{"x": -800,"y": 225,"bCoef": 0,"trait": "line","color": "ffffff"},{"x": -800,"y": -225,"bCoef": 0,"trait": "line","color": "ffffff"},{"x": -560,"y": 95,"bCoef": 0,"trait": "line","curve": 100,"color": "ffffff"},{"x": -560,"y": -95,"bCoef": 0,"trait": "line","curve": 100,"color": "ffffff"},{"x": -800,"y": 345,"bCoef": 0,"trait": "line","color": "ffffff","curve": 180,"vis": true},{"x": 795,"y": 350,"bCoef": 1,"trait": "line","curve": 0,"bias": 30},{"x": 800,"y": 345,"trait": "line","curve": 180},{"x": -800,"y": -345,"trait": "line","curve": -180},{"x": -795,"y": -350,"trait": "line","curve": -180},{"x": 795,"y": -350,"bCoef": 0.95,"trait": "line","curve": 0,"vis": false},{"x": 800,"y": -345,"trait": "line","curve": -180},{"x": -795,"y": 350,"bCoef": 0,"cMask": ["ball"],"trait": "line","vis": true,"color": "ffffff","curve": 180},{"x": -457.142857143,"y": -348,"bCoef": 0,"trait": "line","color": "718B5B"},{"x": -457.142857143,"y": 348,"bCoef": 0,"trait": "line","color": "718B5B"},{"x": 457.142857143,"y": -348,"bCoef": 0,"trait": "line"},{"x": 457.142857143,"y": 348,"bCoef": 0,"trait": "line"},{"x": -800,"y": -155,"trait": "line","color": "ffffff"},{"x": -700,"y": -155,"trait": "line","color": "ffffff"},{"x": -700,"y": 155,"trait": "line"},{"x": -800,"y": 155,"trait": "line"},{"x": -630,"y": -1.5,"bCoef": 0,"trait": "line","curve": 180},{"x": -630,"y": 1.5,"bCoef": 0,"trait": "line","curve": 180},{"x": -630,"y": 1.5,"bCoef": 0,"trait": "line","curve": 180},{"x": -630,"y": -1.5,"bCoef": 0,"trait": "line","curve": 180},{"x": 700,"y": -155,"bCoef": 0,"trait": "line","color": "ffffff"},{"x": 700,"y": 155,"bCoef": 0,"trait": "line","color": "ffffff"},{"x": 800,"y": 155,"bCoef": 0,"trait": "line"},{"x": 800,"y": -155,"bCoef": 0,"trait": "line"},{"x": 630,"y": 1.5,"bCoef": 0,"trait": "line","curve": 180},{"x": 630,"y": -1.5,"bCoef": 0,"trait": "line","curve": 180},{"x": 630,"y": -1.5,"bCoef": 0,"trait": "line","curve": 180},{"x": 630,"y": 1.5,"bCoef": 0,"trait": "line","curve": 180},{"x": -800,"y": -100,"bCoef": 0.95,"cMask": ["all"],"trait": "ballArea","bias": 0,"curve": 0,"vis": true,"color": "ffffff"},{"x": -800,"y": -350,"bCoef": 0.95,"cMask": ["ball"],"trait": "ballArea","bias": -30,"color": "ffffff","curve": 0,"vis": false},{"x": -457.142857143,"y": -348,"bCoef": 0,"trait": "line","color": "718B5B"},{"x": -457.142857143,"y": 348,"bCoef": 0,"trait": "line","color": "718B5B"},{"x": 457.142857143,"y": -348,"bCoef": 0,"trait": "line"},{"x": 457.142857143,"y": 348,"bCoef": 0,"trait": "line"},{"x": -490,"y": -450,"cGroup": ["c1"],"vis": false},{"x": -490,"y": 450,"cGroup": ["c1"],"vis": false},{"x": 490,"y": -450,"cGroup": ["c2"],"vis": false},{"x": 490,"y": 450,"cGroup": ["c2"],"vis": false}],"segments": [{"v0": 0,"v1": 1,"bCoef": 1,"trait": "ballArea","bias": -30},{"v0": 2,"v1": 3,"bCoef": 1,"trait": "ballArea","bias": -30},{"v0": 4,"v1": 5,"bCoef": 1,"trait": "ballArea","bias": 30},{"v0": 6,"v1": 7,"curve": 0,"bCoef": 1,"trait": "ballArea"},{"v0": 8,"v1": 9,"trait": "kickOffBarrier"},{"v0": 9,"v1": 10,"curve": 180,"cGroup": ["blueKO"],"trait": "kickOffBarrier"},{"v0": 9,"v1": 10,"curve": -180,"cGroup": ["redKO"],"trait": "kickOffBarrier"},{"v0": 10,"v1": 11,"trait": "kickOffBarrier"},{"v0": 2,"v1": 12,"curve": 0,"vis": true,"color": "ffffff","bCoef": 1,"cMask": ["all"],"trait": "goalNet","y": -100},{"v0": 6,"v1": 13,"curve": 0,"vis": true,"color": "ffffff","bCoef": 0.1,"cMask": ["all"],"trait": "goalNet","y": -100},{"v0": 1,"v1": 14,"curve": 0,"vis": true,"color": "ffffff","bCoef": 1,"cMask": ["all"],"trait": "goalNet","y": 100},{"v0": 5,"v1": 15,"curve": 0,"vis": true,"color": "ffffff","bCoef": 0.1,"cMask": ["all"],"trait": "goalNet","y": 100},{"v0": 1,"v1": 0,"curve": 0,"vis": true,"color": "ffffff","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": 30,"x": -800},{"v0": 5,"v1": 4,"curve": 0,"vis": true,"color": "ffffff","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": -30,"x": 800},{"v0": 2,"v1": 3,"curve": 0,"vis": true,"color": "ffffff","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": -30,"x": -800},{"v0": 6,"v1": 7,"curve": 0,"vis": true,"color": "ffffff","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": 30,"x": 800},{"v0": 10,"v1": 9,"curve": -180,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 17,"v1": 16,"curve": 180,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 2,"v1": 1,"curve": 0,"vis": true,"color": "ff9494","bCoef": 0,"trait": "line","x": -800},{"v0": 6,"v1": 5,"curve": 0,"vis": true,"color": "a3baff","bCoef": 0,"trait": "line","x": 795},{"v0": 17,"v1": 20,"vis": true,"color": "ffffff","bCoef": 0.1,"cMask": ["red","blue"],"cGroup": ["redKO","blueKO"],"trait": "kickOffBarrier"},{"v0": 16,"v1": 19,"vis": true,"color": "ffffff","bCoef": 0.1,"cMask": ["red","blue"],"cGroup": ["redKO","blueKO"],"trait": "kickOffBarrier","x": 0},{"v0": 7,"v1": 3,"curve": 0,"vis": true,"color": "ffffff","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": 30,"y": -350},{"v0": 0,"v1": 4,"curve": 0,"vis": false,"color": "ffffff","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","y": 350},{"v0": 21,"v1": 22,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 22,"v1": 23,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 23,"v1": 24,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 24,"v1": 25,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 25,"v1": 26,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 26,"v1": 21,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 27,"v1": 28,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 28,"v1": 29,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 29,"v1": 30,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 30,"v1": 27,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 43,"v1": 40,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line","y": 225},{"v0": 43,"v1": 42,"curve": 0,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line","x": 560},{"v0": 42,"v1": 41,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line","y": -225},{"v0": 44,"v1": 45,"curve": 100,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line","x": 560},{"v0": 48,"v1": 47,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line","y": 225},{"v0": 47,"v1": 46,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line","x": -560},{"v0": 46,"v1": 49,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line","y": -225},{"v0": 51,"v1": 50,"curve": 100,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line","x": -560},{"v0": 15,"v1": 13,"curve": 0,"vis": true,"color": "ffffff","bCoef": 0.05,"cMask": ["all"],"trait": "goalNet","x": 835},{"v0": 12,"v1": 14,"curve": 0,"vis": true,"color": "ffffff","bCoef": 0.05,"cMask": ["all"],"trait": "goalNet","x": -835},{"v0": 53,"v1": 54,"curve": 180,"color": "ffffff","trait": "line"},{"v0": 55,"v1": 56,"curve": -180,"color": "ffffff","trait": "line"},{"v0": 57,"v1": 58,"curve": -180,"color": "ffffff","trait": "line"},{"v0": 0,"v1": 4,"curve": 0,"vis": false,"color": "ffffff","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": 30},{"v0": 0,"v1": 53,"curve": 0,"vis": true,"color": "ffffff","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": 30},{"v0": 3,"v1": 57,"curve": 0,"vis": false,"color": "ffffff","bCoef": 1,"cMask": ["ball"],"trait": "ballArea"},{"v0": 3,"v1": 7,"curve": 0,"vis": false,"color": "ffffff","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": -30},{"v0": 7,"v1": 18,"curve": 0,"vis": false,"color": "ffffff","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": -30},{"v0": 4,"v1": 5,"curve": 0,"vis": false,"color": "ffffff","bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": 0},{"v0": 0,"v1": 1,"curve": 0,"vis": false,"color": "FFFFFF","bCoef": 1,"trait": "ballArea","bias": 0},{"v0": 3,"v1": 2,"curve": 0,"vis": false,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": 0},{"v0": 52,"v1": 59,"curve": 180,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line","bias": 0},{"v0": 64,"v1": 65,"curve": 0,"vis": true,"color": "ffffff","trait": "line"},{"v0": 66,"v1": 67,"curve": 0,"vis": true,"color": "ffffff","trait": "line"},{"v0": 65,"v1": 66,"curve": 0,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 68,"v1": 69,"curve": 180,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 70,"v1": 71,"curve": 180,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 72,"v1": 73,"color": "ffffff","bCoef": 0,"trait": "line","x": 710},{"v0": 73,"v1": 74,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 72,"v1": 75,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 76,"v1": 77,"curve": 180,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line","x": 642.5},{"v0": 78,"v1": 79,"curve": 180,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 81,"v1": 80,"curve": 0,"vis": false,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea","bias": 0},{"v0": 86,"v1": 87,"vis": false,"color": "eb387a","cMask": ["c1"]},{"v0": 88,"v1": 89,"vis": false,"color": "eb387a","cMask": ["c2"]},{"v0": 31,"v1": 32,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 32,"v1": 33,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 33,"v1": 34,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 34,"v1": 31,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line"},{"v0": 35,"v1": 36,"curve": 208.0275647476128,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line","_data": {"mirror": {},"arc": {"a": [26.14449016918153,-41],"b": [35.43832241020169,-41.73215465122187],"curve": 208.0275647476128,"radius": 4.804301335717605,"center": [30.700039422357595,-42.525871005775045],"from": 2.81838982199157,"to": 0.16597045456351098}}},{"v0": 36,"v1": 37,"curve": 70.09948797392062,"vis": true,"color": "ffffff","bCoef": 0,"trait": "line","_data": {"mirror": {},"arc": {"a": [35.43832241020169,-41.73215465122187],"b": [27.474013107757965,-31.504851902657116],"curve": 70.09948797392062,"radius": 11.285777131053878,"center": [24.166594833963302,-42.29511370735805],"from": 0.04990287982944615,"to": 1.2733697489365303}}}],"goals": [{"p0": [-809.5,-99.5],"p1": [-809.5,99.5],"team": "red"},{"p0": [809.5,99.5],"p1": [809.5,-99.5],"team": "blue"}],"discs": [{"radius": 0,"pos": [-490,-350],"color": "ffffff","bCoef": 0,"cMask": ["c1"],"cGroup": ["none"],"trait": "line"},{"radius": 0,"pos": [-490,350],"color": "ffffff","bCoef": 0,"cMask": ["c1"],"cGroup": ["none"],"trait": "line"},{"radius": 0,"pos": [490,-350],"color": "ffffff","bCoef": 0,"cMask": ["c2"],"cGroup": ["none"],"trait": "line"},{"radius": 0,"pos": [490,350],"color": "ffffff","bCoef": 0,"cMask": ["c2"],"cGroup": ["none"],"trait": "line"},{"radius": 5.5,"pos": [-800,100],"color": "FFFFFF","bCoef": 1.35,"trait": "goalPost"},{"radius": 5.5,"pos": [-800,-100],"color": "FFFFFF","bCoef": 1.35,"trait": "goalPost"},{"radius": 5.5,"pos": [800,100],"color": "FFFFFF","bCoef": 1.35,"trait": "goalPost"},{"radius": 5.5,"pos": [800,-100],"color": "FFFFFF","bCoef": 1.35,"trait": "goalPost"},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false},{"radius": 6,"invMass": 0,"pos": [10000,10000],"color": "FF0000","bCoef": 0,"cMask": [],"cGroup": [],"vis": false}],"planes": [{"normal": [0,1],"dist": -404,"bCoef": 0.2,"cMask": ["all"],"_data": {"extremes": {"normal": [0,1],"dist": -404,"canvas_rect": [-1133.7408,-508.92364800000007,12604.678272000001,12604.678272000001],"a": [-1133.7408,-404],"b": [12604.678272000001,-404]}}},{"normal": [0,-1],"dist": -404,"bCoef": 0.2,"cMask": ["all"],"_data": {"extremes": {"normal": [0,-1],"dist": -404,"canvas_rect": [-1133.7408,-508.92364800000007,12604.678272000001,12604.678272000001],"a": [-1133.7408,404],"b": [12604.678272000001,404]}}},{"normal": [1,0],"dist": -900,"bCoef": 0.2,"cMask": ["all"],"_data": {"extremes": {"normal": [1,0],"dist": -900,"canvas_rect": [-1133.7408,-508.92364800000007,12604.678272000001,12604.678272000001],"a": [-900,-508.92364800000007],"b": [-900,12604.678272000001]}}},{"normal": [-1,0],"dist": -900,"bCoef": 0.2,"cMask": ["all"],"_data": {"extremes": {"normal": [-1,0],"dist": -900,"canvas_rect": [-1133.7408,-508.92364800000007,12604.678272000001,12604.678272000001],"a": [900,-508.92364800000007],"b": [900,12604.678272000001]}}}],"traits": {"ballArea": {"vis": false,"bCoef": 1,"cMask": ["ball"]},"goalPost": {"radius": 8,"invMass": 0,"bCoef": 1},"goalNet": {"vis": true,"bCoef": 0.1,"cMask": ["all"]},"kickOffBarrier": {"vis": false,"bCoef": 0.1,"cGroup": ["redKO","blueKO"],"cMask": ["red","blue"]},"line": {"vis": true,"bCoef": 0,"cMask": [""]},"arco": {"radius": 2,"cMask": ["n/d"],"color": "cccccc"}},"playerPhysics": {"bCoef": 0,"acceleration": 0.11,"kickingAcceleration": 0.083,"kickStrength": 4.4},"ballPhysics": {"radius": 5.8,"bCoef": 0.412,"invMass": 1.5,"color": "BDFF80"},"joints": [{"d0": 1,"d1": 2,"strength": "rigid","color": "eb387a","length": null},{"d0": 3,"d1": 4,"strength": "rigid","color": "15bcd6","length": null}],"canBeStored": false,"redSpawnPoints": [[-400,0],[-400,50],[-400,-50],[-400,100],[-400,-100],[-400,380]],"blueSpawnPoints": [[400,0],[400,50],[400,-50],[400,100],[400,-100],[400,380]],"kickOffReset": "full"}';
 const PENALTY_STADIUM = '{"name":"lỏ Stadium | PEN","width":420,"height":200,"spawnDistance":310,"bg":{"type":"grass","width":400,"height":260,"kickOffRadius":0,"cornerRadius":0,"color":"718B5B"},"vertexes":[{"x":323,"y":260,"bCoef":1,"cMask":["ball"],"trait":"ballArea","bias":-30},{"x":323,"y":100,"bCoef":1,"cMask":["ball"],"trait":"ballArea","bias":-30},{"x":323,"y":-100,"bCoef":1,"cMask":["ball"],"trait":"ballArea","bias":30},{"x":323,"y":-260,"bCoef":1,"cMask":["ball"],"trait":"ballArea","bias":30},{"x":370,"y":-100,"bCoef":0.1,"cMask":["ball"],"trait":"goalNet","radius":0},{"x":370,"y":100,"bCoef":0.1,"cMask":["ball"],"trait":"goalNet","radius":0},{"x":332,"y":-98,"bCoef":1,"cMask":["ball"],"trait":"line"},{"x":323,"y":260,"bCoef":0,"trait":"line"},{"x":323,"y":-260,"bCoef":0,"trait":"line"},{"x":0,"y":-260,"bCoef":0,"trait":"line"},{"x":0,"y":260,"bCoef":0,"trait":"line"},{"x":323,"y":200,"bCoef":0,"trait":"line"},{"x":110,"y":200,"bCoef":0,"trait":"line"},{"x":110,"y":-200,"bCoef":0,"trait":"line"},{"x":323,"y":-200,"bCoef":0,"trait":"line"},{"x":0,"y":100,"bCoef":0,"trait":"line"},{"x":0,"y":-100,"bCoef":0,"trait":"line"},{"x":110,"y":5,"bCoef":0,"trait":"line"},{"x":110,"y":-5,"bCoef":0,"trait":"line"},{"x":55,"y":-260,"bCoef":0,"cMask":["red"],"trait":"penArea"},{"x":65,"y":260,"bCoef":0,"cMask":["red"],"trait":"penArea"},{"x":300,"y":-90,"bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO","blueKO"],"trait":"kickOffBarrier"},{"x":365,"y":-90,"bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO","blueKO"],"trait":"kickOffBarrier"},{"x":365,"y":90,"bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO","blueKO"],"trait":"kickOffBarrier"},{"x":300,"y":90,"bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO","blueKO"],"trait":"kickOffBarrier"}],"segments":[{"v0":0,"v1":1,"trait":"ballArea"},{"v0":2,"v1":3,"trait":"ballArea"},{"v0":2,"v1":4,"vis":true,"color":"FFFFFF","cMask":["ball"],"trait":"goalNet","y":-100},{"v0":1,"v1":5,"vis":true,"color":"FFFFFF","cMask":["ball"],"trait":"goalNet","y":100},{"v0":1,"v1":0,"vis":true,"color":"FFFFFF","bCoef":1,"cMask":["ball"],"trait":"ballArea","bias":-30,"x":665},{"v0":2,"v1":3,"vis":true,"color":"FFFFFF","bCoef":1,"cMask":["ball"],"trait":"ballArea","bias":30,"x":665},{"v0":2,"v1":1,"curve":0,"vis":true,"color":"FFFFFF","bCoef":0,"trait":"line"},{"v0":10,"v1":7,"vis":true,"color":"FFFFFF","bCoef":0,"trait":"line"},{"v0":10,"v1":9,"vis":true,"color":"FFFFFF","bCoef":0,"trait":"line"},{"v0":9,"v1":8,"vis":true,"color":"FFFFFF","bCoef":0,"trait":"line"},{"v0":11,"v1":12,"vis":true,"color":"FFFFFF","bCoef":0,"trait":"line"},{"v0":12,"v1":13,"vis":true,"color":"FFFFFF","bCoef":0,"trait":"line"},{"v0":13,"v1":14,"vis":true,"color":"FFFFFF","bCoef":0,"trait":"line"},{"v0":15,"v1":16,"curve":150,"vis":true,"color":"FFFFFF","bCoef":0,"trait":"line"},{"v0":18,"v1":17,"curve":180,"vis":true,"color":"FFFFFF","bCoef":0,"trait":"line"},{"v0":17,"v1":18,"curve":180,"vis":true,"color":"FFFFFF","bCoef":0,"trait":"line"},{"v0":5,"v1":4,"vis":true,"color":"FFFFFF","cMask":["ball"],"trait":"goalNet"},{"v0":19,"v1":20,"curve":45,"vis":false,"bCoef":0,"cMask":["red"],"trait":"penArea"},{"v0":21,"v1":22,"vis":false,"color":"FFFFFF","bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO","blueKO"],"trait":"kickOffBarrier"},{"v0":22,"v1":23,"vis":false,"color":"FFFFFF","bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO","blueKO"],"trait":"kickOffBarrier"},{"v0":23,"v1":24,"vis":false,"color":"FFFFFF","bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO","blueKO"],"trait":"kickOffBarrier"},{"v0":24,"v1":21,"vis":false,"color":"FFFFFF","bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO","blueKO"],"trait":"kickOffBarrier"}],"goals":[{"p0":[332,100],"p1":[332,-100],"team":"blue"},{"p0":[325,-100],"p1":[100,0],"team":"red"},{"p0":[100,0],"p1":[320,100],"team":"red"}],"discs":[{"radius":5.75,"color":"FFDEAD","bCoef":0.4,"invMass":1.4,"pos":[110,0],"cGroup":["ball","kick","score"]},{"pos":[323,100],"trait":"goalPost"},{"pos":[323,-100],"trait":"goalPost"}],"planes":[{"normal":[0,1],"dist":-260,"bCoef":0.2,"cMask":["all"],"_data":{"extremes":{"normal":[0,1],"dist":-260,"canvas_rect":[-710,-260,710,260],"a":[-710,-260],"b":[710,-260]}}},{"normal":[0,-1],"dist":-260,"bCoef":0.2,"cMask":["all"],"_data":{"extremes":{"normal":[0,-1],"dist":-260,"canvas_rect":[-710,-260,710,260],"a":[-710,260],"b":[710,260]}}},{"normal":[1,0],"dist":-499,"bCoef":0.2,"cMask":["all"],"_data":{"extremes":{"normal":[1,0],"dist":-499,"canvas_rect":[-710,-260,710,260],"a":[-499,-260],"b":[-499,260]}}},{"normal":[-1,0],"dist":-376,"bCoef":0.2,"cMask":["all"],"_data":{"extremes":{"normal":[-1,0],"dist":-376,"canvas_rect":[-710,-260,710,260],"a":[376,-260],"b":[376,260]}}}],"traits":{"ballArea":{"vis":false,"bCoef":1,"cMask":["ball"]},"goalPost":{"radius":4.65,"invMass":0,"color":"C6D881","bCoef":1.25},"goalNet":{"vis":true,"bCoef":0.2,"cMask":["all"]},"kickOffBarrier":{"vis":false,"bCoef":0.1,"cGroup":["redKO","blueKO"],"cMask":["red","blue"]},"line":{"vis":true,"bCoef":0,"cMask":[""]},"arco":{"radius":2,"cMask":["n/d"],"color":"cccccc"},"penArea":{"vis":false,"bCoef":0,"cMask":["red"]}},"playerPhysics":{"radius":14.5,"acceleration":0.11,"kickingAcceleration":0.083,"kickStrength":4.655,"bCoef":0.25},"ballPhysics":"disc0","joints":[],"canBeStored":false,"redSpawnPoints":[[-100,0]],"blueSpawnPoints":[[323,0]],"kickOffReset":"full"}';
-const DISCORD_LINK = "";
+const DISCORD_LINK = getEnv("DISCORD_LINK");
 const COMMANDS_TO_VALIDATE = ["discord", "kickafk", "afk", "captains", "unmute", "clearmutes", "report"];
 const INVISIBLE_CHARACTERS = ["	", "ㅤ"];
 var logMsg = "";
@@ -550,7 +577,10 @@ class PlayerReport {
     this.wins = 0;
     this.games = 0;
     this.motms = 0;
-    this.points = 0;
+    this.points = DEFAULT_ELO;
+    this.stars = 0;
+    this.ownedEffects = [];
+    this.career = null;
     this.auth = null;
     if (player !== null) {
       Object.assign(this, player);
@@ -575,6 +605,18 @@ class PlayerStats {
     this.attemptsLeadingToOG = 0;
     this.penaltiesScored = 0;
     this.penaltiesMissed = 0;
+    this.interceptions = 0;
+    this.clearances = 0;
+    this.preAssists = 0;
+    this.progressivePasses = 0;
+    this.badPasses = 0;
+    this.clutchGoals = 0;
+    this.zones = { boxOwn: 0, defZone: 0, midZone: 0, attZone: 0 };
+    this.lanes = { left: 0, center: 0, right: 0 };
+    this.distanceMoved = 0;
+    this.lastSamplePos = null;
+    this.lastPassPairKey = null;
+    this.lastPassTime = -99;
     this.meanPosition = 0;
     this.positionSum = 0;
     this.positionTicks = 0;
@@ -590,12 +632,10 @@ class PlayerStats {
 };
 class TeamStats {
   constructor() {
-    this.substitutions = 0;
     this.possession = 0;
     this.players = {};
   }
   resetStats() {
-    this.substitutions = 0;
     this.possession = 0;
     for (const playerId in this.players) {
       delete this.players[playerId];
@@ -751,8 +791,12 @@ var commands = {
   unlock: [unlockFunc, ["rand", "pick"], ROLE.ADMIN, false],
   assigncap: [assignCaptainFunc, ["pick"], ROLE.ADMIN, false],
   buff: [buffStarFunc, ["rand", "pick"], ROLE.SUPER_ADMIN, false],
+  buffstar: [buffStarsCurrencyFunc, ["rand", "pick"], ROLE.SUPER_ADMIN, false],
   seteffect: [setEffectFunc, ["rand", "pick"], ROLE.PLAYER, false],
   effects: [listEffectsFunc, ["rand", "pick"], ROLE.PLAYER, false],
+  shop: [listEffectsFunc, ["rand", "pick"], ROLE.PLAYER, false],
+  buyeffect: [buyEffectFunc, ["rand", "pick"], ROLE.PLAYER, false],
+  card: [showCardFunc, ["rand", "pick"], ROLE.PLAYER, false],
   testdiscord: [testDiscordFunc, ["rand", "pick"], ROLE.SUPER_ADMIN, false],
   top: [checkTopFunc, ["rand", "pick"], ROLE.PLAYER, false],
   resetday: [resetDayFunc, ["rand", "pick"], ROLE.SUPER_ADMIN, false],
@@ -770,13 +814,12 @@ var isPlaying = false;
 var isPicking = false;
 var isGameOver = false;
 var isTakingPenalty = false;
+var penaltyOriginStadium = null;
 var postGameHandled = false;
 var isChatLocked = false;
-var canPause = false;
 var winningStreak = 0;
 var prevWinner = 1;
 var pickTurn = 0;
-var pausedBy = 0;
 var captains = { 1: 0, 2: 0 };
 var kits = { red: null, blue: null };
 var prevScore = null;
@@ -787,12 +830,12 @@ var game = new Game;
 var surrenderVoter = new Surrender;
 var stadium = {
   goalLine: { x: 0, y: 0 },
+  fieldHalfHeight: 240,
   ballRadius: 0,
   playerRadius: 0,
 };
 var timeouts = {
   toPick: null,
-  toResume: null,
   toTakePenalty: null,
   toAct: {},
   toQuitAfk: {},
@@ -827,7 +870,11 @@ function saveClanProposals() {
 var prevWinner = 1;
 var surrenderedTeam = 0; // Biến lưu vết đội nào đã đầu hàng
 var surrenderByCaptain = 0; // Biến lưu vết nếu đội trưởng tự ý đầu hàng đơn phương
-var matchSubInTimes = {}; // Lưu thời gian vào sân của từng auth (giúp bảo vệ late sub)
+var matchPlayerMeta = {}; // Lưu lịch sử vào/ra sân, tỉ số lúc vào & trạng thái out giữa trận theo auth
+var matchStarterAuths = { 1: [], 2: [] }; // Đội hình xuất phát mỗi đội để tính Elo trung bình chuẩn
+var matchEloBefore = {}; // Lưu Elo lúc kick-off để hiển thị bảng tổng kết sau trận
+var matchPlayerIds = {}; // Ánh xạ player.id -> { id, auth, name, team } phục vụ xuất match_meta.json
+var lastRegularMatchTime = 0; // Thời lượng hiệp chính trước khi đá penalty
 
 // ===== Anti Defender Rank Script (Bản Tàng Hình Tối Ưu & Đẩy Lùi) =====
 const MAX_CB_PLAYERS = 4; // Tối đa 4 người được lui về thủ
@@ -975,6 +1022,29 @@ setInterval(() => {
     pStats.positionSum = (pStats.positionSum || 0) + p.position.x;
     pStats.positionTicks = (pStats.positionTicks || 0) + 1;
     pStats.meanPosition = pStats.positionSum / pStats.positionTicks;
+
+    // Quét vùng di chuyển chuẩn hóa theo hướng tấn công & quãng đường di chuyển
+    if (!pStats.zones) pStats.zones = { boxOwn: 0, defZone: 0, midZone: 0, attZone: 0 };
+    if (!pStats.lanes) pStats.lanes = { left: 0, center: 0, right: 0 };
+    let dir = (p.team === 1) ? 1 : -1;
+    let gx = (stadium && stadium.goalLine && stadium.goalLine.x) || 550;
+    let hy = (stadium && stadium.fieldHalfHeight) || 350;
+    let nx = (p.position.x * dir) / gx;
+    let ny = (p.position.y * dir) / hy;
+
+    if (nx <= -0.68) pStats.zones.boxOwn++;
+    else if (nx <= -0.18) pStats.zones.defZone++;
+    else if (nx <= 0.28) pStats.zones.midZone++;
+    else pStats.zones.attZone++;
+
+    if (ny < -0.38) pStats.lanes.left++;
+    else if (ny > 0.38) pStats.lanes.right++;
+    else pStats.lanes.center++;
+
+    if (pStats.lastSamplePos) {
+      pStats.distanceMoved = (pStats.distanceMoved || 0) + getDistance(p.position.x - pStats.lastSamplePos.x, p.position.y - pStats.lastSamplePos.y);
+    }
+    pStats.lastSamplePos = { x: p.position.x, y: p.position.y };
   }
 }, 1000); // 1000 mili-giây = 1 giây quét 1 lần
 function getVotesNeeded() {
@@ -989,30 +1059,44 @@ function setEffectFunc(value, player) {
   if (!auth) return false;
 
   let stats = getStats(auth);
-  let points = stats.points || 0;
-
-  // 🛑 CHỐT CHẶN: Dưới 200 sao không được tự đổi hiệu ứng
-  if (points < 200) {
-    room.sendAnnouncement(`❌ Tính năng tự do chọn Hiệu ứng chỉ dành cho Cao thủ 200★ trở lên! (Hiện tại: ${points}★)`, player.id, 0xFF4444, "bold", 1);
-    return false;
-  }
+  let owned = Array.isArray(stats.ownedEffects) ? stats.ownedEffects : [];
 
   if (!value || value.trim() === "") {
-    room.sendAnnouncement("💡 HƯỚNG DẪN: Gõ !seteffect <số> (Dùng lệnh !effects để xem danh sách)", player.id, 0x00FFFF, "bold", 1);
+    room.sendAnnouncement("💡 HƯỚNG DẪN: !seteffect <số | random | off> (Dùng !shop hoặc !effects để xem kho & mua bằng Sao ★)", player.id, 0x00FFFF, "bold", 1);
     return false;
   }
 
-  if (value.toLowerCase() === "random") {
+  let cmdVal = value.trim().toLowerCase();
+  if (cmdVal === "off" || cmdVal === "tat") {
+    stats.effectId = -2;
+    delete stats.auth;
+    localStorage.setItem(auth, JSON.stringify(stats));
+    room.sendAnnouncement("🔕 Đã tắt hiệu ứng ăn mừng bàn thắng.", player.id, YELLOW);
+    return false;
+  }
+
+  if (owned.length === 0) {
+    room.sendAnnouncement("❌ Bạn chưa sở hữu hiệu ứng nào! Gõ !shop để xem giá và dùng !buyeffect <số> mua bằng Sao ★.", player.id, 0xFF4444, "bold", 1);
+    return false;
+  }
+
+  if (cmdVal === "random") {
     stats.effectId = -1;
     delete stats.auth;
     localStorage.setItem(auth, JSON.stringify(stats));
-    room.sendAnnouncement("Đã đặt hiệu ứng ghi bàn của bạn về: NGẪU NHIÊN 🎲", player.id, GREEN);
+    room.sendAnnouncement("Đã đặt hiệu ứng ghi bàn của bạn về: NGẪU NHIÊN trong kho đã mua 🎲", player.id, GREEN);
     return false;
   }
 
-  let effectId = parseInt(value);
+  let effectId = parseInt(cmdVal);
   if (isNaN(effectId) || effectId < 0 || effectId >= EFFECT_NAMES.length) {
-    room.sendAnnouncement(`Vui lòng nhập ID từ 0 đến ${EFFECT_NAMES.length - 1}, hoặc 'random'. Gõ !effects để xem danh sách.`, player.id, RED);
+    room.sendAnnouncement(`Vui lòng nhập ID từ 0 đến ${EFFECT_NAMES.length - 1}, 'random' hoặc 'off'. Gõ !shop để xem danh sách.`, player.id, RED);
+    return false;
+  }
+
+  if (!owned.includes(effectId)) {
+    let price = EFFECT_PRICES[effectId] || 50;
+    room.sendAnnouncement(`❌ Bạn chưa mua [${effectId}] ${EFFECT_NAMES[effectId]} (Giá: ${price}★). Gõ "!buyeffect ${effectId}" để mua! (Hiện có: ${stats.stars || 0}★)`, player.id, 0xFF4444, "bold", 1);
     return false;
   }
 
@@ -1031,28 +1115,62 @@ function listEffectsFunc(value, player) {
   if (!auth) return false;
 
   let stats = getStats(auth);
-  let points = stats.points || 0;
+  let stars = stats.stars || 0;
+  let owned = Array.isArray(stats.ownedEffects) ? stats.ownedEffects : [];
 
-  // 🛑 CHỐT CHẶN: Dưới 200 sao không được xem danh sách
-  if (points < 200) {
-    if (points >= 50) {
-      room.sendAnnouncement(`❌ Bạn cần 200★ để mở khóa Kho Hiệu Ứng! (Hiện tại: ${points}★)\n💡 Do đã đạt mốc 50★, Bot đã tặng bạn 1 hiệu ứng cố định bí mật. Hãy ghi bàn để xem nhé!`, player.id, 0xFF4444, "bold", 1);
-    } else {
-      room.sendAnnouncement(`❌ Bạn cần 200★ để mở khóa Kho Hiệu Ứng! (Hiện tại: ${points}★)\n💡 Hãy cày lên 50★ để được Bot tặng 1 hiệu ứng ngẫu nhiên.`, player.id, 0xFF4444, "bold", 1);
-    }
+  room.sendAnnouncement(`🛒 CỬA HÀNG HIỆU ỨNG GHI BÀN | Số dư: ${stars}★ (Kiếm Sao từ Điểm Phong Độ trận 5v5)`, player.id, YELLOW, "bold", 0);
+
+  let lines = [];
+  for (let i = 0; i < EFFECT_NAMES.length; i++) {
+    let price = EFFECT_PRICES[i] || 50;
+    let tag = (stats.effectId === i) ? "✅ Đang dùng" : (owned.includes(i) ? "✔ Đã mua" : `${price}★`);
+    lines.push(`[${i}] ${EFFECT_NAMES[i]} (${tag})`);
+  }
+  for (let i = 0; i < lines.length; i += 3) {
+    room.sendAnnouncement(lines.slice(i, i + 3).join("   |   "), player.id, 0x00FFFF, "small-bold", 0);
+  }
+  room.sendAnnouncement("👉 Mua: !buyeffect <số>  •  Trang bị: !seteffect <số | random | off>", player.id, 0xAAAAAA, "italic", 0);
+  return false;
+}
+
+function buyEffectFunc(value, player) {
+  let auth = getAuth(player.id);
+  if (!auth) return false;
+
+  let stats = getStats(auth);
+  let owned = Array.isArray(stats.ownedEffects) ? stats.ownedEffects : [];
+  let stars = stats.stars || 0;
+
+  if (!value || value.trim() === "") {
+    room.sendAnnouncement("💡 Dùng: !buyeffect <số> (VD: !buyeffect 2). Gõ !shop để xem danh sách & giá Sao ★.", player.id, 0x00FFFF, "bold", 1);
     return false;
   }
 
-  room.sendAnnouncement("DANH SÁCH HIỆU ỨNG GHI BÀN (Dùng !seteffect <số> để chọn):", player.id, YELLOW, "bold", 0);
-
-  let listMsg = "";
-  for (let i = 0; i < EFFECT_NAMES.length; i++) {
-    listMsg += `[${i}] ${EFFECT_NAMES[i]}    `;
-    // Cứ 3 hiệu ứng thì xuống dòng cho dễ nhìn
-    if ((i + 1) % 3 === 0) listMsg += "\n";
+  let effectId = parseInt(value.trim());
+  if (isNaN(effectId) || effectId < 0 || effectId >= EFFECT_NAMES.length) {
+    room.sendAnnouncement(`❌ ID không hợp lệ! Vui lòng chọn từ 0 đến ${EFFECT_NAMES.length - 1}.`, player.id, RED);
+    return false;
   }
 
-  room.sendAnnouncement(listMsg, player.id, 0x00FFFF, "small-bold", 0);
+  if (owned.includes(effectId)) {
+    room.sendAnnouncement(`✔ Bạn đã sở hữu [${effectId}] ${EFFECT_NAMES[effectId]} rồi! Dùng "!seteffect ${effectId}" để trang bị.`, player.id, YELLOW);
+    return false;
+  }
+
+  let price = EFFECT_PRICES[effectId] || 50;
+  if (stars < price) {
+    room.sendAnnouncement(`❌ Không đủ Sao! [${effectId}] ${EFFECT_NAMES[effectId]} cần ${price}★ (Bạn đang có: ${stars}★).`, player.id, 0xFF4444, "bold", 1);
+    return false;
+  }
+
+  stats.stars = stars - price;
+  owned.push(effectId);
+  stats.ownedEffects = owned;
+  stats.effectId = effectId;
+  delete stats.auth;
+  localStorage.setItem(auth, JSON.stringify(stats));
+
+  room.sendAnnouncement(`🎉 Đã mua & trang bị thành công [${effectId}] ${EFFECT_NAMES[effectId].toUpperCase()} với giá ${price}★! Số dư còn: ${stats.stars}★`, player.id, 0x00FF00, "bold", 2);
   return false;
 }
 
@@ -1126,6 +1244,7 @@ async function loadStadium(name) {
     stadium.goalLine.x = Math.abs(parsedStadium.goals[0].p0[0]);
     stadium.goalLine.y = Math.abs(parsedStadium.goals[0].p0[1]);
   };
+  stadium.fieldHalfHeight = (parsedStadium.bg && parsedStadium.bg.height) || parsedStadium.height || 240;
   stadium.ballRadius = (parsedStadium.ballPhysics && parsedStadium.ballPhysics.radius) || 10;
   stadium.playerRadius = (parsedStadium.playerPhysics && parsedStadium.playerPhysics.radius) || 15;
 
@@ -1298,32 +1417,7 @@ function resetStorage() {
   let topGoalkeepers = [...playerList].sort((p1, p2) => (p2.cleansheets || 0) - (p1.cleansheets || 0)).slice(0, 5);
   let topOwnGoalScorers = [...playerList].sort((p1, p2) => (p2.ownGoals || 0) - (p1.ownGoals || 0)).slice(0, 5);
 
-  let eligiblePlayers = playerList.filter(p => (p.games || 0) >= 5);
-  if (eligiblePlayers.length === 0) eligiblePlayers = playerList;
-
-  const getFairRank = (list, key, value) => list.findIndex(x => (x[key] || 0) === (value || 0)) + 1;
-  let rGoals = [...eligiblePlayers].sort((a, b) => (b.goals || 0) - (a.goals || 0));
-  let rAssists = [...eligiblePlayers].sort((a, b) => (b.assists || 0) - (a.assists || 0));
-  let rMotms = [...eligiblePlayers].sort((a, b) => (b.motms || 0) - (a.motms || 0));
-  let rPoints = [...eligiblePlayers].sort((a, b) => (b.points || 0) - (a.points || 0));
-  let rClean = [...eligiblePlayers].sort((a, b) => (b.cleansheets || 0) - (a.cleansheets || 0));
-
-  eligiblePlayers.forEach(p => {
-    p.avgRank = (getFairRank(rGoals, 'goals', p.goals) +
-      getFairRank(rAssists, 'assists', p.assists) +
-      getFairRank(rMotms, 'motms', p.motms) +
-      getFairRank(rPoints, 'points', p.points) +
-      getFairRank(rClean, 'cleansheets', p.cleansheets)) / 5;
-  });
-
-  eligiblePlayers.sort((a, b) => a.avgRank - b.avgRank);
-  let top3MVP = eligiblePlayers.slice(0, 3);
-
-  let winnersAuth = {};
-  if (top3MVP[0]) winnersAuth[1] = top3MVP[0].auth;
-  if (top3MVP[1]) winnersAuth[2] = top3MVP[1].auth;
-  if (top3MVP[2]) winnersAuth[3] = top3MVP[2].auth;
-  localStorage.setItem("last_month_winners", JSON.stringify(winnersAuth));
+  localStorage.removeItem("last_month_winners");
 
   // =========================================================
   // 🏰 2. TỔNG KẾT MÙA GIẢI CLAN & TRAO CÚP (SEASON RESET)
@@ -1375,23 +1469,14 @@ function resetStorage() {
   let msg = `Danh sách vua bú liếm tháng ${monthStr}:\n\n${topScorers.map((player, index) => `${index + 1}. ${player.name} - ${player.goals} bàn thắng (${player.assists} kiến tạo)`).join("\n")}`;
   room.sendAnnouncement(msg, null, BLUE, "small-bold", 0);
 
-  room.sendAnnouncement(`🎉 TỔNG KẾT THÁNG ${monthStr} - DANH SÁCH MVP TOÀN DIỆN 🎉`, null, 0xFFD700, "bold", 2);
-  if (top3MVP[0]) room.sendAnnouncement(`🥇 1st: ${top3MVP[0].name} (Được thưởng 50★ làm vốn tháng sau)`, null, 0xFFFF00, "bold", 1);
-  if (top3MVP[1]) room.sendAnnouncement(`🥈 2nd: ${top3MVP[1].name} (Được thưởng 30★ làm vốn tháng sau)`, null, 0xC0C0C0, "bold", 1);
-  if (top3MVP[2]) room.sendAnnouncement(`🥉 3rd: ${top3MVP[2].name} (Được thưởng 15★ làm vốn tháng sau)`, null, 0xCD7F32, "bold", 1);
-
   let discordFields = [
     {
       name: `🏰 TOP CLAN XUẤT SẮC NHẤT THÁNG`,
       value: `============================\n\n*${topClanMsg || "_Không có Clan nào đủ điều kiện_"}*`,
     },
     {
-      name: "👑 TOP 3 MVP TOÀN DIỆN NHẤT THÁNG",
-      value: `============================\n\n*${top3MVP.map((p, index) => `${["🥇", "🥈", "🥉"][index]} ${p.name} (Hạng TB: Top ${p.avgRank.toFixed(1)}) - Nhận lương sao!`).join("\n")}*`,
-    },
-    {
-      name: "Cầu thủ xuất sắc nhất",
-      value: `============================\n\n*${topPlayers.map((player, index) => `${index + 1}. ${player.name} - ${player.points} sao`).join("\n")}*`,
+      name: "Cầu thủ Elo cao nhất",
+      value: `============================\n\n*${topPlayers.map((player, index) => `${index + 1}. ${player.name} - ${player.points ?? DEFAULT_ELO} Elo`).join("\n")}*`,
     },
     {
       name: "Vua bú liếm",
@@ -1417,17 +1502,14 @@ function resetStorage() {
   if (typeof sendWebhook === "function") sendWebhook(`✨ Số liệu thống kê trong tháng ${monthStr}`, null, discordFields);
 
   // =========================================================
-  // 🧹 4. DỌN DẸP DỮ LIỆU & PHÁT LƯƠNG SAO CÁ NHÂN (ĐÃ VÁ LỖI)
+  // 🧹 4. DỌN DẸP SỐ LIỆU THÁNG CŨ (GIỮ NGUYÊN ELO CÁ NHÂN)
   // =========================================================
-  let rewards = [50, 30, 15];
-  let top3Auths = top3MVP.map(p => p.auth);
-
   for (let i = 0; i < localStorage.length; i++) {
     let k = localStorage.key(i);
     if (k && k.length === 43) {
       let pStats = JSON.parse(localStorage.getItem(k));
 
-      // Tạo hồ sơ mới (Reset số liệu) nhưng GIỮ LẠI các dữ liệu vĩnh viễn
+      // Tạo hồ sơ mới (Reset số liệu tháng) nhưng GIỮ NGUYÊN Elo và dữ liệu vĩnh viễn
       let newStats = {
         name: pStats.name,
         goals: 0,
@@ -1437,22 +1519,20 @@ function resetStorage() {
         wins: 0,
         motms: 0,
         cleansheets: 0,
-        points: 0, // Reset điểm về 0
+        points: pStats.points ?? DEFAULT_ELO, // Không reset Elo sau mỗi tháng
+        stars: pStats.stars || 0,
+        ownedEffects: Array.isArray(pStats.ownedEffects) ? pStats.ownedEffects : [],
+        career: pStats.career || null,
 
         // 🛡️ DỮ LIỆU VĨNH VIỄN KHÔNG BỊ RESET:
         clan: pStats.clan,
         lastClanProposalDate: pStats.lastClanProposalDate,
         customRole: pStats.customRole,
         customColor: pStats.customColor,
+        customFontStyle: pStats.customFontStyle,
         useClanColor: pStats.useClanColor,
         effectId: pStats.effectId
       };
-
-      // Trả thưởng Sao khởi nghiệp cho Top 3 MVP
-      let mvpIndex = top3Auths.indexOf(k);
-      if (mvpIndex !== -1) {
-        newStats.points = rewards[mvpIndex];
-      }
 
       localStorage.setItem(k, JSON.stringify(newStats));
     }
@@ -1644,16 +1724,40 @@ function getMotm() {
   let participantsCount = Object.keys(game.teams[1].players).length + Object.keys(game.teams[2].players).length;
   // Thay MAX_PLAYERS thành MIN_PLAYERS_FOR_STATS để 8 người vẫn được tính MOTM
   if (participantsCount < MIN_PLAYERS_FOR_STATS * 2) return [null, new PlayerStats("")];
-  let motm;
+  let motm = [null, new PlayerStats("")];
   let highestPoints = Number.NEGATIVE_INFINITY;
+  let scoreArr = prevScore ? prevScore.split("-") : ["0", "0"];
+  let redG = parseInt(scoreArr[0]) || 0;
+  let blueG = parseInt(scoreArr[1]) || 0;
+  let matchTime = getEffectiveMatchTime();
+  let useEval = is5v5EloMatch();
+
   for (let teamId = 1; teamId < 3; teamId++) {
-    for (const [auth, stats] of Object.entries(game.teams[teamId].players)) {
+    let entries = Object.entries(game.teams[teamId].players);
+    let sortedDef = [...entries].sort((a, b) =>
+      (teamId === 1) ? (a[1].meanPosition - b[1].meanPosition) : (b[1].meanPosition - a[1].meanPosition)
+    );
+    let gkAuth = sortedDef.length > 0 ? sortedDef[0][0] : null;
+    let oppScore = (teamId === 1) ? blueG : redG;
+
+    for (const [auth, stats] of entries) {
       let points = 0;
-      for (const [statName, value] of Object.entries(stats)) {
-        if (PLAYER_SCORING_RULES[statName] === undefined) continue;
-        points += PLAYER_SCORING_RULES[statName] * value;
-      };
-      if (teamId == prevWinner) points++;
+      if (useEval) {
+        points = evaluatePlayerMatch({
+          report: stats,
+          teamId,
+          isWinner: teamId == prevWinner,
+          opponentScore: oppScore,
+          isDeepestGK: auth === gkAuth,
+          matchTime
+        }).rating;
+      } else {
+        for (const [statName, value] of Object.entries(stats)) {
+          if (PLAYER_SCORING_RULES[statName] === undefined) continue;
+          points += PLAYER_SCORING_RULES[statName] * value;
+        };
+        if (teamId == prevWinner) points++;
+      }
       if ((points > highestPoints) || ((points == highestPoints) && (stats.touches > motm[1].touches))) {
         highestPoints = points;
         motm = [auth, stats];
@@ -2029,11 +2133,11 @@ function clanFunc(value, player) {
     for (let mAuth of c.members) {
       let m = getStats(mAuth);
       let roleIcon = (c.leader === mAuth) ? "👑" : ((c.coleaders && c.coleaders.includes(mAuth)) ? "🔰" : "👤");
-      memberStatsList.push({ name: m.name || "Unknown", points: m.points || 0, role: roleIcon });
+      memberStatsList.push({ name: m.name || "Unknown", points: m.points ?? DEFAULT_ELO, role: roleIcon });
     }
     memberStatsList.sort((a, b) => b.points - a.points);
-    let topList = memberStatsList.slice(0, 5).map((m, i) => `${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i + 1) + "."} ${m.role} ${m.name} (${m.points}★)`).join("\n");
-    room.sendAnnouncement(`🏆 TOP CỐNG HIẾN NỘI BỘ CLAN [${targetClanTag}]:\n${topList}`, player.id, 0xFFD700, "small-bold", 1);
+    let topList = memberStatsList.slice(0, 5).map((m, i) => `${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i + 1) + "."} ${m.role} ${m.name} (${m.points} Elo)`).join("\n");
+    room.sendAnnouncement(`🏆 TOP ELO NỘI BỘ CLAN [${targetClanTag}]:\n${topList}`, player.id, 0xFFD700, "small-bold", 1);
     return false;
   }
 
@@ -2047,7 +2151,7 @@ function clanFunc(value, player) {
       let roleIcon = "👤";
       if (c.leader === mAuth) roleIcon = "👑";
       else if (c.coleaders && c.coleaders.includes(mAuth)) roleIcon = "🔰";
-      memberList.push(`${roleIcon} ${mStats.name || "Unknown"} (${mStats.points || 0}★)`);
+      memberList.push(`${roleIcon} ${mStats.name || "Unknown"} (${mStats.points ?? DEFAULT_ELO} Elo)`);
     }
     memberList.sort((a, b) => {
       if (a.startsWith("👑")) return -1; if (b.startsWith("👑")) return 1;
@@ -2502,23 +2606,15 @@ async function avatarEffect(playerId, avatars) {
 function getPlayerGoalEffect(auth) {
   if (!auth) return null;
   let stats = getStats(auth);
-  let points = stats.points || 0;
-
-  // 1. DƯỚI 50 SAO: Không có hiệu ứng
-  if (points < 50) return null;
-
-  // 2. TỪ 50 ĐẾN 199 SAO: Bot tự cấp 1 hiệu ứng ngẫu nhiên cố định dựa trên Auth
-  if (points < 200) {
-    let hash = 0;
-    for (let i = 0; i < auth.length; i++) {
-      hash = auth.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    let randomIndex = Math.abs(hash) % EFFECT_NAMES.length;
-    return randomIndex;
+  let owned = Array.isArray(stats.ownedEffects) ? stats.ownedEffects : [];
+  if (owned.length === 0 || stats.effectId === -2) return null;
+  if (stats.effectId === -1) {
+    return owned[getRandomInt(owned.length)];
   }
-
-  // 3. TỪ 200 SAO TRỞ LÊN: Lấy đúng hiệu ứng mà họ đã thiết lập. Nếu họ chưa từng cài, mặc định là Random (-1).
-  return (stats.effectId !== undefined) ? stats.effectId : -1;
+  if (stats.effectId !== undefined && owned.includes(stats.effectId)) {
+    return stats.effectId;
+  }
+  return owned[0];
 }
 // Thêm forceEffectId = null vào tham số
 async function celebrationEffect(playerEventObj, hasScored, forceEffectId = null) {
@@ -3317,13 +3413,13 @@ function showSpecTable() {
   let playerList = getSpectators().map((player, index) => {
     let auth = getAuth(player.id);
     let clanPrefix = "";
-    let points = 0; // Khởi tạo biến lưu số Sao
+    let points = DEFAULT_ELO; // Khởi tạo biến lưu Elo
 
     if (auth) {
       let stats = getStats(auth);
       if (stats) {
-        // Lấy số sao hiện có (nếu chưa có thì mặc định là 0)
-        points = stats.points || 0;
+        // Lấy Elo hiện có (nếu chưa có thì mặc định là 1200)
+        points = stats.points ?? DEFAULT_ELO;
 
         // Kiểm tra Clan
         if (stats.clan && clans[stats.clan]) {
@@ -3333,8 +3429,8 @@ function showSpecTable() {
       }
     }
 
-    // Ghép số sao (★) vào trước số thứ tự (#)
-    return `[#${index + 1}] ${clanPrefix}${player.name} (${points}★)`;
+    // Ghép Elo vào sau tên
+    return `[#${index + 1}] ${clanPrefix}${player.name} (${points} Elo)`;
   });
 
   let table = " ".repeat(85) + "DANH SÁCH DỰ BỊ\n" + "_".repeat(150) + "\n" + playerList.join("  •  ") + "\n" + "_".repeat(150);
@@ -3512,7 +3608,6 @@ function updateBallKick(player) {
   game.ballRecords.pop();
 
   if (game.ballRecords[1] === null) {
-    canPause = false;
     return;
   };
 
@@ -3537,10 +3632,34 @@ function updateBallKick(player) {
     };
   };
 
-  stats = getGameStats(game.ballRecords[1].player);
-  if ((game.ballRecords[2] !== null) && game.ballRecords[2].isAShot && (game.ballRecords[1].player.team != game.ballRecords[2].player.team)) stats.stoppedShots++;
-  if (player.team != game.ballRecords[1].player.team) return;
-  if ((player.id != game.ballRecords[1].player.id) && (travelingDistance > 12)) stats.passes++;
+  let prevKick = game.ballRecords[1];
+  let currTime = game.ballRecords[0].time;
+  let prevDir = (prevKick.player.team === 1) ? 1 : -1;
+  let gx = (stadium && stadium.goalLine && stadium.goalLine.x) || 550;
+  let prevNx = (prevKick.properties.x * prevDir) / gx;
+  let forwardProgress = (ballProperties.x - prevKick.properties.x) * prevDir;
+
+  stats = getGameStats(prevKick.player);
+  if ((game.ballRecords[2] !== null) && game.ballRecords[2].isAShot && (prevKick.player.team != game.ballRecords[2].player.team)) stats.stoppedShots++;
+  if (prevNx <= -0.45 && forwardProgress > 90) stats.clearances++;
+
+  if (player.team != prevKick.player.team) {
+    if (!prevKick.isAShot) {
+      getGameStats(player).interceptions++;
+      if (travelingDistance > 35) stats.badPasses++;
+    }
+    return;
+  }
+
+  if ((player.id != prevKick.player.id) && (travelingDistance > 25)) {
+    let pairKey = [Math.min(player.id, prevKick.player.id), Math.max(player.id, prevKick.player.id)].join("-");
+    if (!(stats.lastPassPairKey === pairKey && (currTime - stats.lastPassTime) < 2.0)) {
+      stats.passes++;
+      stats.lastPassPairKey = pairKey;
+      stats.lastPassTime = currTime;
+      if (forwardProgress > 60) stats.progressivePasses++;
+    }
+  }
   game.teams[player.team].possession += timeGap;
 }
 
@@ -3637,7 +3756,6 @@ function endPickMode() {
 
   // Nếu đang giữa trận thì nhả Pause, nếu đầu trận thì Start
   if (scores !== null) {
-    pausedBy = 0;
     room.pauseGame(false);
   } else {
     room.startGame();
@@ -3739,21 +3857,21 @@ function roleFunc(value, player) {
   if (!auth) return false;
 
   let stats = getStats(auth);
-  let points = stats.points || 0;
+  let elo = stats.points ?? DEFAULT_ELO;
 
-  // CHẶN HOÀN TOÀN DƯỚI 150 SAO
-  if (points < 150) {
-    room.sendAnnouncement(`❌ Bạn cần đạt Rank 💎 Superstar (150★) để mở khóa tính năng tự tạo Role! (Hiện tại: ${points}★)`, player.id, 0xFF4444, "bold", 1);
+  // CHẶN HOÀN TOÀN DƯỚI 1350 ELO
+  if (elo < 1350) {
+    room.sendAnnouncement(`❌ Bạn cần đạt Rank 💎 Superstar (1350 Elo) để mở khóa tính năng tự tạo Role! (Hiện tại: ${elo} Elo)`, player.id, 0xFF4444, "bold", 1);
     return false;
   }
 
   // HƯỚNG DẪN KHI GÕ THIẾU THAM SỐ
   if (!value || value.trim() === "") {
     let guideMsg = "💡 HƯỚNG DẪN TẠO ROLE TÙY CHỈNH:\n";
-    guideMsg += "- 💎 150★ (Superstar): !role <MãMàuHEX> hoặc !role random\n";
-    guideMsg += "- 🌟 300★ (Master): Mở khóa lệnh !role style <bold | italic | small | small-bold | small-italic | normal>\n";
-    guideMsg += "- 🏆 500★ (Champion): Đổi Tên (10 ký tự). VD: !role FF0000 <Tên>\n";
-    guideMsg += "- 👑 1000★ (Legend): Đổi Tên dài hơn (15 ký tự).\n";
+    guideMsg += "- 💎 1350 Elo (Superstar): !role <MãMàuHEX> hoặc !role random\n";
+    guideMsg += "- 🌟 1500 Elo (Master): Mở khóa lệnh !role style <bold | italic | small | small-bold | small-italic | normal>\n";
+    guideMsg += "- 🏆 1650 Elo (Champion): Đổi Tên (10 ký tự). VD: !role FF0000 <Tên>\n";
+    guideMsg += "- 👑 1800 Elo (Legend): Đổi Tên dài hơn (15 ký tự).\n";
     guideMsg += "- 🗑️ Xóa cài đặt: !role clear [name / color / style / all]";
     room.sendAnnouncement(guideMsg, player.id, 0x00FFFF, "bold", 1);
     return false;
@@ -3785,10 +3903,10 @@ function roleFunc(value, player) {
     return false;
   }
 
-  // XỬ LÝ LỆNH STYLE (ĐỔI KIỂU CHỮ CHO >= 300 SAO)
+  // XỬ LÝ LỆNH STYLE (ĐỔI KIỂU CHỮ CHO >= 1500 ELO)
   if (firstWord === "style" || firstWord === "kieu") {
-    if (points < 300) {
-      room.sendAnnouncement("❌ Tính năng đổi Kiểu Chữ chỉ dành cho Rank 🌟 Master (300★ trở lên)!", player.id, 0xFF4444, "bold", 1);
+    if (elo < 1500) {
+      room.sendAnnouncement("❌ Tính năng đổi Kiểu Chữ chỉ dành cho Rank 🌟 Master (1500 Elo trở lên)!", player.id, 0xFF4444, "bold", 1);
       return false;
     }
     let chosenStyle = parts[1] ? parts[1].toLowerCase() : "";
@@ -3824,13 +3942,13 @@ function roleFunc(value, player) {
     roleName = value.trim();
   }
 
-  // KIỂM TRA ĐIỀU KIỆN ĐỔI TÊN (PHẢI TỪ 500 SAO TRỞ LÊN)
+  // KIỂM TRA ĐIỀU KIỆN ĐỔI TÊN (PHẢI TỪ 1650 ELO TRỞ LÊN)
   if (roleName !== "") {
-    if (points < 500) {
-      room.sendAnnouncement("❌ Bạn cần đạt Rank 🏆 Champion (500★) mới được phép đổi Tên Role! Lệnh bị từ chối.", player.id, 0xFF4444, "bold", 1);
+    if (elo < 1650) {
+      room.sendAnnouncement("❌ Bạn cần đạt Rank 🏆 Champion (1650 Elo) mới được phép đổi Tên Role! Lệnh bị từ chối.", player.id, 0xFF4444, "bold", 1);
       return false;
     }
-    let maxLength = points >= 1000 ? 15 : 10; // Cấp càng cao tên càng dài
+    let maxLength = elo >= 1800 ? 15 : 10; // Cấp càng cao tên càng dài
     if (roleName.length > maxLength) {
       room.sendAnnouncement(`❌ Tên Role quá dài! Giới hạn hiện tại của bạn là ${maxLength} ký tự.`, player.id, 0xFF4444, "bold", 1);
       return false;
@@ -3874,14 +3992,37 @@ function showStatsFunc(value, player) {
     };
   };
   let item = getStats(getAuth(showPlayer.id));
-  room.sendAnnouncement(`Thống kê trong tháng ${getMonths()} của ${showPlayer.name} (${item.points} sao):`, player.id, BLUE, "bold", 0);
+  room.sendAnnouncement(`Thống kê tháng ${getMonths()} của ${showPlayer.name} (Elo: ${item.points ?? DEFAULT_ELO} | Sao: ${item.stars || 0}★):`, player.id, BLUE, "bold", 0);
   room.sendAnnouncement(`│⚽ Bàn thắng: ${item.goals}
 │🤝🏻 Kiến tạo: ${item.assists}
 │❌ Bàn thắng phản lưới nhà: ${item.ownGoals}
 │🧤 Sạch lưới: ${item.cleansheets}
 │✨ Cầu thủ xuất sắc nhất trận: ${item.motms}
 │🔰 Số trận đã chơi: ${item.games}
-│🏆 Tỉ lệ thắng: ${item.getWinRate()}%`, player.id, BLUE, "small-bold", 0);
+│🏆 Tỉ lệ thắng: ${item.getWinRate()}%
+│⭐ Kho Sao: ${item.stars || 0}★ (Sở hữu ${(item.ownedEffects || []).length}/${EFFECT_NAMES.length} hiệu ứng) • Gõ !card xem Thẻ Chỉ Số`, player.id, BLUE, "small-bold", 0);
+  return false;
+}
+
+function showCardFunc(value, player) {
+  let targetPlayer = value ? getPlayerByName(value) : player;
+  if (!targetPlayer) {
+    room.sendAnnouncement(`Người chơi "${value}" không tồn tại hoặc đã rời đi`, player.id, RED);
+    return false;
+  }
+  let auth = getAuth(targetPlayer.id);
+  let item = getStats(auth);
+  let card = computePlayerCard(item);
+  let st = card.stats;
+
+  let statLine = (card.primaryPos === "GK" && card.gkAttributes)
+    ? `REF ${card.gkAttributes.REF} | SAV ${card.gkAttributes.SAV} | CS ${card.gkAttributes.CS} | DIS ${card.gkAttributes.DIS} | POS ${card.gkAttributes.POS} | CLU ${card.gkAttributes.CLU}`
+    : `SHO ${st.SHO} | PAS ${st.PAS} | ACT ${st.ACT} | DEF ${st.DEF} | IMP ${st.IMP} | CLU ${st.CLU}`;
+
+  room.sendAnnouncement(`🎴 THẺ CHỈ SỐ — ${targetPlayer.name.toUpperCase()} [OVR ${card.ovr} | ${card.primaryPos}]`, player.id, 0xFFD700, "bold", 0);
+  room.sendAnnouncement(`│🎯 Lối chơi: ${card.topStyle}  •  Điểm TB: ${card.avgRating}/10 (${card.games5v5} trận 5v5)
+│📊 Chỉ số: ${statLine}
+│🏆 Elo: ${card.elo}  •  ⭐ Kho Sao: ${item.stars || 0}★`, player.id, 0x00FFFF, "small-bold", 0);
   return false;
 }
 
@@ -3898,7 +4039,7 @@ function showRankingsFunc(value, player) {
     };
     return player2.points - player1.points;
   })
-  let msg = `⭐ Danh sách cầu thủ hàng đầu tháng ${getMonths()} ⭐: ${playerList.slice(0, 5).map((player, index) => `${index + 1}. ${player.name} (${player.points} ⭐)`).join("  •  ")}`;
+  let msg = `🏆 Bảng xếp hạng Elo cao nhất 🏆: ${playerList.slice(0, 5).map((player, index) => `${index + 1}. ${player.name} (${player.points ?? DEFAULT_ELO} Elo)`).join("  •  ")}`;
   msg += `\n (Xếp hạng của bạn: ${1 + playerList.findIndex(stats => stats.auth == getAuth(player.id)) || "Không có"})`;
   playerList.sort(function (player1, player2) {
     if (player1.goals == player2.goals) {
@@ -3968,6 +4109,10 @@ function specFunc(value, player) {
     if (isPicking) room.sendChat(`⚠️ Đội trưởng ${TEAM_NAMES[isCap]} đã xin ra ghế dự bị. Đang chuyển quyền cho người khác...`);
   }
 
+  let specAuth = getAuth(player.id);
+  if (specAuth && scores !== null && !isGameOver && !isTakingPenalty) {
+    recordPlayerMatchExit(specAuth, { isQuit: true, scores });
+  }
   room.setPlayerTeam(player.id, 0);
   room.sendAnnouncement("Bạn đã được di chuyển ra Spectators", player.id, 0x22C55E);
 
@@ -4061,97 +4206,6 @@ function surrenderFunc(value, player) {
   return false;
 }
 
-function subFunc(value, player) {
-  if (isPicking) {
-    room.sendAnnouncement("⚠️ Lệnh thay người bị khóa: Hệ thống đang điều phối nhân sự tự động. Hãy gõ số để Pick!", player.id, RED, "bold");
-    return false;
-  }
-
-  if (isTakingPenalty || (room.getScores() === null)) {
-    room.sendAnnouncement("Bạn chỉ có thể thay người khi trận đấu đang diễn ra", player.id, RED);
-    return false;
-  };
-  if (game.teams[player.team].substitutions >= MAX_SUBSTITUTIONS) {
-    room.sendAnnouncement("Bạn đã hết lượt thay người", player.id, RED);
-    return false;
-  };
-  let sub = value.split(" ", 2);
-  if (sub[0] == "") {
-    room.sendAnnouncement("Đặt cầu thủ muốn thay ra TRƯỚC cầu thủ muốn thay vào, bỏ trống vị trí thay vào nếu muốn tự động thay vào cầu thủ có thống kê tốt nhất trong room (VD: !sub @a @b hoặc !sub @a)", player.id, RED);
-    return false;
-  };
-
-  let [outPlayer, inPlayer] = [getPlayerByName(sub[0]), getPlayerByName(sub[1]) || getBestSpectatorByStats()];
-  if (!inPlayer || !outPlayer) {
-    room.sendAnnouncement("Một trong hai hoặc cả hai cầu thủ không tồn tại hoặc đã rời đi", player.id, RED);
-    return false;
-  };
-  if (inPlayer.team != 0) {
-    room.sendAnnouncement("Chỉ có thể thay vào người chơi từ Spectators", player.id, RED);
-    return false;
-  };
-  if (afkList.has(inPlayer.id)) {
-    room.sendAnnouncement("Người chơi bạn muốn thay vào đang ở trạng thái AFK", player.id, RED);
-    return false;
-  };
-
-  // --- CHỈ CHỐNG "ĐỔI PHE" Ở MAP 5V5 ---
-  if (stadium.name === "5v5") {
-    let oppTeam = getOppositeTeamId(player.team);
-    let inPlayerAuth = getAuth(inPlayer.id);
-    // Nếu người này đã có tên trong sổ thống kê của phe đối phương trong trận đấu hiện tại
-    if (game.teams[oppTeam].players[inPlayerAuth] !== undefined) {
-      room.sendAnnouncement(`Không thể thay ${inPlayer.name} vào sân vì người này đã thi đấu cho ${TEAM_NAMES[oppTeam]} trong trận này!`, player.id, RED);
-      return false;
-    }
-  }
-  if (outPlayer.team != player.team) {
-    room.sendAnnouncement("Không thể thay ra cầu thủ không nằm trong đội bạn", player.id, RED);
-    return false;
-  };
-
-  room.sendAnnouncement(`🔻 ${outPlayer.name} đã được thay ra ngoài`, null, 0xFF0000, "small", 0);
-  room.sendAnnouncement(`🔺 ${inPlayer.name} đã được thay vào sân`, null, 0x00FF00, "small", 0);
-  room.setPlayerTeam(inPlayer.id, player.team);
-  room.setPlayerTeam(outPlayer.id, 0);
-
-  // FIX LỖI 1: Cung cấp rõ team mới của người được thay vào để bot không bị nhầm là team 0
-  getGameStats(inPlayer, player.team);
-  let inAuth = getAuth(inPlayer.id);
-  let curScores = room.getScores();
-  if (inAuth && curScores) {
-    matchSubInTimes[inAuth] = curScores.time;
-  }
-
-  game.teams[player.team].substitutions++;
-  room.sendAnnouncement(`Lượt thay người còn lại: ${MAX_SUBSTITUTIONS - game.teams[player.team].substitutions}`, player.id, YELLOW, "small-italic", 0);
-  return false;
-}
-
-function pauseFunc(value, player) {
-  if (!canPause) {
-    room.sendAnnouncement("Bạn không thể dừng game vào lúc này", player.id, RED);
-    return false;
-  };
-
-  pausedBy = player.team;
-  room.pauseGame(true);
-  room.sendChat(`Trận đấu đã được tạm dừng bởi đội trưởng của ${TEAM_NAMES[player.team]} để thay người`);
-  room.sendAnnouncement(`Bạn có ${PAUSE_TIMEOUT} giây để thay người, dùng !resume khi đã xong việc`, player.id, YELLOW);
-  timeouts.toResume = setTimeout(room.pauseGame.bind(null, false), PAUSE_TIMEOUT * 1000);
-  return false;
-}
-
-function resumeFunc(value, player) {
-  if (player.team != pausedBy) {
-    room.sendAnnouncement("Vui lòng đợi đội bạn thay người", player.id, RED);
-    return false;
-  };
-
-  room.pauseGame(false);
-  return false;
-}
-
 function setMsgColorFunc(value, player) {
   if (value != "normal") {
     if (!/^[0-9A-F]{6}$/i.test(value)) {
@@ -4221,17 +4275,17 @@ function assignCaptainFunc(value, player) {
 
 function buffStarFunc(value, player) {
   if (!value) {
-    room.sendAnnouncement("Sử dụng: !buff @tên số_sao (VD: !buff @32MBVRAM 50 hoặc !buff 32 -10)", player.id, RED);
+    room.sendAnnouncement("Sử dụng: !buff @tên số_elo (VD: !buff @32MBVRAM 50 hoặc !buff 32 -10)", player.id, RED);
     return false;
   }
 
-  // Tách tham số: phần cuối cùng là số sao, phần trước đó là tên người chơi
+  // Tách tham số: phần cuối cùng là số Elo, phần trước đó là tên người chơi
   let args = value.split(" ");
   let amount = parseInt(args.pop());
   let name = args.join(" ");
 
   if (isNaN(amount)) {
-    room.sendAnnouncement("Lỗi: Số lượng sao phải là một con số.", player.id, RED);
+    room.sendAnnouncement("Lỗi: Số lượng Elo phải là một con số.", player.id, RED);
     return false;
   }
 
@@ -4245,18 +4299,44 @@ function buffStarFunc(value, player) {
   let auth = getAuth(targetPlayer.id);
   let stats = getStats(auth);
 
-  // FIX: Cộng (hoặc trừ) sao, nhưng chốt chặn ở mức 0 để không bao giờ bị âm
-  stats.points = Math.max(0, stats.points + amount);
+  // Cộng (hoặc trừ) Elo, chốt chặn tối thiểu ở ELO_MIN
+  stats.points = Math.max(ELO_MIN, (stats.points ?? DEFAULT_ELO) + amount);
 
   // Lưu lại vào localStorage (giữ nguyên logic gốc của file)
   delete stats.auth;
   localStorage.setItem(auth, JSON.stringify(stats));
 
   // Gửi thông báo tàng hình (chỉ người gõ lệnh mới nhìn thấy)
-  // Tự động đổi chữ "thêm" thành "trừ" nếu số nhập vào là số âm cho xuôi tai
   let actionText = amount >= 0 ? "thêm" : "trừ";
-  room.sendAnnouncement(`[BÍ MẬT] Đã ${actionText} ${Math.abs(amount)} sao cho ${targetPlayer.name}. Tổng sao hiện tại: ${stats.points}★`, player.id, GREEN, "bold");
+  room.sendAnnouncement(`[BÍ MẬT] Đã ${actionText} ${Math.abs(amount)} Elo cho ${targetPlayer.name}. Elo hiện tại: ${stats.points}`, player.id, GREEN, "bold");
 
+  return false;
+}
+
+function buffStarsCurrencyFunc(value, player) {
+  if (!value) {
+    room.sendAnnouncement("Sử dụng: !buffstar @tên số_sao (VD: !buffstar @32MBVRAM 50 hoặc !buffstar 32 -10)", player.id, RED);
+    return false;
+  }
+  let args = value.split(" ");
+  let amount = parseInt(args.pop());
+  let name = args.join(" ");
+  if (isNaN(amount)) {
+    room.sendAnnouncement("Lỗi: Số lượng Sao phải là một con số.", player.id, RED);
+    return false;
+  }
+  let targetPlayer = getPlayerByName(name);
+  if (!targetPlayer) {
+    room.sendAnnouncement(`Lỗi: Không tìm thấy người chơi "${name}" trong phòng.`, player.id, RED);
+    return false;
+  }
+  let auth = getAuth(targetPlayer.id);
+  let stats = getStats(auth);
+  stats.stars = Math.max(0, (stats.stars || 0) + amount);
+  delete stats.auth;
+  localStorage.setItem(auth, JSON.stringify(stats));
+  let actionText = amount >= 0 ? "thêm" : "trừ";
+  room.sendAnnouncement(`[BÍ MẬT] Đã ${actionText} ${Math.abs(amount)}★ cho ${targetPlayer.name}. Số dư Sao hiện tại: ${stats.stars}★`, player.id, GREEN, "bold");
   return false;
 }
 function leaveCaptainFunc(value, player) {
@@ -4536,6 +4616,10 @@ function afkFunc(value, player) {
     room.sendAnnouncement(`${player.name} đã chuyển sang chế độ AFK, dùng !afk lần nữa để thoát`, null, 0x22C55E);
 
     if (player.team != 0) {
+      let afkAuth = getAuth(player.id);
+      if (afkAuth && scores !== null && !isGameOver && !isTakingPenalty) {
+        recordPlayerMatchExit(afkAuth, { isQuit: true, scores });
+      }
       room.setPlayerTeam(player.id, 0);
       if (typeof punishQuitGame === "function" && !isSuperAdmin) punishQuitGame(player); // Sếp AFK cũng không bị trừ sao đào ngũ
     };
@@ -4671,6 +4755,10 @@ function updateGoalStats(team) {
   let ballPosition = room.getBallPosition();
   let shooterStats = getGameStats(shot.player);
   shooterStats.goals++;
+  let curSc = room.getScores();
+  if (curSc && (curSc.red === curSc.blue || Math.max(curSc.red, curSc.blue) >= SCORE_LIMIT || (curSc.timeLimit > 0 && (curSc.timeLimit - curSc.time) <= 45 && Math.abs(curSc.red - curSc.blue) <= 1))) {
+    shooterStats.clutchGoals++;
+  }
   let comment = SCORER_COMMENTARIES[shooterStats.goals] || `Thật điên rồ, bàn thắng thứ ${shooterStats.goals} trong trận đấu này của`;
   comment = comment.concat(" ", getTag(shot.player.name));
   celebrationEffect(shot.player, shooterStats.goals);
@@ -4680,6 +4768,11 @@ function updateGoalStats(team) {
       assisterStats.errorsLeadingToGoal++;
     } else if (assist.player.id != shot.player.id) {
       assisterStats.assists++;
+      let preAssistIdx = (shot === game.ballRecords[1]) ? 3 : 2;
+      let preAssist = game.ballRecords[preAssistIdx] || null;
+      if (preAssist && preAssist.player.team == team && preAssist.player.id != shot.player.id && preAssist.player.id != assist.player.id) {
+        getGameStats(preAssist.player).preAssists++;
+      }
       if (assisterStats.assists != 1) {
         comment = comment.concat(", ", `${getTag(assist.player.name)} đã có cho mình kiến tạo thứ ${assisterStats.assists} trong trận đấu`);
       } else {
@@ -4694,8 +4787,462 @@ function updateGoalStats(team) {
   room.sendAnnouncement(`Khoảng cách: ${distance || "dưới 1"}m | Lực sút: ${speed} (m/s)`, null, 0x00FF00, "small", 0);
 }
 
+function ensurePlayerCareer(stats) {
+  if (!stats.career || typeof stats.career !== "object") {
+    stats.career = {
+      games5v5: 0,
+      ratingSum: 0,
+      goals: 0,
+      assists: 0,
+      preAssists: 0,
+      shotsOnTarget: 0,
+      passes: 0,
+      progressivePasses: 0,
+      badPasses: 0,
+      stoppedShots: 0,
+      interceptions: 0,
+      clearances: 0,
+      touches: 0,
+      distanceMoved: 0,
+      zoneSpreadSum: 0,
+      clutchGoals: 0,
+      errors: 0,
+      ownGoals: 0,
+      cleanSheets: 0,
+      penScored: 0,
+      penMissed: 0,
+      motms: 0,
+      wins: 0,
+      bestWinstreak: 0,
+      posCounts: {},
+      styleCounts: {}
+    };
+  }
+  if (!stats.career.posCounts) stats.career.posCounts = {};
+  if (!stats.career.styleCounts) stats.career.styleCounts = {};
+  return stats.career;
+}
+
+function detectMatchPosition(report, teamId, isDeepestGK) {
+  let z = report.zones || { boxOwn: 0, defZone: 0, midZone: 0, attZone: 0 };
+  let l = report.lanes || { left: 0, center: 0, right: 0 };
+  let totalZ = (z.boxOwn || 0) + (z.defZone || 0) + (z.midZone || 0) + (z.attZone || 0);
+  let totalL = (l.left || 0) + (l.center || 0) + (l.right || 0);
+
+  let boxPct = totalZ > 0 ? (z.boxOwn || 0) / totalZ : 0;
+  let defPct = totalZ > 0 ? (z.defZone || 0) / totalZ : 0;
+  let midPct = totalZ > 0 ? (z.midZone || 0) / totalZ : 0;
+  let attPct = totalZ > 0 ? (z.attZone || 0) / totalZ : 0;
+
+  let leftPct = totalL > 0 ? (l.left || 0) / totalL : 0;
+  let rightPct = totalL > 0 ? (l.right || 0) / totalL : 0;
+
+  let avgNx = 0;
+  if (report.positionTicks > 0) {
+    let dir = (teamId === 1) ? 1 : -1;
+    let gx = (stadium && stadium.goalLine && stadium.goalLine.x) || 550;
+    avgNx = (report.meanPosition * dir) / gx;
+  } else if (totalZ > 0) {
+    avgNx = ((z.boxOwn * -0.82) + (z.defZone * -0.43) + (z.midZone * 0.05) + (z.attZone * 0.58)) / totalZ;
+  }
+
+  let position = "CM";
+  if (isDeepestGK || boxPct >= 0.45 || avgNx <= -0.62) {
+    position = "GK";
+  } else if (avgNx <= -0.30) {
+    position = "CB";
+  } else if (avgNx <= -0.10) {
+    position = "CDM";
+  } else if (avgNx <= 0.12) {
+    position = "CM";
+  } else if (avgNx <= 0.30) {
+    position = "CAM";
+  } else if (avgNx <= 0.48) {
+    position = "CF";
+  } else {
+    position = "ST";
+  }
+
+  let zoneSpread = [boxPct, defPct, midPct, attPct].filter(p => p >= 0.15).length;
+  let mainZone = "Toàn sân";
+  if (totalZ > 0) {
+    let zEntries = [
+      ["Vòng cấm nhà", boxPct],
+      ["Sân nhà", defPct],
+      ["Giữa sân", midPct],
+      ["Phần sân địch", attPct]
+    ].sort((a, b) => b[1] - a[1]);
+    if (leftPct >= 0.48) mainZone = "Cánh trái";
+    else if (rightPct >= 0.48) mainZone = "Cánh phải";
+    else if (zEntries[0][1] >= 0.30) mainZone = zEntries[0][0];
+  }
+
+  return { position, mainZone, zoneSpread };
+}
+
+function detectMatchPlaystyle(report, position) {
+  let z = report.zones || { boxOwn: 0, defZone: 0, midZone: 0, attZone: 0 };
+  let totalZ = (z.boxOwn || 0) + (z.defZone || 0) + (z.midZone || 0) + (z.attZone || 0);
+  let boxPct = totalZ > 0 ? (z.boxOwn || 0) / totalZ : 0;
+  let passes = report.passes || 0;
+  let prog = report.progressivePasses || 0;
+  let assists = report.assists || 0;
+  let preAssists = report.preAssists || 0;
+  let stopped = report.stoppedShots || 0;
+  let inter = report.interceptions || 0;
+  let clear = report.clearances || 0;
+  let dist = report.distanceMoved || 0;
+
+  if (position === "GK") {
+    return (boxPct < 0.55 && (passes + prog) >= 5) ? "Thủ Môn Quét" : "Người Nhện";
+  }
+  if (position === "CB") {
+    return (prog >= 3 || passes >= 8) ? "Trung Vệ Phát Động" : "Bức Tường Thép";
+  }
+  if (position === "CDM") {
+    return (inter + stopped + clear >= 4) ? "Máy Quét" : "Tiền Vệ Mỏ Neo";
+  }
+  if (position === "CM") {
+    if (assists + preAssists >= 1 || passes + prog >= 8) return "Nhạc Trưởng";
+    if (dist >= 2200 && (inter + stopped) >= 2) return "Box-to-Box";
+    return "Điều Tiết Nhịp";
+  }
+  if (position === "CAM") {
+    return (assists + preAssists >= 1 || prog >= 3) ? "Số 10 Cổ Điển" : "Hộ Công Tấn Công";
+  }
+  if (position === "CF") {
+    return (assists + preAssists >= 1 || passes >= 5) ? "Tiền Đạo Lùi" : "Sát Thủ Vòng Cấm";
+  }
+  if (position === "ST") {
+    return "Sát Thủ Vòng Cấm";
+  }
+  return "Toàn Diện";
+}
+
+function evaluatePlayerMatch({ report, teamId, isWinner, opponentScore, isDeepestGK, matchTime }) {
+  let { position, mainZone, zoneSpread } = detectMatchPosition(report, teamId, isDeepestGK);
+  let playstyle = detectMatchPlaystyle(report, position);
+
+  let goals = report.goals || 0;
+  let clutchGoals = report.clutchGoals || 0;
+  let assists = report.assists || 0;
+  let preAssists = report.preAssists || 0;
+  let shots = report.shotsOnTarget || 0;
+  let ogForce = report.attemptsLeadingToOG || 0;
+  let passes = report.passes || 0;
+  let prog = report.progressivePasses || 0;
+  let badPasses = report.badPasses || 0;
+  let stopped = report.stoppedShots || 0;
+  let inter = report.interceptions || 0;
+  let clear = report.clearances || 0;
+  let ownGoals = report.ownGoals || 0;
+  let errors = report.errorsLeadingToGoal || 0;
+  let penScored = report.penaltiesScored || 0;
+  let penMissed = report.penaltiesMissed || 0;
+  let dist = report.distanceMoved || 0;
+
+  let rating = 6.0;
+  rating += goals * 1.15 + clutchGoals * 0.30 + assists * 0.75 + preAssists * 0.35;
+  rating += Math.min(1.0, shots * 0.20) + ogForce * 0.55;
+  rating += Math.min(1.6, passes * 0.12 + prog * 0.20) - Math.min(1.0, badPasses * 0.10);
+  rating += stopped * (position === "GK" ? 0.85 : 0.70);
+  rating += Math.min(1.5, inter * 0.25) + Math.min(1.2, clear * 0.30);
+
+  if (position === "GK") {
+    if (opponentScore === 0) rating += 1.5;
+    else if (opponentScore === 1) rating += 0.8;
+    else if (opponentScore >= 3) rating -= 0.4;
+  } else if (position === "CB" || position === "CDM") {
+    if (opponentScore === 0) rating += 1.0;
+    else if (opponentScore === 1) rating += 0.5;
+    else if (opponentScore >= 3) rating -= 0.3;
+  }
+
+  rating += Math.min(0.4, (dist / 3500) * 0.4);
+  rating += ownGoals * -1.2 + errors * -0.8 + penScored * 0.4 - penMissed * 0.5;
+  rating += isWinner ? 0.3 : -0.2;
+
+  rating = Number(Math.max(1.0, Math.min(10.0, rating)).toFixed(1));
+  return { position, mainZone, zoneSpread, playstyle, rating };
+}
+
+function ratingToStars(rating, isMotm, eloMode) {
+  if (eloMode === "quitter_win" || eloMode === "sub_exempt") return 0;
+  let base = 0;
+  if (rating >= 9.3) base = 12;
+  else if (rating >= 8.5) base = 9;
+  else if (rating >= 7.5) base = 6;
+  else if (rating >= 6.5) base = 4;
+  else if (rating >= 5.5) base = 2;
+  return base + (isMotm ? 3 : 0);
+}
+
+function computePlayerCard(stats) {
+  let c = (stats && stats.career) ? stats.career : ensurePlayerCareer({});
+  let elo = (stats && typeof stats.points === "number") ? stats.points : DEFAULT_ELO;
+  let games = Math.max(0, c.games5v5 || 0);
+  let g = Math.max(1, games);
+  let conf = Math.min(1, games / 10);
+  const clampStat = (val) => Math.max(50, Math.min(99, Math.round(60 * (1 - conf) + val * conf)));
+
+  let gPerGame = (c.goals || 0) / g;
+  let shotsPerGame = Math.max(gPerGame, (c.shotsOnTarget || 0) / g);
+  let conv = shotsPerGame > 0 ? Math.min(1, gPerGame / Math.max(0.5, shotsPerGame)) : 0;
+  let rawSho = 52 + gPerGame * 18 + shotsPerGame * 3.5 + conv * 14 + ((c.penScored || 0) * 1.5);
+
+  let aPerGame = (c.assists || 0) / g;
+  let preAPerGame = (c.preAssists || 0) / g;
+  let passPerGame = (c.passes || 0) / g;
+  let progPerGame = (c.progressivePasses || 0) / g;
+  let totalPassAtt = (c.passes || 0) + (c.badPasses || 0);
+  let passAcc = totalPassAtt > 0 ? (c.passes || 0) / totalPassAtt : 0.7;
+  let rawPas = 52 + aPerGame * 18 + preAPerGame * 10 + Math.min(12, passPerGame * 1.1) + Math.min(8, progPerGame * 1.6) + passAcc * 12;
+
+  let touchesPerGame = (c.touches || 0) / g;
+  let distPerGame = (c.distanceMoved || 0) / g;
+  let avgSpread = (c.zoneSpreadSum || 0) / g;
+  let rawAct = 54 + Math.min(22, touchesPerGame * 0.75) + Math.min(14, distPerGame / 220) + avgSpread * 2.5;
+
+  let stopPerGame = (c.stoppedShots || 0) / g;
+  let interPerGame = (c.interceptions || 0) / g;
+  let clearPerGame = (c.clearances || 0) / g;
+  let csRate = (c.cleanSheets || 0) / g;
+  let errRate = ((c.errors || 0) + (c.ownGoals || 0) * 1.5) / g;
+  let rawDef = 50 + stopPerGame * 11 + interPerGame * 6 + clearPerGame * 5 + csRate * 16 - errRate * 10;
+
+  let avgRating = games > 0 ? (c.ratingSum || 0) / g : 6.0;
+  let motmRate = (c.motms || 0) / g;
+  let winRate = (c.wins || 0) / g;
+  let eloBonus = Math.max(-12, Math.min(22, (elo - DEFAULT_ELO) / 25));
+  let rawImp = 50 + Math.max(0, (avgRating - 5.0) * 8) + motmRate * 18 + winRate * 14 + eloBonus * 0.4;
+
+  let clutchPerGame = (c.clutchGoals || 0) / g;
+  let penTotal = (c.penScored || 0) + (c.penMissed || 0);
+  let penAcc = penTotal > 0 ? (c.penScored || 0) / penTotal : 0.6;
+  let rawClu = 54 + clutchPerGame * 22 + penAcc * 10 + Math.min(12, (c.bestWinstreak || 0) * 2) + motmRate * 12;
+
+  let cardStats = {
+    SHO: clampStat(rawSho),
+    PAS: clampStat(rawPas),
+    ACT: clampStat(rawAct),
+    DEF: clampStat(rawDef),
+    IMP: clampStat(rawImp),
+    CLU: clampStat(rawClu)
+  };
+
+  const validPositions = ["GK", "CB", "CDM", "CM", "CAM", "CF", "ST"];
+  let primaryPos = "CM";
+  let posEntries = Object.entries(c.posCounts || {}).filter(([k]) => validPositions.includes(k));
+  if (posEntries.length > 0) {
+    posEntries.sort((a, b) => b[1] - a[1]);
+    primaryPos = posEntries[0][0];
+  }
+
+  let topStyle = "Toàn Diện";
+  let styleEntries = Object.entries(c.styleCounts || {});
+  if (styleEntries.length > 0) {
+    styleEntries.sort((a, b) => b[1] - a[1]);
+    topStyle = styleEntries[0][0];
+  }
+
+  let gkAttributes = {
+    REF: clampStat(54 + stopPerGame * 14),
+    SAV: clampStat(52 + stopPerGame * 12 + clearPerGame * 4),
+    CS: clampStat(52 + csRate * 38),
+    DIS: clampStat(54 + Math.min(18, passPerGame * 1.6) + passAcc * 14),
+    POS: clampStat(55 + csRate * 20 - errRate * 12 + Math.max(0, (avgRating - 5.5) * 6)),
+    CLU: cardStats.CLU
+  };
+
+  let statOvr = cardStats.IMP;
+  if (primaryPos === "GK") {
+    statOvr = gkAttributes.REF * 0.25 + gkAttributes.SAV * 0.25 + gkAttributes.CS * 0.20 + gkAttributes.POS * 0.15 + gkAttributes.DIS * 0.08 + gkAttributes.CLU * 0.07;
+  } else if (primaryPos === "CB") {
+    statOvr = cardStats.DEF * 0.40 + cardStats.PAS * 0.16 + cardStats.ACT * 0.16 + cardStats.IMP * 0.18 + cardStats.CLU * 0.10;
+  } else if (primaryPos === "CDM") {
+    statOvr = cardStats.DEF * 0.30 + cardStats.PAS * 0.24 + cardStats.ACT * 0.20 + cardStats.IMP * 0.16 + cardStats.CLU * 0.10;
+  } else if (primaryPos === "CM") {
+    statOvr = cardStats.PAS * 0.32 + cardStats.ACT * 0.22 + cardStats.IMP * 0.20 + cardStats.DEF * 0.14 + cardStats.SHO * 0.12;
+  } else if (primaryPos === "CAM") {
+    statOvr = cardStats.PAS * 0.32 + cardStats.SHO * 0.24 + cardStats.ACT * 0.18 + cardStats.IMP * 0.16 + cardStats.CLU * 0.10;
+  } else if (primaryPos === "CF") {
+    statOvr = cardStats.SHO * 0.30 + cardStats.PAS * 0.24 + cardStats.IMP * 0.18 + cardStats.CLU * 0.16 + cardStats.ACT * 0.12;
+  } else {
+    statOvr = cardStats.SHO * 0.38 + cardStats.CLU * 0.20 + cardStats.IMP * 0.18 + cardStats.PAS * 0.14 + cardStats.ACT * 0.10;
+  }
+
+  let eloRating = Math.max(50, Math.min(99, Math.round(68 + (elo - DEFAULT_ELO) / 28)));
+  let ovr = Math.max(50, Math.min(99, Math.round(0.70 * statOvr + 0.30 * eloRating)));
+
+  return {
+    ovr,
+    elo,
+    primaryPos,
+    topStyle,
+    games5v5: games,
+    avgRating: Number(avgRating.toFixed(1)),
+    stats: cardStats,
+    gkAttributes
+  };
+}
+
+function getEffectiveMatchTime() {
+  if (stadium && stadium.name === "penalty") {
+    return lastRegularMatchTime || TIME_LIMIT * 60;
+  }
+  let sc = room.getScores();
+  return sc ? sc.time : 0;
+}
+
+function recordPlayerMatchJoin(auth, teamId, isStarter, scores) {
+  if (!auth || (teamId !== 1 && teamId !== 2)) return;
+  const nowTime = isStarter ? 0 : (scores ? scores.time : 0);
+  const nowScore = isStarter ? { red: 0, blue: 0 } : { red: scores ? scores.red : 0, blue: scores ? scores.blue : 0 };
+  if (!matchPlayerMeta[auth]) {
+    matchPlayerMeta[auth] = {
+      teamId,
+      isStarter: !!isStarter,
+      subInTime: nowTime,
+      subOutTime: null,
+      accumulatedTime: 0,
+      scoreAtSubIn: nowScore,
+      leftMidGame: false
+    };
+  } else {
+    let meta = matchPlayerMeta[auth];
+    meta.teamId = teamId;
+    meta.subInTime = nowTime;
+    meta.subOutTime = null;
+    meta.leftMidGame = false;
+  }
+}
+
+function recordPlayerMatchExit(auth, { isQuit = false, scores = null } = {}) {
+  if (!auth) return;
+  if (!matchPlayerMeta[auth]) {
+    matchPlayerMeta[auth] = {
+      teamId: 0,
+      isStarter: true,
+      subInTime: 0,
+      subOutTime: null,
+      accumulatedTime: 0,
+      scoreAtSubIn: { red: 0, blue: 0 },
+      leftMidGame: false
+    };
+  }
+  let meta = matchPlayerMeta[auth];
+  if (meta.subOutTime === null) {
+    const exitTime = scores ? scores.time : meta.subInTime;
+    meta.accumulatedTime += Math.max(0, exitTime - meta.subInTime);
+    meta.subOutTime = exitTime;
+  }
+  if (isQuit) {
+    meta.leftMidGame = true;
+  }
+}
+
+function getActualTimePlayed(auth, matchTime) {
+  let meta = matchPlayerMeta[auth];
+  if (!meta) return matchTime;
+  if (meta.subOutTime !== null) return meta.accumulatedTime;
+  return meta.accumulatedTime + Math.max(0, matchTime - meta.subInTime);
+}
+
+function evaluateMatchParticipation(auth, teamId, isWinner, matchTime) {
+  let meta = matchPlayerMeta[auth];
+  const timePlayed = getActualTimePlayed(auth, matchTime);
+  const isStarter = (matchStarterAuths[teamId] && matchStarterAuths[teamId].includes(auth)) || (meta ? meta.isStarter : false);
+  const leftMidGame = !!(meta && meta.leftMidGame);
+  const playedRatio = matchTime > 0 ? (timePlayed / matchTime) : 1;
+
+  let eloMode = "normal";
+  if (leftMidGame) {
+    eloMode = isWinner ? "quitter_win" : "normal";
+  } else if (!isStarter) {
+    const subInTime = meta ? meta.subInTime : 0;
+    const myScoreAtIn = meta ? (teamId === 1 ? meta.scoreAtSubIn.red : meta.scoreAtSubIn.blue) : 0;
+    const oppScoreAtIn = meta ? (teamId === 1 ? meta.scoreAtSubIn.blue : meta.scoreAtSubIn.red) : 0;
+    const isEarlyBalancedSub = (subInTime <= 45) && (Math.max(myScoreAtIn, oppScoreAtIn) <= 1) && (playedRatio >= 0.6);
+    const isComebackWinSub = isWinner && (myScoreAtIn < oppScoreAtIn);
+    if (!isEarlyBalancedSub && !isComebackWinSub) {
+      eloMode = "sub_exempt";
+    }
+  }
+
+  return { timePlayed, isStarter, leftMidGame, eloMode };
+}
+
+function is5v5EloMatch() {
+  return !!(stadium && (stadium.name === "5v5" || (stadium.name === "penalty" && penaltyOriginStadium === "5v5")));
+}
+
+function getTeamAverageElo(teamId) {
+  let starterList = (matchStarterAuths && matchStarterAuths[teamId]) ? matchStarterAuths[teamId] : [];
+  let playersObj = game && game.teams && game.teams[teamId] ? game.teams[teamId].players : {};
+  let auths = starterList.length > 0 ? starterList : Object.keys(playersObj);
+  if (auths.length === 0) return DEFAULT_ELO;
+  let total = 0;
+  for (let a of auths) {
+    total += getStats(a).points ?? DEFAULT_ELO;
+  }
+  return total / auths.length;
+}
+
+function computePlayerMatchElo({ currentElo, isWinner, myTeamAvgElo, oppTeamAvgElo, eloMode }) {
+  const baseElo = currentElo ?? DEFAULT_ELO;
+  if (!is5v5EloMatch()) {
+    return { delta: 0, newElo: baseElo, performanceMsg: "Chỉ tính Elo trên map 5v5.", msgColor: 0xAAAAAA };
+  }
+
+  const expected = 1 / (1 + Math.pow(10, (oppTeamAvgElo - myTeamAvgElo) / 400));
+  const K = 32;
+  let rawDelta = 0;
+  let performanceMsg = "";
+  let msgColor = 0xFFFF00;
+
+  if (eloMode === "quitter_win") {
+    rawDelta = 0;
+    performanceMsg = "Rời trận giữa chừng (Không tính Elo thắng).";
+    msgColor = 0xAAAAAA;
+  } else if (eloMode === "sub_exempt") {
+    rawDelta = 0;
+    performanceMsg = "Vào thay người (Không tính Elo).";
+    msgColor = 0xAAAAAA;
+  } else if (isWinner) {
+    rawDelta = Math.max(1, Math.round(K * (1 - expected)));
+    performanceMsg = "Chiến thắng.";
+    msgColor = 0x00FF00;
+  } else {
+    rawDelta = Math.min(-1, Math.round(K * (0 - expected)));
+    performanceMsg = "Thất bại.";
+    msgColor = 0xFF4444;
+  }
+
+  const newElo = Math.max(ELO_MIN, baseElo + rawDelta);
+  const delta = newElo - baseElo;
+  return { delta, newElo, performanceMsg, msgColor };
+}
+
+function formatEloTable(changes) {
+  const nameWidth = Math.min(16, Math.max(10, ...changes.map(c => (c.name || "?").length)));
+  const pad = (value, len, right) => {
+    const str = String(value);
+    return right ? str.padStart(len, " ") : str.padEnd(len, " ");
+  };
+  const border = `+${"-".repeat(nameWidth + 2)}+--------+--------+---------+`;
+  const header = `| ${pad("Người chơi", nameWidth)} | Trước  | Sau    | Thay đổi |`;
+  const rows = changes.map((c) => {
+    const arrow = c.delta > 0 ? "↑" : (c.delta < 0 ? "↓" : "→");
+    const deltaStr = `${arrow} ${c.delta > 0 ? "+" : ""}${c.delta}`;
+    return `| ${pad((c.name || "?").slice(0, nameWidth), nameWidth)} | ${pad(c.before, 6, true)} | ${pad(c.after, 6, true)} | ${pad(deltaStr, 7, true)} |`;
+  });
+  return ["📊 ELO sau trận", border, header, border, ...rows, border].join("\n");
+}
+
 function saveStats() {
   let motmAuth = getMotm()[0];
+  let teamAvgElos = { 1: getTeamAverageElo(1), 2: getTeamAverageElo(2) };
+  let eloChanges = [];
   let scoreArray = prevScore.split("-");
   let redGoals = parseInt(scoreArray[0]);
   let blueGoals = parseInt(scoreArray[1]);
@@ -4703,8 +5250,7 @@ function saveStats() {
 
   let dailyDb = JSON.parse(localStorage.getItem("daily_stats")) || {};
 
-  let scores = room.getScores();
-  let matchTime = scores ? scores.time : 0;
+  let matchTime = getEffectiveMatchTime();
 
   // 🎯 KIỂM TRA LỆNH TRUY NÃ: CÓ CHUỖI NÀO BỊ CHẶT KHÔNG? (Cho phép tính ngay cả khi đối thủ đầu hàng)
   let bountyClaimed = false;
@@ -4768,28 +5314,6 @@ function saveStats() {
       cbAuth = sortedDef.length > 1 ? sortedDef[1][0] : null;
     }
 
-    let top5Auths = [];
-    if (stadium.name === "5v5" || stadium.name === "penalty") {
-      let authRatings = [];
-      for (const [auth, report] of teamEntries) {
-        let rating = report.getPoints();
-        if (auth === gkAuth) {
-          rating += 4.0;
-          if (opponentScore === 0) rating += 5.0;
-          else if (opponentScore === 1) rating += 3.0;
-          else if (opponentScore === 2) rating += 1.0;
-        } else if (auth === cbAuth) {
-          rating += 3.0;
-          if (opponentScore === 0) rating += 4.0;
-          else if (opponentScore === 1) rating += 2.0;
-          else if (opponentScore === 2) rating += 1.0;
-        }
-        authRatings.push({ auth, rating });
-      }
-      authRatings.sort((a, b) => b.rating - a.rating);
-      top5Auths = authRatings.slice(0, 5).map(x => x.auth);
-    }
-
     for (const [auth, report] of Object.entries(game.teams[teamId].players)) {
       let item = getStats(auth);
       item.name = report.name;
@@ -4797,149 +5321,104 @@ function saveStats() {
       item.goals += report.goals;
       item.assists += report.assists;
       item.ownGoals += report.ownGoals;
-      item.games++;
       item.winstreak = item.winstreak || 0;
 
       let pointsEarned = 0;
       let performanceMsg = "";
       let msgColor = 0xFFFF00;
 
-      let matchRating = report.getPoints();
-      let bonusMsg = "";
-
-      if (auth === gkAuth) {
-        matchRating += 4.0;
-        if (opponentScore === 0) { matchRating += 5.0; bonusMsg = " (🧤 Base + Lưới sạch: +9.0)"; }
-        else if (opponentScore === 1) { matchRating += 3.0; bonusMsg = " (🧤 Base + Lọt 1 bàn: +7.0)"; }
-        else if (opponentScore === 2) { matchRating += 1.0; bonusMsg = " (🧤 Base + Lọt 2 bàn: +5.0)"; }
-        else { bonusMsg = " (🧤 Điểm Base GK: +4.0)"; }
-      } else if (auth === cbAuth) {
-        matchRating += 3.0;
-        if (opponentScore === 0) { matchRating += 4.0; bonusMsg = " (🛡️ Base + Lưới sạch: +7.0)"; }
-        else if (opponentScore === 1) { matchRating += 2.0; bonusMsg = " (🛡️ Base + Lọt 1 bàn: +5.0)"; }
-        else if (opponentScore === 2) { matchRating += 1.0; bonusMsg = " (🛡️ Base + Lọt 2 bàn: +4.0)"; }
-        else { bonusMsg = " (🛡️ Điểm Base CB: +3.0)"; }
+      let beforeElo = typeof matchEloBefore[auth] === "number" ? matchEloBefore[auth] : (item.points ?? DEFAULT_ELO);
+      let participation = evaluateMatchParticipation(auth, teamId, teamId == prevWinner, matchTime);
+      let isExemptSub = (participation.eloMode === "sub_exempt");
+      if (!isExemptSub) {
+        item.games++;
       }
-
-      let timePlayed = matchTime - (matchSubInTimes[auth] || 0);
-      let isLateSub = (timePlayed < 60 && matchTime >= 120);
-
-      // 🛡️ VÁ LỖI 7: Cầu thủ đá chính có đóng góp (chạm bóng >= 5 hoặc ghi bàn/kiến tạo) không bị đẩy ra ngoài Top 5
-      let isEligible = (stadium.name !== "5v5" && stadium.name !== "penalty") || top5Auths.includes(auth) || (report.touches >= 5) || (report.goals > 0 || report.assists > 0);
-      let playerClanValid = item.clan && clans[item.clan] && clans[item.clan].members.length >= 5;
 
       if (teamId == prevWinner) {
-        // ===================== ĐỘI THẮNG =====================
-        if (isEligible) {
+        if (participation.eloMode === "normal") {
           item.wins++;
           item.winstreak++;
-
-          if (surrenderedTeam !== 0) {
-            // Thắng do đối phương đầu hàng
-            if (matchRating >= 10) { pointsEarned = 3; performanceMsg = `Thắng áp đảo đối thủ phải hàng. (+3★)`; msgColor = 0x00FF00; }
-            else { pointsEarned = 2; performanceMsg = `Đội đối phương đã đầu hàng. (+2★)`; msgColor = 0x5DB899; }
-          } else {
-            // Thắng thông thường
-            if (matchRating >= 10) { pointsEarned = 3; performanceMsg = `Màn trình diễn xuất sắc. (Thắng +3★)`; msgColor = 0x00FF00; }
-            else if (matchRating >= 7) { pointsEarned = 2; performanceMsg = `Màn trình diễn tốt. (Thắng +2★)`; msgColor = 0x5DB899; }
-            else if (matchRating >= 2) { pointsEarned = 1; performanceMsg = `Màn trình diễn tròn vai. (Thắng +1★)`; msgColor = 0xF1CC81; }
-            else if (opponentScore <= 1 && (auth === gkAuth || auth === cbAuth || report.touches >= 2)) {
-              pointsEarned = 1; performanceMsg = `Giữ vững phòng tuyến chiến thắng. (Thắng +1★)`; msgColor = 0xF1CC81; }
-            else {
-              pointsEarned = 0; performanceMsg = `Màn trình diễn dưới sức. (+0★)`; msgColor = 0xFF4444;
-            }
-          }
-
-          if (isClanWar && item.clan === teamClans[teamId]) { pointsEarned += 2; performanceMsg += ` ⚔️ (+2★ Clan War)`; }
-          else if (playerClanValid) { pointsEarned += 1; performanceMsg += ` 🛡️ (+1★ Lương Clan)`; }
-
-          if (item.winstreak >= 3) { pointsEarned += 1; performanceMsg += ` 🔥 (+1★ Chuỗi x${item.winstreak})`; }
-          if (bountyClaimed) { pointsEarned += 2; performanceMsg += ` 🎯 (+2★ Tiền Truy Nã)`; }
-
-          item.points += pointsEarned;
-        } else {
-          pointsEarned = 0;
-          performanceMsg = `Ngoài Top 5 (Không được cộng sao và chuỗi)`;
-          msgColor = 0xAAAAAA;
         }
       } else {
-        // ===================== ĐỘI THUA =====================
-        if (surrenderedTeam !== 0) {
-          // Thua do đầu hàng
-          if (prevWinner !== 0) item.winstreak = 0;
-          let penalty = 0;
-          if (surrenderByCaptain === teamId && auth === getAuth(captains[teamId])) {
-            penalty = 4;
-            performanceMsg = `Đội trưởng tự ý đầu hàng. (-4★)`;
-            msgColor = 0xFF0000;
-          } else if (surrenderByCaptain === teamId) {
-            penalty = 1;
-            performanceMsg = `Đội trưởng đã đầu hàng. (-1★)`;
-            msgColor = 0xF1CC81;
-          } else {
-            penalty = 2;
-            performanceMsg = `Đội của bạn đã biểu quyết đầu hàng. (-2★)`;
-            msgColor = 0xFF4444;
-          }
-          let pointsToDeduct = Math.min(penalty, item.points);
-          item.points -= pointsToDeduct;
-          pointsEarned -= pointsToDeduct;
-        } else {
-          // Thua trận thông thường
-          let penalty = 0;
-
-          if (isLateSub) {
-            penalty = 0;
-            performanceMsg = `Vào sân thay người muộn. (Miễn trừ -0★)`;
-            msgColor = 0xAAAAAA;
-          } else if (auth == motmAuth) {
-            penalty = 0;
-            performanceMsg = `Nỗ lực thi đấu bất chấp kết quả. (-0★)`;
-            msgColor = 0x00FFFF;
-          } else {
-            let isDefense = (auth === gkAuth || auth === cbAuth);
-            if (isDefense) {
-              if (matchRating >= 7.0) { penalty = 1; performanceMsg = `Thất bại đáng tiếc. (-1★)`; msgColor = 0xF1CC81; }
-              else if (matchRating >= 4.5) { penalty = 2; performanceMsg = `Thiếu hiệu quả trong trận đấu. (-2★)`; msgColor = 0xFF8C00; }
-              else { penalty = 3; performanceMsg = `Màn trình diễn cực kỳ tệ hại. (-3★)`; msgColor = 0xFF0000; }
-            } else {
-              if (matchRating >= 3.5 || (report.touches >= 20 && report.passes >= 2)) {
-                penalty = 1; performanceMsg = `Tuyến trên nỗ lực thi đấu. (-1★)`; msgColor = 0xF1CC81;
-              } else if (matchRating >= 1.5 || report.touches >= 10) {
-                penalty = 2; performanceMsg = `Thiếu hiệu quả trong trận đấu. (-2★)`; msgColor = 0xFF8C00; }
-              else {
-                penalty = 3; performanceMsg = `Màn trình diễn cực kỳ tệ hại. (-3★)`; msgColor = 0xFF0000;
-              }
-            }
-          }
-
-          if (!isLateSub) {
-            if (prevWinner !== 0) item.winstreak = 0;
-          }
-
-          let pointsToDeduct = Math.min(penalty, item.points);
-          item.points -= pointsToDeduct;
-          pointsEarned -= pointsToDeduct;
+        if (prevWinner !== 0 && participation.eloMode !== "sub_exempt") {
+          item.winstreak = 0;
         }
       }
 
-      // 🛡️ VÁ LỖI 6 & 9: Xử lý MOTM & Sói Cô Độc (Được nhận dù đối thủ đầu hàng, và xét playerClanValid)
+      let eloRes = computePlayerMatchElo({
+        currentElo: item.points,
+        isWinner: teamId == prevWinner,
+        myTeamAvgElo: teamAvgElos[teamId],
+        oppTeamAvgElo: teamAvgElos[teamId === 1 ? 2 : 1],
+        eloMode: participation.eloMode
+      });
+      pointsEarned = eloRes.delta;
+      item.points = eloRes.newElo;
+      performanceMsg = `${eloRes.performanceMsg} (${pointsEarned >= 0 ? "+" : ""}${pointsEarned} Elo)`;
+      msgColor = eloRes.msgColor;
+
+      let evalRes = evaluatePlayerMatch({
+        report,
+        teamId,
+        isWinner: teamId == prevWinner,
+        opponentScore,
+        isDeepestGK: auth === gkAuth,
+        matchTime
+      });
+      let starsEarned = is5v5EloMatch() ? ratingToStars(evalRes.rating, auth == motmAuth, participation.eloMode) : 0;
+      if (participation.leftMidGame) starsEarned = 0;
+      item.stars = (item.stars || 0) + starsEarned;
+
+      if (is5v5EloMatch() && !isExemptSub) {
+        let cr = ensurePlayerCareer(item);
+        cr.games5v5++;
+        cr.ratingSum += evalRes.rating;
+        cr.goals += report.goals || 0;
+        cr.assists += report.assists || 0;
+        cr.preAssists += report.preAssists || 0;
+        cr.shotsOnTarget += report.shotsOnTarget || 0;
+        cr.passes += report.passes || 0;
+        cr.progressivePasses += report.progressivePasses || 0;
+        cr.badPasses += report.badPasses || 0;
+        cr.stoppedShots += report.stoppedShots || 0;
+        cr.interceptions += report.interceptions || 0;
+        cr.clearances += report.clearances || 0;
+        cr.touches += report.touches || 0;
+        cr.distanceMoved += report.distanceMoved || 0;
+        cr.zoneSpreadSum += evalRes.zoneSpread || 0;
+        cr.clutchGoals += report.clutchGoals || 0;
+        cr.errors += report.errorsLeadingToGoal || 0;
+        cr.ownGoals += report.ownGoals || 0;
+        cr.penScored += report.penaltiesScored || 0;
+        cr.penMissed += report.penaltiesMissed || 0;
+        if (auth === gkAuth && opponentScore === 0) cr.cleanSheets++;
+        if (auth == motmAuth) cr.motms++;
+        if (teamId == prevWinner && participation.eloMode === "normal") cr.wins++;
+        cr.bestWinstreak = Math.max(cr.bestWinstreak || 0, item.winstreak || 0);
+        cr.posCounts[evalRes.position] = (cr.posCounts[evalRes.position] || 0) + 1;
+        cr.styleCounts[evalRes.playstyle] = (cr.styleCounts[evalRes.playstyle] || 0) + 1;
+      }
+
+      if (eloRes.delta !== 0 || participation.isStarter) {
+        eloChanges.push({
+          auth,
+          teamId,
+          name: report.name,
+          before: beforeElo,
+          after: item.points,
+          delta: eloRes.delta
+        });
+      }
+
       if (auth == motmAuth) {
         item.motms++;
-        if (teamId == prevWinner && isEligible) {
-          item.points += 1; pointsEarned += 1; performanceMsg += " 🏅 (+1★ MOTM)";
-          if (!playerClanValid) {
-            item.points += 2; pointsEarned += 2; performanceMsg += " 🐺 (+2★ Sói Cô Độc)";
-          }
-        } else {
-          performanceMsg += " 🏅 (Danh hiệu MOTM)";
-        }
-      };
+        performanceMsg += " 🏅 (Danh hiệu MOTM)";
+      }
 
       let playerInRoom = room.getPlayerList().find(p => p.id !== 0 && getAuth(p.id) === auth);
       if (playerInRoom) {
-        room.sendAnnouncement(`📊 Điểm phong độ trận này: ${matchRating.toFixed(1)} pts${bonusMsg}`, playerInRoom.id, 0xAAAAAA, "italic", 0);
-        room.sendAnnouncement(`${performanceMsg} | Tổng: ${item.points}★`, playerInRoom.id, msgColor, "bold", 2);
+        room.sendAnnouncement(`📊 [${evalRes.position} | ${evalRes.playstyle} | ${evalRes.mainZone}] Phong độ: ${evalRes.rating}/10 (+${starsEarned}★ → ${item.stars}★)`, playerInRoom.id, 0x00FFFF, "small-bold", 0);
+        room.sendAnnouncement(`${performanceMsg} | Elo hiện tại: ${item.points}`, playerInRoom.id, msgColor, "bold", 2);
       }
 
       delete item.auth;
@@ -4949,7 +5428,9 @@ function saveStats() {
       dailyDb[auth].name = report.name;
       dailyDb[auth].goals += report.goals;
       dailyDb[auth].assists += report.assists;
-      dailyDb[auth].games++;
+      if (!isExemptSub) {
+        dailyDb[auth].games++;
+      }
       dailyDb[auth].points += pointsEarned;
       if (auth === motmAuth) dailyDb[auth].motms++;
     };
@@ -4960,8 +5441,15 @@ function saveStats() {
     };
   };
 
+  if (eloChanges.length > 0 && is5v5EloMatch()) {
+    const chunkSize = 8;
+    for (let i = 0; i < eloChanges.length; i += chunkSize) {
+      room.sendAnnouncement(formatEloTable(eloChanges.slice(i, i + chunkSize)), null, 0xFACC15, "small-bold", 0);
+    }
+  }
+
   if (bountyClaimed) {
-    room.sendAnnouncement(`🎯 LĨNH THƯỞNG TRUY NÃ: Chuỗi thắng của ${bountyVictimNames.join(", ")} đã bị chấm dứt! Các thành viên đội ${TEAM_NAMES[prevWinner]} nhận +2★!`, null, 0xFFD700, "bold", 2);
+    room.sendAnnouncement(`🎯 CHẤM DỨT CHUỖI THẮNG: Chuỗi bất bại của ${bountyVictimNames.join(", ")} đã bị đội ${TEAM_NAMES[prevWinner]} chặn đứng!`, null, 0xFFD700, "bold", 2);
   }
 
   let newBounties = [];
@@ -4972,7 +5460,7 @@ function saveStats() {
     }
   }
   if (newBounties.length > 0) {
-    room.sendAnnouncement(`🔥 LỆNH TRUY NÃ: Sát thủ ${newBounties.join(", ")} đang có chuỗi 3 trận thắng! Phe nào cản bước được họ sẽ nhận ngay 2★ tiền thưởng!`, null, 0xFF4444, "bold", 2);
+    room.sendAnnouncement(`🔥 CHUỖI THẮNG: ${newBounties.join(", ")} đang có chuỗi 3 trận thắng liên tiếp!`, null, 0xFF4444, "bold", 2);
   }
 
   const updateClanExp = (clanTag, earnedExp) => {
@@ -5158,51 +5646,22 @@ function reportStats() {
     isClanWar = !!clans[teamClans[2]];
   }
 
-  let top5PerTeam = { 1: [], 2: [] };
-  if (stadium.name === "5v5" || stadium.name === "penalty") {
-    for (let i = 1; i <= 2; i++) {
-      let sArray = prevScore.split("-");
-      let oppScore = (i === 1) ? parseInt(sArray[1]) : parseInt(sArray[0]);
-      let tEntries = Object.entries(game.teams[i].players);
-      let gAuth = null;
-      let cAuth = null;
-      if (tEntries.length > 0) {
-        let sortedDef = [...tEntries].sort((a, b) =>
-          (i === 1) ? (a[1].meanPosition - b[1].meanPosition) : (b[1].meanPosition - a[1].meanPosition)
-        );
-        gAuth = sortedDef.length > 0 ? sortedDef[0][0] : null;
-        cAuth = sortedDef.length > 1 ? sortedDef[1][0] : null;
-      }
-
-      let aRatings = [];
-      for (const [a, r] of tEntries) {
-        let rat = r.getPoints();
-        if (a === gAuth) {
-          rat += 4.0;
-          if (oppScore === 0) rat += 5.0;
-          else if (oppScore === 1) rat += 3.0;
-          else if (oppScore === 2) rat += 1.0;
-        } else if (a === cAuth) {
-          rat += 3.0;
-          if (oppScore === 0) rat += 4.0;
-          else if (oppScore === 1) rat += 2.0;
-          else if (oppScore === 2) rat += 1.0;
-        }
-        aRatings.push({ auth: a, rating: rat });
-      }
-      aRatings.sort((a, b) => b.rating - a.rating);
-      top5PerTeam[i] = aRatings.slice(0, 5).map(x => x.auth);
-    }
-  }
-
   let inGameContributions = [[], []];
   let discordContributions = [[], []];
+  let effectiveTime = getEffectiveMatchTime();
+  let matchMetaPlayers = [];
+  let teamAvgElos = { 1: getTeamAverageElo(1), 2: getTeamAverageElo(2) };
 
   let playerStats = [["Người chơi                       ", "Đội ", "Bàn", "Kiến tạo", "Phản lưới", "Đường chuyền", "Sút trúng đích", "Chặn cú sút", "Nỗ lực tạo ra bàn thắng phản lưới", "Sai lầm dẫn đến bàn thua", "Penalty thành công", "Penalty không thành công", "Chạm bóng"]];
   playerStats.push(["-".repeat(playerStats[0].reduce((length, name) => length + name.length + 3, 0) - 3)]);
 
   for (let i = 0; i < 2; i++) {
     let teamId = i + 1;
+    let sortedDef = Object.entries(game.teams[teamId].players).sort((a, b) =>
+      (teamId === 1) ? (a[1].meanPosition - b[1].meanPosition) : (b[1].meanPosition - a[1].meanPosition)
+    );
+    let gkAuth = sortedDef.length > 0 ? sortedDef[0][0] : null;
+
     for (const [auth, player] of Object.entries(game.teams[teamId].players)) {
       playerStats.push([
         player.name.padEnd(33 + player.name.length - getDisplayLength(player.name), " "),
@@ -5226,109 +5685,77 @@ function reportStats() {
       let goalDifference = Math.abs(redGoals - blueGoals);
       let opponentScore = (teamId === 1) ? blueGoals : redGoals;
 
-      let teamEntries = Object.entries(game.teams[teamId].players);
-      let gkAuth = null;
-      let cbAuth = null;
-      if (teamEntries.length > 0) {
-        let sortedDef = [...teamEntries].sort((a, b) =>
-          (teamId === 1) ? (a[1].meanPosition - b[1].meanPosition) : (b[1].meanPosition - a[1].meanPosition)
-        );
-        gkAuth = sortedDef.length > 0 ? sortedDef[0][0] : null;
-        cbAuth = sortedDef.length > 1 ? sortedDef[1][0] : null;
-      }
-
       let item = getStats(auth);
       let pointsEarned = 0;
-      let matchRating = player.getPoints();
-      let bonusStr = "";
 
-      if (auth === gkAuth) {
-        matchRating += 4.0;
-        if (opponentScore === 0) { matchRating += 5.0; bonusStr = " (🧤+9.0)"; }
-        else if (opponentScore === 1) { matchRating += 3.0; bonusStr = " (🧤+7.0)"; }
-        else if (opponentScore === 2) { matchRating += 1.0; bonusStr = " (🧤+5.0)"; }
-        else { bonusStr = " (🧤+4.0)"; }
-      } else if (auth === cbAuth) {
-        matchRating += 3.0;
-        if (opponentScore === 0) { matchRating += 4.0; bonusStr = " (🛡️+7.0)"; }
-        else if (opponentScore === 1) { matchRating += 2.0; bonusStr = " (🛡️+5.0)"; }
-        else if (opponentScore === 2) { matchRating += 1.0; bonusStr = " (🛡️+4.0)"; }
-        else { bonusStr = " (🛡️+3.0)"; }
-      }
+      let participation = evaluateMatchParticipation(auth, teamId, teamId == prevWinner, effectiveTime);
 
-      let timePlayed = time - (matchSubInTimes[auth] || 0);
-      let isLateSub = (timePlayed < 60 && time >= 120);
-      let isEligible = (stadium.name !== "5v5" && stadium.name !== "penalty") || top5PerTeam[teamId].includes(auth) || (player.touches >= 5) || (player.goals > 0 || player.assists > 0);
-      let playerClanValid = item.clan && clans[item.clan] && clans[item.clan].members.length >= 5;
-      let clanIconReward = "";
+      let eloRes = computePlayerMatchElo({
+        currentElo: item.points,
+        isWinner: teamId == prevWinner,
+        myTeamAvgElo: teamAvgElos[teamId],
+        oppTeamAvgElo: teamAvgElos[teamId === 1 ? 2 : 1],
+        eloMode: participation.eloMode
+      });
+      pointsEarned = eloRes.delta;
+      let finalPoints = eloRes.newElo;
+      let evalRes = evaluatePlayerMatch({
+        report: player,
+        teamId,
+        isWinner: teamId == prevWinner,
+        opponentScore,
+        isDeepestGK: auth === gkAuth,
+        matchTime: effectiveTime
+      });
+      let starsEarned = is5v5EloMatch() ? ratingToStars(evalRes.rating, auth == motmAuth, participation.eloMode) : 0;
+      if (participation.leftMidGame) starsEarned = 0;
+      let idRec = Object.values(matchPlayerIds).find(m => m.auth === auth);
+      let beforeElo = typeof matchEloBefore[auth] === "number" ? matchEloBefore[auth] : (item.points ?? DEFAULT_ELO);
 
-      let hypotheticalWinstreak = item.winstreak || 0;
-
-      if (teamId == prevWinner) {
-        if (isEligible) {
-          hypotheticalWinstreak++;
-          if (surrenderedTeam !== 0) {
-            if (matchRating >= 10) pointsEarned = 3;
-            else pointsEarned = 2;
-          } else {
-            if (matchRating >= 10) pointsEarned = 3;
-            else if (matchRating >= 7) pointsEarned = 2;
-            else if (matchRating >= 2) pointsEarned = 1;
-            else if (opponentScore <= 1 && (auth === gkAuth || auth === cbAuth || player.touches >= 2)) pointsEarned = 1;
-            else pointsEarned = 0;
-          }
-
-          if (isClanWar && item.clan === teamClans[teamId]) { pointsEarned += 2; clanIconReward += " ⚔️"; }
-          else if (playerClanValid) { pointsEarned += 1; clanIconReward += " 🛡️"; }
-
-          if (hypotheticalWinstreak >= 3) { pointsEarned += 1; clanIconReward += " 🔥"; }
-          if (bountyClaimed) { pointsEarned += 2; clanIconReward += " 🎯"; }
-        } else {
-          pointsEarned = 0;
+      matchMetaPlayers.push({
+        id: idRec ? idRec.id : null,
+        auth,
+        name: player.name,
+        team: teamId,
+        clan: item.clan || null,
+        isStarter: participation.isStarter,
+        leftMidGame: participation.leftMidGame,
+        eloBefore: beforeElo,
+        eloDelta: pointsEarned,
+        eloAfter: finalPoints,
+        position: evalRes.position,
+        mainZone: evalRes.mainZone,
+        playstyle: evalRes.playstyle,
+        rating: evalRes.rating,
+        starsEarned,
+        stats: {
+          goals: player.goals || 0,
+          assists: player.assists || 0,
+          preAssists: player.preAssists || 0,
+          shotsOnTarget: player.shotsOnTarget || 0,
+          passes: player.passes || 0,
+          progressivePasses: player.progressivePasses || 0,
+          badPasses: player.badPasses || 0,
+          stoppedShots: player.stoppedShots || 0,
+          interceptions: player.interceptions || 0,
+          clearances: player.clearances || 0,
+          touches: player.touches || 0,
+          ownGoals: player.ownGoals || 0,
+          errorsLeadingToGoal: player.errorsLeadingToGoal || 0,
+          clutchGoals: player.clutchGoals || 0,
+          distanceMoved: Math.round(player.distanceMoved || 0),
+          zones: player.zones || null,
+          lanes: player.lanes || null
         }
-      } else {
-        if (surrenderedTeam !== 0) {
-          let penalty = 0;
-          if (surrenderByCaptain === teamId && auth === getAuth(captains[teamId])) {
-            penalty = 4;
-          } else if (surrenderByCaptain === teamId) {
-            penalty = 1;
-          } else {
-            penalty = 2;
-          }
-          pointsEarned -= Math.min(penalty, item.points);
-        } else {
-          let penalty = 0;
-          if (isLateSub) {
-            penalty = 0;
-          } else if (auth == motmAuth) {
-            penalty = 0;
-          } else {
-            let isDefense = (auth === gkAuth || auth === cbAuth);
-            if (isDefense) {
-              if (matchRating >= 7.0) penalty = 1;
-              else if (matchRating >= 4.5) penalty = 2;
-              else penalty = 3;
-            } else {
-              if (matchRating >= 3.5 || (player.touches >= 20 && player.passes >= 2)) penalty = 1;
-              else if (matchRating >= 1.5 || player.touches >= 10) penalty = 2;
-              else penalty = 3;
-            }
-          }
-          pointsEarned -= Math.min(penalty, item.points);
-        }
-      }
+      });
 
-      if (auth == motmAuth && teamId == prevWinner && isEligible) {
-        pointsEarned += 1; clanIconReward += " 🏅";
-        if (!playerClanValid) { pointsEarned += 2; clanIconReward += " 🐺"; }
-      }
-
-      let finalPoints = item.points + pointsEarned;
+      let motmBadge = (auth == motmAuth) ? " 🏅" : "";
       let signStr = "";
-      if (pointsEarned > 0) signStr = `+${pointsEarned}★${clanIconReward}`;
-      else if (pointsEarned < 0) signStr = `${pointsEarned}★`;
-      else signStr = isEligible ? `Miễn trừ${clanIconReward}` : `Ngoài Top 5`;
+      if (pointsEarned > 0) signStr = `+${pointsEarned} Elo${motmBadge}`;
+      else if (pointsEarned < 0) signStr = `${pointsEarned} Elo${motmBadge}`;
+      else if (participation.eloMode === "quitter_win") signStr = `0 Elo (Out trận)${motmBadge}`;
+      else if (participation.eloMode === "sub_exempt") signStr = `0 Elo (Dự bị)${motmBadge}`;
+      else signStr = `0 Elo${motmBadge}`;
 
       let statsStr = "";
       if (player.goals == 1) statsStr += "⚽"; else if (player.goals > 1) statsStr += `${player.goals}⚽`;
@@ -5340,7 +5767,7 @@ function reportStats() {
       let discordPlayerStr = player.name;
       if (statsStr !== "") discordPlayerStr += ` (${statsStr})`;
 
-      discordPlayerStr += ` [Rating: ${matchRating.toFixed(1)}${bonusStr} | ${signStr} | Tổng: ${finalPoints}★]`;
+      discordPlayerStr += ` [${evalRes.position} | ${evalRes.rating}/10 | +${starsEarned}★ | ${signStr} | Elo: ${finalPoints}]`;
       discordContributions[i].push(discordPlayerStr);
     };
   };
@@ -5373,8 +5800,26 @@ Số đường chuyền thành công: 🔴 ${stats.passes.join(" - ")} 🔵`;
     { name: "📺 Thông tin & Xem lại Replay", value: `MOTM: ${motm}\nThời gian: ${elapsedTime}\nChuỗi bất bại: ${winningStreak} trận\n\n📥 **CÁCH XEM LẠI TRẬN ĐẤU:**\n1. Tải file \`.hbr2\` đính kèm ở dưới.\n2. Truy cập: [Haxball Replay Analyzer](https://haxball-replay-analyzer.github.io/)\n3. Kéo thả file vừa tải vào trang web để thưởng thức highlight!`, inline: false }
   ];
 
+  let matchMeta = {
+    version: 1,
+    timestamp: new Date().toISOString(),
+    stadium: stadium ? stadium.name : "unknown",
+    score: prevScore,
+    winner: prevWinner,
+    matchTime: effectiveTime,
+    isClanWar,
+    teamClans,
+    teamAvgElos,
+    motmAuth,
+    players: matchMetaPlayers
+  };
+
   if (typeof sendWebhook === "function" && recordData) {
-    sendWebhook(`🌟 ${scoreline}`, discordMsg, discordFields, [[new Date().toString().slice(0, 21).replace(":", "h") + ".hbr2", recordData], ["players_report.txt", playerStats.map(arr => arr.join(" | ")).join("\n")]]);
+    sendWebhook(`🌟 ${scoreline}`, discordMsg, discordFields, [
+      [new Date().toString().slice(0, 21).replace(":", "h") + ".hbr2", recordData],
+      ["match_meta.json", JSON.stringify(matchMeta, null, 2)],
+      ["players_report.txt", playerStats.map(arr => arr.join(" | ")).join("\n")]
+    ]);
   }
 
   room.sendAnnouncement(`📺 Video Replay trận đấu đã được lưu trên Server Discord! Gõ !discord để lấy link tham gia nhóm và xem lại nhé.`, null, 0x00FFFF, "bold", 2);
@@ -5473,7 +5918,7 @@ async function sendDailyStatsToDiscord(isAutoReset = false) {
       { name: "⚽ TOP 10 VUA PHÁ LƯỚI", value: formatList(topGoals, 'goals', ' bàn'), inline: true },
       { name: "👟 TOP 10 VUA KIẾN TẠO", value: formatList(topAssists, 'assists', ' kiến tạo'), inline: true },
       { name: "🏅 TOP 10 ĐẠT NHIỀU MOTM NHẤT", value: formatList(topMotms, 'motms', ' lần'), inline: true },
-      { name: "⭐ TOP 10 BÚ NHIỀU SAO NHẤT", value: formatList(topPoints, 'points', ' ★'), inline: true },
+      { name: "📈 TOP 10 LEO ELO MẠNH NHẤT", value: formatList(topPoints, 'points', ' Elo'), inline: true },
       { name: "🧤 TOP 10 BÀN TAY VÀNG", value: formatList(topCleanSheets, 'cleansheets', ' trận sạch lưới'), inline: true }
     ];
 
@@ -5484,7 +5929,7 @@ async function sendDailyStatsToDiscord(isAutoReset = false) {
     let mvpText = "";
     if (dailyMVP) {
       if (isAutoReset) {
-        mvpText = `\n\n👑 **MVP TOÀN DIỆN CỦA NGÀY:** \`${dailyMVP.name}\` với phong độ áp đảo trên TẤT CẢ các BXH (Vị trí Trung Bình: Top ${dailyMVP.avgRank.toFixed(1)}) đã được hệ thống thưởng nóng **+36★** vào tài khoản gốc!`;
+        mvpText = `\n\n👑 **MVP TOÀN DIỆN CỦA NGÀY:** \`${dailyMVP.name}\` với phong độ áp đảo trên TẤT CẢ các BXH (Vị trí Trung Bình: Top ${dailyMVP.avgRank.toFixed(1)})!`;
       } else {
         mvpText = `\n\n👑 **(DỰ KIẾN) MVP TOÀN DIỆN:** \`${dailyMVP.name}\` đang dẫn đầu mọi BXH với Vị trí Trung Bình là Top ${dailyMVP.avgRank.toFixed(1)}. Cố gắng giữ vững ngôi vương nhé!`;
       }
@@ -5511,82 +5956,14 @@ async function sendDailyStatsToDiscord(isAutoReset = false) {
     room.sendChat("✅ Đã xuất báo cáo Bảng Vinh Danh Ngày sang Discord!");
 
     // =========================================================
-    // 💰 PHÁT THƯỞNG CHO TOP 3, LẬP SỔ BƯU ĐIỆN & RESET (LÚC 23:59)
+    // ♻️ RESET DỮ LIỆU NGÀY (LÚC 23:59)
     // =========================================================
     if (isAutoReset) {
-      let dailyVips = {};
-
-      // 1. TRẢ THƯỞNG MVP TOÀN DIỆN (+36 SAO)
-      if (dailyMVP && dailyMVP.auth) {
-        let originalStats = JSON.parse(localStorage.getItem(dailyMVP.auth));
-        if (originalStats) {
-          originalStats.points = (originalStats.points || 0) + 36;
-          localStorage.setItem(dailyMVP.auth, JSON.stringify(originalStats));
-
-          dailyVips[dailyMVP.auth] = {
-            name: dailyMVP.name,
-            mvp: true,
-            titles: ["MVP Toàn Diện"],
-            totalBonus: 36,
-            notified: false
-          };
-
-          room.sendChat(`👑 CHÚC MỪNG MVP TOÀN DIỆN [ ${dailyMVP.name.toUpperCase()} ] ! Thưởng nóng: +36★`);
-        }
-      }
-
-      // 2. TRẢ THƯỞNG CHO TOP 3 CÁC HẠNG MỤC (Top 1: +20, Top 2: +10, Top 3: +5)
-      let topCategories = [
-        { list: rankByGoals, stat: 'goals', title: 'Vua Phá Lưới' },
-        { list: rankByAssists, stat: 'assists', title: 'Vua Kiến Tạo' },
-        { list: rankByMotms, stat: 'motms', title: 'Nhiều MOTM Nhất' },
-        { list: rankByPoints, stat: 'points', title: 'Cầu Thủ Bú Sao' },
-        { list: rankByCleanSheets, stat: 'cleansheets', title: 'Găng Tay Vàng' }
-      ];
-
-      let rewardTiers = [20, 10, 5]; // 🎯 Mức thưởng tương ứng cho Top 1, Top 2, Top 3
-
-      topCategories.forEach(cat => {
-        // Lấy ra 3 người đứng đầu của mỗi bảng
-        let top3 = cat.list.slice(0, 3);
-
-        top3.forEach((player, index) => {
-          // Phải có thành tích > 0 mới được nhận thưởng (Ví dụ thủ môn phải có ít nhất 1 trận sạch lưới)
-          if (player && player.auth && player[cat.stat] > 0) {
-            let auth = player.auth;
-            let pStats = JSON.parse(localStorage.getItem(auth));
-            let rewardPoint = rewardTiers[index];
-            let rankTitle = `Top ${index + 1} ${cat.title}`; // Tự tạo chữ: "Top 1 Vua Phá Lưới", "Top 2 Vua Kiến Tạo"...
-
-            if (pStats) {
-              // Cộng sao vào tài khoản gốc
-              pStats.points = (pStats.points || 0) + rewardPoint;
-              localStorage.setItem(auth, JSON.stringify(pStats));
-
-              // Viết vào Sổ Bưu Điện
-              if (!dailyVips[auth]) {
-                dailyVips[auth] = { name: player.name, mvp: false, titles: [], totalBonus: 0, notified: false };
-              }
-              dailyVips[auth].titles.push(rankTitle);
-              dailyVips[auth].totalBonus += rewardPoint;
-
-              // 📢 Chỉ thông báo Top 1 lên kênh chat chung lúc 23:59 cho đỡ rác màn hình
-              if (index === 0) {
-                room.sendChat(`🥇 [${rankTitle}]: ${player.name.toUpperCase()} được thưởng nóng +${rewardPoint}★!`);
-              }
-            }
-          }
-        });
-      });
-
-      // Lưu sổ Bưu Điện lại để sáng mai anh em vào game thì phát thư riêng
-      localStorage.setItem("daily_vip_guests", JSON.stringify(dailyVips));
-
       // Dọn rác
+      localStorage.removeItem("daily_vip_guests");
       localStorage.removeItem("last_daily_mvp");
       localStorage.removeItem("last_daily_gk");
       localStorage.removeItem("daily_stats");
-      // ... (Đoạn code reset dữ liệu ngày ngài đã làm trước đó)
       room.sendChat("♻️ Đã reset dữ liệu ngày về 0. Bắt đầu cuộc đua mới!");
 
       // =========================================================
@@ -5621,7 +5998,7 @@ async function sendDailyStatsToDiscord(isAutoReset = false) {
           };
 
           // 1. Phân loại và Sắp xếp tất cả các hạng mục
-          let sortByPoints = [...allPlayers].sort((a, b) => (b.points || 0) - (a.points || 0)).slice(0, 100);
+          let sortByPoints = [...allPlayers].sort((a, b) => (b.points ?? DEFAULT_ELO) - (a.points ?? DEFAULT_ELO)).slice(0, 100);
           let sortByGoals = [...allPlayers].sort((a, b) => (b.goals || 0) - (a.goals || 0)).slice(0, 100);
           let sortByAssists = [...allPlayers].sort((a, b) => (b.assists || 0) - (a.assists || 0)).slice(0, 100);
 
@@ -5650,10 +6027,10 @@ async function sendDailyStatsToDiscord(isAutoReset = false) {
           txtContent += `========================================================\n`;
           txtContent += `(Chú thích: ⬆️ Tăng hạng | ⬇️ Tụt hạng | ➖ Giữ nguyên | 🆕 Mới vào Top)\n\n`;
 
-          txtContent += `⭐ TOP 100 SAO (POINTS) ⭐\n`;
+          txtContent += `🏆 TOP 100 ELO CAO NHẤT 🏆\n`;
           sortByPoints.forEach((p, i) => {
             let changeStr = getRankChangeStr(p.auth, i + 1, 'points');
-            txtContent += `[${changeStr}] ${(i + 1).toString().padStart(3, ' ')}. ${p.name} - ${p.points || 0}★\n`;
+            txtContent += `[${changeStr}] ${(i + 1).toString().padStart(3, ' ')}. ${p.name} - ${p.points ?? DEFAULT_ELO} Elo\n`;
           });
 
           txtContent += `\n⚽ TOP 100 BÀN THẮNG ⚽\n`;
@@ -5869,7 +6246,7 @@ function announceDailyLeaders(playerId = null, isFullTop = false) {
     room.sendAnnouncement(`⚽ Vua Phá Lưới: ${getTop3Str(rankByGoals, 'goals', '')}`, playerId, 0xFFFFFF, "normal", 1);
     room.sendAnnouncement(`👟 Vua Kiến Tạo: ${getTop3Str(rankByAssists, 'assists', '')}`, playerId, 0xFFFFFF, "normal", 1);
     room.sendAnnouncement(`🏅 Nhiều MOTM Nhất: ${getTop3Str(rankByMotms, 'motms', '')}`, playerId, 0xFFFFFF, "normal", 1);
-    room.sendAnnouncement(`⭐ Bú Sao Nhiều Nhất: ${getTop3Str(rankByPoints, 'points', '★')}`, playerId, 0xFFFFFF, "normal", 1);
+    room.sendAnnouncement(`📈 Leo Elo Nhiều Nhất: ${getTop3Str(rankByPoints, 'points', ' Elo')}`, playerId, 0xFFFFFF, "normal", 1);
     room.sendAnnouncement(`🧤 Găng Tay Vàng: ${getTop3Str(rankByCleanSheets, 'cleansheets', '')}`, playerId, 0xFFFFFF, "normal", 1);
     if (currentMVP) room.sendAnnouncement(`👑 MVP TOÀN DIỆN DẪN ĐẦU: ${currentMVP.name} (Hạng TB: Top ${currentMVP.avgRank.toFixed(1)})`, playerId, 0xFFD700, "bold", 2);
 
@@ -5884,7 +6261,7 @@ function announceDailyLeaders(playerId = null, isFullTop = false) {
     if (rankByMotms[0] && rankByMotms[0].motms > 0)
       room.sendAnnouncement(`🏅 Vua Gánh Team (MOTM): ${rankByMotms[0].name} (${rankByMotms[0].motms} lần)`, null, 0xFFFFFF, "small", 0);
     if (rankByPoints[0] && rankByPoints[0].points > 0)
-      room.sendAnnouncement(`⭐ Vua Bú Sao: ${rankByPoints[0].name} (${rankByPoints[0].points}★)`, null, 0xFFFFFF, "small", 0);
+      room.sendAnnouncement(`📈 Vua Leo Elo: ${rankByPoints[0].name} (+${rankByPoints[0].points} Elo)`, null, 0xFFFFFF, "small", 0);
     if (rankByCleanSheets[0] && rankByCleanSheets[0].cleansheets > 0)
       room.sendAnnouncement(`🧤 Găng Tay Vàng: ${rankByCleanSheets[0].name} (${rankByCleanSheets[0].cleansheets} trận)`, null, 0xFFFFFF, "small", 0);
 
@@ -6007,30 +6384,30 @@ function initiateChat(player) {
   let _auth = getAuth(player.id);
   if (_auth) {
     let _stats = getStats(_auth);
-    let _pts = _stats.points || 0;
+    let _elo = _stats.points ?? DEFAULT_ELO;
 
-    let roleObj = getFootballRole(_pts);
+    let roleObj = getFootballRole(_elo);
     let displayRole = roleObj.roleName;
     let displayColor = roleObj.color;
 
     // ĐỒNG BỘ ĐIỀU KIỆN CUSTOM KHI CHÀO
-    if (_pts >= 150 && _stats.customColor !== undefined && _stats.customColor !== null) {
+    if (_elo >= 1350 && _stats.customColor !== undefined && _stats.customColor !== null) {
       displayColor = _stats.customColor;
     }
-    if (_pts >= 500 && _stats.customRole) {
+    if (_elo >= 1650 && _stats.customRole) {
       displayRole = _stats.customRole;
     }
 
-    room.sendAnnouncement(`✨ Chào mừng [${displayRole}] quay trở lại! Bạn đang có: ${_pts}★`, player.id, displayColor, "bold", 0);
+    room.sendAnnouncement(`✨ Chào mừng [${displayRole}] quay trở lại! Elo hiện tại: ${_elo} | Kho Sao: ${_stats.stars || 0}★`, player.id, displayColor, "bold", 0);
 
     // 🛡️ NẾU CHƯA CÓ CLAN -> KHUYẾN KHÍCH
     if (!_stats.clan) {
-      room.sendAnnouncement(`🛡️ MẸO: Bạn chưa có Clan nào! Dùng lệnh "!clan list" để xin vào 1 Clan, hoặc "!clan propose" để tự tạo. Đá có Clan sẽ được thưởng X2 SAO Clan War!`, player.id, 0xFFD700, "bold", 1);
+      room.sendAnnouncement(`🛡️ MẸO: Bạn chưa có Clan nào! Dùng lệnh "!clan list" để xin vào 1 Clan, hoặc "!clan propose" để tự tạo. Đá cùng Clan sẽ được cộng điểm Clan War!`, player.id, 0xFFD700, "bold", 1);
     }
   }
 
   // Thông báo cập nhật chức năng
-  room.sendAnnouncement(`[UPDATE ĐẶC QUYỀN]: 150★ Đổi Màu | 300★ Đổi Kiểu Chữ | 500★ Đổi Tên | 1000★ Tên dài hơn (Lệnh: !role).`, player.id, 0x00FFFF, "bold", 2);
+  room.sendAnnouncement(`[ĐẶC QUYỀN]: !role theo Elo (1350 Màu | 1500 Chữ | 1650 Tên | 1800 Tên dài) • !shop mua Hiệu ứng bằng Sao ★ • !card xem Thẻ Chỉ Số!`, player.id, 0x00FFFF, "bold", 2);
 }
 
 async function startPenaltyShootout() {
@@ -6054,7 +6431,10 @@ async function startPenaltyShootout() {
       group.unshift(player.id);
     };
   });
+  let curScores = room.getScores();
+  lastRegularMatchTime = curScores ? curScores.time : TIME_LIMIT * 60;
   await room.stopGame();
+  penaltyOriginStadium = stadium ? stadium.name : null;
   loadStadium("penalty");
   room.sendChat("Thời gian thi đấu chính thức đã kết thúc. Hai đội sẽ phân định thắng thua trên chấm luân lưu 11m!");
   await new Promise(r => setTimeout(r, AFTER_GAME_REST * 1000));
@@ -6080,6 +6460,7 @@ async function endPenaltyShootout(winner) {
   handlePostGame(winner);
 
   isTakingPenalty = false;
+  penaltyOriginStadium = null;
   isPicking = false;
 
   // 4. Load lại map phù hợp
@@ -6229,14 +6610,14 @@ async function pickPlayers() {
   startPickMode();
 }
 
-function getFootballRole(points) {
-  if (points >= 1000) return { roleName: "👑 Legend", color: 0xFF4500 };    // Đỏ cam (Cao nhất - Được custom tên & màu)
-  if (points >= 500) return { roleName: "🏆 Champion", color: 0xFF0000 };   // Đỏ
-  if (points >= 300) return { roleName: "🌟 Master", color: 0xFF00FF };     // Hồng / Tím
-  if (points >= 150) return { roleName: "💎 Superstar", color: 0x00FFFF };  // Xanh Neon (Bắt đầu được custom màu)
-  if (points >= 100) return { roleName: "🥇 Pro", color: 0xFFD700 };        // Vàng Gold
-  if (points >= 50) return { roleName: "🥈 Semi-Pro", color: 0xFFFFFF };   // Trắng
-  return { roleName: "🥉 Rookie", color: 0xAAAAAA };                         // Xám
+function getFootballRole(elo) {
+  if (elo >= 1800) return { roleName: "👑 Legend", color: 0xFF4500 };    // Đỏ cam (Cao nhất - Được custom tên & màu)
+  if (elo >= 1650) return { roleName: "🏆 Champion", color: 0xFF0000 };   // Đỏ
+  if (elo >= 1500) return { roleName: "🌟 Master", color: 0xFF00FF };     // Hồng / Tím
+  if (elo >= 1350) return { roleName: "💎 Superstar", color: 0x00FFFF };  // Xanh Neon (Bắt đầu được custom màu)
+  if (elo >= 1200) return { roleName: "🥇 Pro", color: 0xFFD700 };        // Vàng Gold (Mặc định 1200 Elo)
+  if (elo >= 1100) return { roleName: "🥈 Semi-Pro", color: 0xFFFFFF };   // Trắng
+  return { roleName: "🥉 Rookie", color: 0xAAAAAA };                       // Xám
 }
 function personalizeMsg(message, player) {
   const role = getRole(player);
@@ -6261,31 +6642,31 @@ function personalizeMsg(message, player) {
   let finalRoleName = defaultRoleObj.roleName;
 
   // 3. ĐIỀU KIỆN GHI ĐÈ TÊN VÀ MÀU TÙY CHỈNH (MỚI)
-  // 💎 150★: Được đổi màu
-  if (points >= 150 && stats.customColor !== undefined && stats.customColor !== null) {
+  // 💎 1350 Elo: Được đổi màu
+  if (points >= 1350 && stats.customColor !== undefined && stats.customColor !== null) {
     baseColor = stats.customColor;
   }
-  // 🏆 500★: Được đổi tên
-  if (points >= 500 && stats.customRole) {
+  // 🏆 1650 Elo: Được đổi tên
+  if (points >= 1650 && stats.customRole) {
     finalRoleName = stats.customRole;
   }
 
-  // 4. LẤY KIỂU CHỮ (🌟 300★ MỚI ĐƯỢC DÙNG)
+  // 4. LẤY KIỂU CHỮ (🌟 1500 Elo MỚI ĐƯỢC DÙNG)
   let chatStyle = null; // Mặc định là normal
-  if (points >= 300 && stats.customFontStyle && stats.customFontStyle !== "normal") {
+  if (points >= 1500 && stats.customFontStyle && stats.customFontStyle !== "normal") {
     chatStyle = stats.customFontStyle;
   }
 
   // 5. QUYẾT ĐỊNH MÀU CUỐI CÙNG (Dùng màu Clan hay Cá nhân)
   let finalColor = (clanColor !== null && useClanColor) ? clanColor : baseColor;
 
-  let rolePart = clanTag ? `[${clanTag} | ${finalRoleName} | ${points}★]` : `[${finalRoleName} | ${points}★]`;
+  let rolePart = clanTag ? `[${clanTag} | ${finalRoleName} | ${points} Elo]` : `[${finalRoleName} | ${points} Elo]`;
 
   if (role === ROLE.SUPER_ADMIN) {
-    rolePart = clanTag ? `[${clanTag} | 👑 LỎ | ${points}★]` : `[👑 LỎ | ${points}★]`;
+    rolePart = clanTag ? `[${clanTag} | 👑 LỎ | ${points} Elo]` : `[👑 LỎ | ${points} Elo]`;
     finalColor = 0xFBFC92;
   } else if (role === ROLE.ADMIN) {
-    rolePart = clanTag ? `[${clanTag} | 🐦‍🔥 PHÓ VUA | ${points}★]` : `[🐦‍🔥 PHÓ VUA | ${points}★]`;
+    rolePart = clanTag ? `[${clanTag} | 🐦‍🔥 PHÓ VUA | ${points} Elo]` : `[🐦‍🔥 PHÓ VUA | ${points} Elo]`;
     finalColor = 0x2ECC71;
   }
 
@@ -6313,7 +6694,11 @@ function reset() {
   predictions = {};
   surrenderedTeam = 0;
   surrenderByCaptain = 0;
-  matchSubInTimes = {};
+  matchPlayerMeta = {};
+  matchStarterAuths = { 1: [], 2: [] };
+  matchEloBefore = {};
+  matchPlayerIds = {};
+  lastRegularMatchTime = 0;
 }
 
 function handlePostGame(winner) {
@@ -6326,8 +6711,7 @@ function handlePostGame(winner) {
     prevWinner = winner;
   };
 
-  let scores = room.getScores();
-  let matchTime = scores ? scores.time : 0;
+  let matchTime = getEffectiveMatchTime();
   let MIN_MATCH_TIME = 40; // Tối thiểu 40s mới tính trận
 
   if (matchTime < MIN_MATCH_TIME && stadium.name !== "penalty") {
@@ -6336,133 +6720,27 @@ function handlePostGame(winner) {
     return;
   }
 
-  let initialParticipantsCount = Object.keys(game.teams[1].players).length + Object.keys(game.teams[2].players).length;
-  let timeRatio = Math.min(1, matchTime / (TIME_LIMIT * 60));
-  let reqTouchesL1 = Math.max(1, Math.round(3 * timeRatio));
-  let reqTouchesL2 = Math.max(2, Math.round(6 * timeRatio));
-
-  let filteredPlayersToNotify = [];
-
-  for (let i = 1; i <= 2; i++) {
-    let scoreArray = prevScore.split("-");
-    let opponentScore = (i === 1) ? parseInt(scoreArray[1]) : parseInt(scoreArray[0]);
-    let teamEntries = Object.entries(game.teams[i].players).sort((a, b) =>
-      (i === 1) ? (a[1].meanPosition - b[1].meanPosition) : (b[1].meanPosition - a[1].meanPosition)
-    );
-    let gkAuth = teamEntries.length > 0 ? teamEntries[0][0] : null;
-    let cbAuth = teamEntries.length > 1 ? teamEntries[1][0] : null;
-
-    for (const auth in game.teams[i].players) {
-      let pStats = game.teams[i].players[auth];
-      let matchRating = pStats.getPoints();
-
-      if (auth === gkAuth) {
-        if (opponentScore === 0) matchRating += 6.0;
-        else if (opponentScore === 1) matchRating += 3.5;
-        else if (opponentScore === 2) matchRating += 2.0;
-      } else if (auth === cbAuth) {
-        if (opponentScore === 0) matchRating += 4.0;
-        else if (opponentScore === 1) matchRating += 2.0;
-        else if (opponentScore === 2) matchRating += 1.0;
-      }
-
-      if (auth === gkAuth || auth === cbAuth) continue;
-      if (stadium.name === "penalty") continue;
-
-      let timePlayed = matchTime - (matchSubInTimes[auth] || 0);
-      let isLateSub = (timePlayed < 60 && matchTime >= 120);
-
-      // 🛡️ VÁ LỖI 1: KHÔNG XÓA CẦU THỦ ĐỘI THUA ĐỂ TRÁNH TRỐN PHẠT / GIỮ CHUỖI
-      // Nếu đội thua, cầu thủ thi đấu thiếu tích cực vẫn PHẢI GIỮ LẠI để chịu phạt trừ sao & reset winstreak!
-      // Chỉ xóa nếu là người vào sân thay người quá muộn (late sub)
-      if (i !== winner) {
-        if (isLateSub) {
-          delete game.teams[i].players[auth];
-          let pInRoom = room.getPlayerList().find(p => p.id !== 0 && getAuth(p.id) === auth);
-          if (pInRoom) filteredPlayersToNotify.push({ id: pInRoom.id, reason: `vào sân muộn (${Math.round(timePlayed)}s)` });
-        }
-        continue;
-      }
-
-      // 🛡️ VÁ LỖI 2: ĐỘI THẮNG: KHÔNG XÓA HẬU VỆ KHI ĐỘI GIỮ SẠCH LƯỚI / LỌT ÍT BÀN
-      if (opponentScore <= 1 && pStats.touches >= 1) continue;
-
-      let isTooLate = (pStats.touches < reqTouchesL1 && pStats.goals === 0 && pStats.assists === 0 && pStats.stoppedShots === 0);
-      let isUseless = (pStats.touches < reqTouchesL2 && matchRating < 0.5);
-
-      if (isTooLate || isUseless) {
-        delete game.teams[i].players[auth];
-
-        let pInRoom = room.getPlayerList().find(p => p.id !== 0 && getAuth(p.id) === auth);
-        if (pInRoom) {
-          let reasonMsg = isTooLate
-            ? `chỉ chạm bóng ${pStats.touches} lần (Không đủ định mức thi đấu)`
-            : `không có đóng góp chuyên môn (Rating < 0.5)`;
-
-          filteredPlayersToNotify.push({ id: pInRoom.id, reason: reasonMsg });
-        }
-      }
-    }
-  }
-
+  let starterCount = (matchStarterAuths[1].length + matchStarterAuths[2].length) || (Object.keys(game.teams[1].players).length + Object.keys(game.teams[2].players).length);
   let validRed = Object.keys(game.teams[1].players).length;
   let validBlue = Object.keys(game.teams[2].players).length;
   let isBalanced = (validRed >= 1 && validBlue >= 1);
 
-  if ((stadium.name === "5v5" || stadium.name === "penalty") && initialParticipantsCount >= MIN_PLAYERS_FOR_STATS * 2) {
+  if (is5v5EloMatch() && starterCount >= MIN_PLAYERS_FOR_STATS * 2) {
     if (isBalanced) {
       reportStats();
       saveStats();
-
-      filteredPlayersToNotify.forEach(p => {
-        room.sendAnnouncement(`[HỆ THỐNG]: Bạn bị xác định là thiếu đóng góp trong trận đấu (${p.reason}). Kết quả trận này sẽ không được ghi nhận cho bạn.`, p.id, 0xFFFFFF, "italic", 0);
-      });
-
     } else {
-      room.sendChat(`Trận đấu bị hủy kết quả do có một đội đã bị gạch tên gần như toàn bộ thành viên.`);
+      room.sendChat(`Trận đấu bị hủy kết quả do không đủ thành viên hai đội.`);
       room.stopRecording(); // 🛡️ VÁ LỖI TRÀN RAM: Xả RAM khi team bị unbalance
     }
   } else {
-    if (stadium.name === "5v5" || stadium.name === "penalty") {
+    if (is5v5EloMatch()) {
       room.sendChat(`Không đủ số lượng người chơi tối thiểu ban đầu để ghi nhận dữ liệu thi đấu.`);
     }
     room.stopRecording(); // 🛡️ VÁ LỖI TRÀN RAM: Xả RAM cho map 1v1, 3v3, training
   }
 }
 room.onPlayerJoin = async function (player) {
-  // ==========================================
-  // 👑 HIỆU ỨNG CHÀO MỪNG VIP ĐẦU THÁNG (CHỈ CHẠY TRONG MÙNG 1, 2, 3)
-  // ==========================================
-  let now = new Date();
-  if (now.getDate() <= 3) {
-    let winnersRaw = localStorage.getItem("last_month_winners");
-    if (winnersRaw) {
-      let winners = JSON.parse(winnersRaw);
-      // Lấy mã định danh của người vừa vào
-      let pAuth = (typeof getAuth === "function") ? getAuth(player.id) : player.auth;
-
-      // Chờ 1.5 giây để tránh bị trôi tin nhắn hệ thống mặc định
-      if (pAuth === winners[1]) {
-        setTimeout(() => {
-          room.sendAnnouncement(`👑 [QUÁN QUÂN] Hãy tránh đường! Hoàng Đế tháng trước - ${player.name} giá lâm!`, null, 0xFFFF00, "bold", 2);
-          room.sendAnnouncement(`💰 Phần thưởng (+50★) đã được tự động cộng vào quỹ của ngài!`, player.id, 0x00FF00, "italic", 1);
-        }, 1500);
-      } else if (pAuth === winners[2]) {
-        setTimeout(() => {
-          room.sendAnnouncement(`🌟 [Á QUÂN] Chào mừng Á Quân tháng trước - ${player.name} giá lâm!`, null, 0xC0C0C0, "bold", 2);
-          room.sendAnnouncement(`💰 Phần thưởng (+30★) đã được tự động cộng vào quỹ của ngài!`, player.id, 0x00FF00, "italic", 1);
-        }, 1500);
-      } else if (pAuth === winners[3]) {
-        setTimeout(() => {
-          room.sendAnnouncement(`⭐ [QUÝ QUÂN] Chào mừng Cao thủ tháng trước - ${player.name} giá lâm!`, null, 0xCD7F32, "bold", 2);
-          room.sendAnnouncement(`💰 Phần thưởng (+15★) đã được tự động cộng vào quỹ của ngài!`, player.id, 0x00FF00, "italic", 1);
-        }, 1500);
-      }
-    }
-  }
-
-  // ... (Giữ nguyên các đoạn code cũ của ngài ở dưới) ...
-
   if (!isPlayerValid(player)) return;
   saveIdentities(player);
 
@@ -6493,43 +6771,15 @@ room.onPlayerJoin = async function (player) {
     case 6: loadStadium("3v3"); break;
     case 2: loadStadium("1v1"); break;
   }
-  // =========================================================================
-  // 👑 TRẢI THẢM ĐỎ ĐÓN MVP & PHÁT TÍN THƯ CHO TOÀN BỘ TOP 1 (CHỈ 1 LẦN)
-  // =========================================================================
-  let vipDataStr = localStorage.getItem("daily_vip_guests");
-  if (vipDataStr) {
-    try {
-      let vips = JSON.parse(vipDataStr);
-      let auth = getAuth(player.id);
-
-      if (vips[auth]) {
-        let vip = vips[auth];
-        setTimeout(() => {
-          // Đặc quyền trải thảm đỏ cho cả phòng thấy CHỈ DÀNH CHO MVP
-          if (vip.mvp) {
-            room.sendAnnouncement(`👑 ĐÓN CHÀO VUA NGHIỆN: ${player.name.toUpperCase()} ĐÃ VÀO PHÒNG! 👑`, null, 0xFFD700, "bold", 2);
-            room.sendAnnouncement(`Anh ấy chính là "MVP Toàn Diện" của ngày hôm qua. Tất cả QUỲ XUỐNG!!!`, null, 0xFFFFFF, "italic", 1);
-          }
-
-          // Phát thư báo riêng (Private) cho BẤT KỲ AI lọt Top 1
-          if (!vip.notified) {
-            let titleStr = vip.titles.join(", "); // Gộp tên các danh hiệu lại
-
-            room.sendAnnouncement(`🎁 [PHẦN THƯỞNG ĐUA TOP NGÀY HÔM QUA]`, player.id, 0x00FF00, "bold", 2);
-            room.sendAnnouncement(`Hệ thống đã cộng tổng cộng +${vip.totalBonus}★ vào tài khoản của bạn cho các danh hiệu: ${titleStr}!`, player.id, 0xFFFFFF, "italic", 2);
-
-            // Cập nhật cờ để không báo lại lần 2
-            vip.notified = true;
-            localStorage.setItem("daily_vip_guests", JSON.stringify(vips));
-          }
-        }, 2000);
-      }
-    } catch (e) { console.log(e); }
-  }
 }
 
 room.onPlayerLeave = async function (player) {
   if (player.team != 0) {
+    let curScores = room.getScores();
+    let leaveAuth = getAuth(player.id);
+    if (leaveAuth && curScores !== null && !isGameOver && !isTakingPenalty) {
+      recordPlayerMatchExit(leaveAuth, { isQuit: true, scores: curScores });
+    }
     await updateTeamPlayers();
     punishQuitGame(player);
   } else if (afkList.has(player.id)) {
@@ -6580,6 +6830,11 @@ room.onPlayerTeamChange = async function (changedPlayer, byPlayer) {
   };
 
   if (changedPlayer.team == 0) {
+    let sc = room.getScores();
+    let outAuth = getAuth(changedPlayer.id);
+    if (outAuth && sc !== null && !isGameOver && !isTakingPenalty) {
+      recordPlayerMatchExit(outAuth, { isQuit: false, scores: sc });
+    }
     // Khi người chơi ra Spectators
     clearAfkRecord(changedPlayer.id);
     reorderPlayers();
@@ -6606,11 +6861,12 @@ room.onPlayerTeamChange = async function (changedPlayer, byPlayer) {
     if (scores === null) return;
     resizePlayer(changedPlayer.id);
 
-    // Ghi nhận sự tham gia của cầu thủ để cộng sao lúc hết trận (Không bấm giờ)
+    // Ghi nhận sự tham gia của cầu thủ để tính Elo lúc hết trận
     getGameStats(changedPlayer);
     let pAuth = getAuth(changedPlayer.id);
-    if (pAuth && matchSubInTimes[pAuth] === undefined && scores) {
-      matchSubInTimes[pAuth] = scores.time;
+    if (pAuth && scores) {
+      recordPlayerMatchJoin(pAuth, changedPlayer.team, false, scores);
+      matchPlayerIds[changedPlayer.id] = { id: changedPlayer.id, auth: pAuth, name: changedPlayer.name, team: changedPlayer.team };
     }
 
     room.sendAnnouncement("Bạn đã được thay vào sân", changedPlayer.id, BLUE, "small", 2);
@@ -6663,14 +6919,9 @@ room.onPositionsReset = function () {
       getGameStats(player);
     }
   });
-
-  let scores = room.getScores();
-  if ((MODE == "pick") && scores !== null && (scores.time != 0) && getSpectators().length) {
-    canPause = true;
-  };
 }
 // 💬 Webhook Discord để theo dõi Chat của người chơi trong room
-const DISCORD_CHAT_WEBHOOK = ""; // Thay link webhook của bạn vào đây
+const DISCORD_CHAT_WEBHOOK = getEnv("DISCORD_CHAT_WEBHOOK");
 var isDiscordChatEnabled = false; // Mặc định là TẮT
 
 async function sendChatToDiscord(playerName, message) {
@@ -6830,14 +7081,14 @@ room.onPlayerChat = function (player, message) {
 
       // SỬA LỖI Ở ĐÂY: Dùng Math.floor để đảm bảo lấy số nguyên giây và kiểm tra an toàn
       if (Math.floor(scores.time) > 10) {
-        room.sendAnnouncement("🚫 Trận đấu đã qua 10s đầu! Không thể dùng !afk hoặc !spec lúc này. Hãy nhờ đồng đội !sub.", player.id, 0xFF4444, "bold", 2);
+        room.sendAnnouncement("🚫 Trận đấu đã qua 10s đầu! Không thể dùng !afk hoặc !spec lúc này.", player.id, 0xFF4444, "bold", 2);
         return false;
       }
     }
   }
 
   // =========================================================================
-  // 🎯 BỘ XỬ LÝ TẤT CẢ CÁC LỆNH KHÁC (!help, !afk, !sub...) - KHÔNG ĐƯỢC XÓA
+  // 🎯 BỘ XỬ LÝ TẤT CẢ CÁC LỆNH KHÁC (!help, !afk, !spec...) - KHÔNG ĐƯỢC XÓA
   // =========================================================================
   if (message.startsWith("!") && typeof handleCommand === 'function' && !handleCommand(player, message.slice(1))) {
     return false;
@@ -6887,16 +7138,25 @@ room.onGameStart = function (byPlayer) {
   isPlaying = true;
   isPicking = false;
   isGameOver = false;
-  surrenderedTeam = 0;
-  surrenderByCaptain = 0;
-  matchSubInTimes = {};
   postGameHandled = false;
-  clearTimeout(timeouts.toResume);
-  pausedBy = 0;
 
   resizePlayers();
   if (isTakingPenalty) return;
   reset();
+  for (const p of room.getPlayerList()) {
+    if (p.team === 1 || p.team === 2) {
+      let pAuth = getAuth(p.id);
+      if (pAuth) {
+        getGameStats(p, p.team);
+        recordPlayerMatchJoin(pAuth, p.team, true, { time: 0, red: 0, blue: 0 });
+        if (!matchStarterAuths[p.team].includes(pAuth)) {
+          matchStarterAuths[p.team].push(pAuth);
+        }
+        matchEloBefore[pAuth] = getStats(pAuth).points ?? DEFAULT_ELO;
+        matchPlayerIds[p.id] = { id: p.id, auth: pAuth, name: p.name, team: p.team };
+      }
+    }
+  }
   clearTimeout(timeouts.toPick);
   setRandomColors();
   trackAfk();
@@ -6994,12 +7254,16 @@ room.onGameStart = function (byPlayer) {
   room.sendChat(`Quý vị khán giả có ${PREDICTION_PERIOD} giây để dự đoán tỉ số với !predict và có cơ hội nhận 1 suất đá chính.`);
 
   if (players.length >= 8) {
-    let points = [0, 0];
+    let eloSums = [0, 0];
+    let teamCounts = [0, 0];
     for (const player of players) {
       if (player.team == 0) continue;
-      points[player.team - 1] += getStats(getAuth(player.id)).points;
+      eloSums[player.team - 1] += getStats(getAuth(player.id)).points ?? DEFAULT_ELO;
+      teamCounts[player.team - 1] += 1;
     };
-    let red_chance = ~~((50 + points[0]) / (100 + points[0] + points[1]) * 100);
+    let avgRed = teamCounts[0] > 0 ? eloSums[0] / teamCounts[0] : DEFAULT_ELO;
+    let avgBlue = teamCounts[1] > 0 ? eloSums[1] / teamCounts[1] : DEFAULT_ELO;
+    let red_chance = Math.round(100 / (1 + Math.pow(10, (avgBlue - avgRed) / 400)));
     setTimeout(
       room.sendAnnouncement.bind(
         null,
@@ -7020,8 +7284,6 @@ room.onGameStop = async function (byPlayer) {
   isGameOver = true; // <--- CHỐT CHẶN: Game đã dừng hoàn toàn
   clearAfkRecords();
   cleanupEffectDiscs(); // <--- THÊM DÒNG NÀY VÀO ĐÂY
-
-  clearTimeout(timeouts.toResume);
 
   // Nếu Admin chủ động bấm Stop bằng tay thì hủy ghi hình và dừng
   if ((byPlayer !== null) && (byPlayer.id != 0)) {
@@ -7058,8 +7320,6 @@ room.onGamePause = function (byPlayer) {
 
 room.onGameUnpause = function (byPlayer) {
   isPlaying = true;
-  canPause = false;
-  pausedBy = 0;
 }
 
 room.onTeamsLockChange = function (locked, byPlayer) {
@@ -7105,8 +7365,8 @@ setTimeout(() => {
 // =========================================================================
 // 🌐 TÍNH NĂNG NHẬN TIN NHẮN TỪ DISCORD VÀO GAME
 // =========================================================================
-const DISCORD_BOT_TOKEN = ""; // Thay Token Bot của bạn vào đây
-const DISCORD_CHANNEL_ID = ""; // Thay ID kênh Discord vào đây
+const DISCORD_BOT_TOKEN = getEnv("DISCORD_BOT_TOKEN");
+const DISCORD_CHANNEL_ID = getEnv("DISCORD_CHANNEL_ID");
 
 try {
   if (typeof process !== "undefined") {

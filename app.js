@@ -1,6 +1,28 @@
 const HaxballJS = require('haxball.js');
 const fs = require('fs');
+const path = require('path');
 const { LocalStorage } = require('node-localstorage');
+
+function loadEnvFile(envPath) {
+    if (!fs.existsSync(envPath)) return;
+    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#')) continue;
+        const eqIdx = line.indexOf('=');
+        if (eqIdx === -1) continue;
+        const key = line.slice(0, eqIdx).trim();
+        let val = line.slice(eqIdx + 1).trim();
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+            val = val.slice(1, -1);
+        }
+        if (key && process.env[key] === undefined) {
+            process.env[key] = val;
+        }
+    }
+}
+
+loadEnvFile(path.join(__dirname, '.env'));
 
 process.on('uncaughtException', (err) => {
     if (err.message && err.message.includes('DataChannel is closed')) {
@@ -17,9 +39,13 @@ process.on('unhandledRejection', (reason, promise) => {
 });
 
 global.localStorage = new LocalStorage('./haxball_data_native');
-const TOKEN = ""; //<--- Điền Token vào đây
+const TOKEN = (process.env.HAXBALL_TOKEN || "").trim();
 
 async function startRoom() {
+    if (!TOKEN) {
+        console.error("❌ Chưa cấu hình HAXBALL_TOKEN trong file .env! Hãy lấy token tại https://www.haxball.com/headlesstoken");
+        process.exit(1);
+    }
     try {
         let exported = HaxballJS.default || HaxballJS;
 

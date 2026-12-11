@@ -1,0 +1,80 @@
+:root {
+  color-scheme: dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 36px; --space-2xl: 56px; --space-3xl: 80px; --space-4xl: 120px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.15rem, 3.6vw + 0.5rem, 3.5rem); --text-display: clamp(2.65rem, 4.8vw + 0.9rem, 4.75rem);
+  --text-section: clamp(1.95rem, 2.5vw + 0.9rem, 3.15rem); --text-title: clamp(1.2rem, 0.7vw + 0.875rem, 1.5rem); --text-lead: clamp(1.0625rem, 0.35vw + 0.95rem, 1.25rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 400ms;
+  --container: 1400px; --gutter: 48px; --gap-columns: 28px; --section-gap-s: 72px; --section-gap: 96px; --section-gap-l: 120px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* Floodlit Dark Stadium Surfaces */
+  --color-paper: oklch(14% 0.015 245);
+  --color-paper-2: oklch(18% 0.018 245);
+  --color-paper-3: oklch(23% 0.02 245);
+  --color-card: oklch(17% 0.017 245);
+  --color-ink: oklch(95% 0.008 240);
+  --color-ink-2: oklch(84% 0.012 240);
+  --color-muted: oklch(70% 0.014 240);
+  --color-rule: oklch(28% 0.016 245);
+  --color-rule-2: oklch(39% 0.02 245);
+
+  /* Pitch Floodlight Accent & Game Semantics */
+  --color-accent: oklch(78% 0.175 145);
+  --color-accent-hi: oklch(84% 0.16 145);
+  --color-accent-ink: oklch(14% 0.025 145);
+  --color-focus: oklch(82% 0.17 145);
+  --color-error: oklch(64% 0.2 26);
+  --color-success: oklch(76% 0.16 148);
+  --color-pitch: oklch(42% 0.115 142);
+  --color-pitch-stripe: oklch(37% 0.105 142);
+  --color-pitch-line: oklch(94% 0.015 142 / 0.55);
+  --color-pitch-ink: oklch(96% 0.01 142);
+  --color-red-team: oklch(50% 0.21 25);
+  --color-blue-team: oklch(48% 0.19 250);
+  --color-star: oklch(84% 0.16 86);
+  --color-star-ink: oklch(18% 0.04 86);
+  --color-disc-ring: oklch(11% 0.01 245);
+  --color-drop-card: oklch(4% 0.01 245 / 0.42);
+  --color-aura-fallback: oklch(84% 0.16 86 / 0.28);
+
+  /* 7-Tier 2D Player Card Palettes */
+  --tier-bronze-bg: oklch(30% 0.055 58);
+  --tier-bronze-border: oklch(58% 0.09 58);
+  --tier-bronze-ink: oklch(94% 0.02 65);
+  --tier-silver-bg: oklch(32% 0.014 245);
+  --tier-silver-border: oklch(72% 0.02 245);
+  --tier-silver-ink: oklch(95% 0.008 245);
+  --tier-gold-bg: oklch(42% 0.09 88);
+  --tier-gold-border: oklch(78% 0.13 88);
+  --tier-gold-ink: oklch(96% 0.02 90);
+  --tier-rare-gold-bg: oklch(48% 0.125 84);
+  --tier-rare-gold-border: oklch(86% 0.165 84);
+  --tier-rare-gold-ink: oklch(97% 0.02 88);
+  --tier-superstar-bg: oklch(34% 0.095 250);
+  --tier-superstar-border: oklch(72% 0.155 245);
+  --tier-superstar-ink: oklch(96% 0.015 245);
+  --tier-legend-bg: oklch(33% 0.115 150);
+  --tier-legend-border: oklch(78% 0.175 145);
+  --tier-legend-ink: oklch(96% 0.02 145);
+  --tier-icon-bg: oklch(26% 0.05 90);
+  --tier-icon-border: oklch(88% 0.15 86);
+  --tier-icon-ink: oklch(97% 0.025 88);
+
+  /* Typography */
+  --font-display: var(--font-display-vn), "Phudu", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-sans-vn), "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: var(--font-mono-vn), "JetBrains Mono", ui-monospace, monospace;
+
+  /* Geometry & Elevation */
+  --radius-card: 12px;
+  --radius-stock: 8px;
+  --radius-input: 8px;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+  --shadow-card: 0 10px 28px -16px oklch(5% 0.01 245 / 0.65);
+  --tracking-display: -0.02em;
+  --display-weight: 700;
+}
