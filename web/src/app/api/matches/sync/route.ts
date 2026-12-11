@@ -18,6 +18,17 @@ interface IncomingPlayerMeta {
   rating?: number;
   starsEarned?: number;
   totalStars?: number;
+  peakElo?: number;
+  games5v5?: number;
+  wins?: number;
+  goals?: number;
+  assists?: number;
+  cleanSheets?: number;
+  motms?: number;
+  winstreak?: number;
+  avgRating?: number;
+  ownedEffects?: number[];
+  equippedEffect?: number | null;
   card?: {
     ovr?: number;
     primaryPos?: string;
@@ -113,23 +124,37 @@ export async function POST(request: Request) {
 
     await supabase.from("match_player_stats").insert(matchStatRows);
 
-    const playerUpserts = players.map((p) => ({
-      auth: p.auth,
-      name: p.name,
-      elo: Number(p.eloAfter || 1200),
-      clan_tag: p.clan || null,
-      primary_pos: p.card?.primaryPos || p.position || "CM",
-      top_style: p.card?.topStyle || p.playstyle || "Toàn Diện",
-      card_ovr: Number(p.card?.ovr || 60),
-      stat_sho: Number(p.card?.stats?.SHO || 60),
-      stat_pas: Number(p.card?.stats?.PAS || 60),
-      stat_act: Number(p.card?.stats?.ACT || 60),
-      stat_def: Number(p.card?.stats?.DEF || 60),
-      stat_imp: Number(p.card?.stats?.IMP || 60),
-      stat_clu: Number(p.card?.stats?.CLU || 60),
-      stars: typeof p.totalStars === "number" ? p.totalStars : undefined,
-      updated_at: new Date().toISOString(),
-    }));
+    const playerUpserts = players.map((p) => {
+      const row: Record<string, unknown> = {
+        auth: p.auth,
+        name: p.name,
+        elo: Math.max(100, Math.round(Number(p.eloAfter || 1200))),
+        clan_tag: p.clan || null,
+        primary_pos: p.card?.primaryPos || p.position || "CM",
+        top_style: p.card?.topStyle || p.playstyle || "Toàn Diện",
+        card_ovr: Math.max(50, Math.min(99, Math.round(Number(p.card?.ovr || 60)))),
+        stat_sho: Math.max(50, Math.min(99, Math.round(Number(p.card?.stats?.SHO || 60)))),
+        stat_pas: Math.max(50, Math.min(99, Math.round(Number(p.card?.stats?.PAS || 60)))),
+        stat_act: Math.max(50, Math.min(99, Math.round(Number(p.card?.stats?.ACT || 60)))),
+        stat_def: Math.max(50, Math.min(99, Math.round(Number(p.card?.stats?.DEF || 60)))),
+        stat_imp: Math.max(50, Math.min(99, Math.round(Number(p.card?.stats?.IMP || 60)))),
+        stat_clu: Math.max(50, Math.min(99, Math.round(Number(p.card?.stats?.CLU || 60)))),
+        updated_at: new Date().toISOString(),
+      };
+      if (typeof p.totalStars === "number") row.stars = Math.max(0, Math.round(p.totalStars));
+      if (typeof p.peakElo === "number") row.peak_elo = Math.max(100, Math.round(p.peakElo));
+      if (typeof p.games5v5 === "number") row.games_5v5 = Math.max(0, Math.round(p.games5v5));
+      if (typeof p.wins === "number") row.wins = Math.max(0, Math.round(p.wins));
+      if (typeof p.goals === "number") row.goals = Math.max(0, Math.round(p.goals));
+      if (typeof p.assists === "number") row.assists = Math.max(0, Math.round(p.assists));
+      if (typeof p.cleanSheets === "number") row.clean_sheets = Math.max(0, Math.round(p.cleanSheets));
+      if (typeof p.motms === "number") row.motms = Math.max(0, Math.round(p.motms));
+      if (typeof p.winstreak === "number") row.winstreak = Math.max(0, Math.round(p.winstreak));
+      if (typeof p.avgRating === "number") row.avg_rating = Number(Math.max(1, Math.min(10, p.avgRating)).toFixed(1));
+      if (Array.isArray(p.ownedEffects)) row.owned_effects = p.ownedEffects;
+      if (typeof p.equippedEffect === "number" || p.equippedEffect === null) row.equipped_effect = p.equippedEffect;
+      return row;
+    });
 
     await supabase.from("players").upsert(playerUpserts, { onConflict: "auth" });
   }

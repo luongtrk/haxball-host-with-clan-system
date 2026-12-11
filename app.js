@@ -76,11 +76,15 @@ async function startRoom() {
 
             let room = realHBInit(cfg);
 
-            // Bắt link phòng và in ra console
+            // Bắt link phòng, in ra console và đẩy lên Web API
             room.onRoomLink = function(url) {
+                global.LIVE_ROOM_URL = url;
                 console.log("\n==========================================");
                 console.log("🔗 LINK ROOM CỦA BẠN ĐÂY: " + url);
                 console.log("==========================================\n");
+                if (typeof global.syncRoomStatusToWeb === "function") {
+                    global.syncRoomStatusToWeb(true);
+                }
             };
 
             room.onCaptcha = function() {

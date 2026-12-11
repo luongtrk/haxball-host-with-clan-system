@@ -9,6 +9,8 @@ const getEnvList = (key) =>
     .filter(Boolean);
 
 const SUPER_ADMIN_AUTHS = getEnvList("SUPER_ADMIN_AUTHS");
+const WEB_API_URL = getEnv("WEB_API_URL").replace(/\/+$/, "");
+const SYNC_API_KEY = getEnv("SYNC_API_KEY");
 const MODE = "pick";
 const ROOM_NAME = `⚽𝘼𝙪𝙩𝙤 𝙍𝙤𝙤𝙢 (RANK & CLAN) | LỎ NHẤT VN`;
 const PUBLIC = true;
@@ -862,6 +864,7 @@ let clanProposals = JSON.parse(localStorage.getItem("haxball_clan_proposals") ||
 
 function saveClans() {
   localStorage.setItem("haxball_clans", JSON.stringify(clans));
+  if (typeof scheduleClanSync === "function") scheduleClanSync();
 }
 function saveClanProposals() {
   localStorage.setItem("haxball_clan_proposals", JSON.stringify(clanProposals));
@@ -875,6 +878,7 @@ var matchStarterAuths = { 1: [], 2: [] }; // Đội hình xuất phát mỗi đ�
 var matchEloBefore = {}; // Lưu Elo lúc kick-off để hiển thị bảng tổng kết sau trận
 var matchPlayerIds = {}; // Ánh xạ player.id -> { id, auth, name, team } phục vụ xuất match_meta.json
 var lastRegularMatchTime = 0; // Thời lượng hiệp chính trước khi đá penalty
+var lastMatchMeta = null; // Metadata trận 5v5 vừa kết thúc để đồng bộ lên Web API
 
 // ===== Anti Defender Rank Script (Bản Tàng Hình Tối Ưu & Đẩy Lùi) =====
 const MAX_CB_PLAYERS = 4; // Tối đa 4 người được lui về thủ
@@ -5813,6 +5817,7 @@ Số đường chuyền thành công: 🔴 ${stats.passes.join(" - ")} 🔵`;
     motmAuth,
     players: matchMetaPlayers
   };
+  lastMatchMeta = matchMeta;
 
   if (typeof sendWebhook === "function" && recordData) {
     sendWebhook(`🌟 ${scoreline}`, discordMsg, discordFields, [
@@ -6729,6 +6734,7 @@ function handlePostGame(winner) {
     if (isBalanced) {
       reportStats();
       saveStats();
+      if (typeof syncLastMatchToWeb === "function") syncLastMatchToWeb();
     } else {
       room.sendChat(`Trận đấu bị hủy kết quả do không đủ thành viên hai đội.`);
       room.stopRecording(); // 🛡️ VÁ LỖI TRÀN RAM: Xả RAM khi team bị unbalance
@@ -7361,6 +7367,238 @@ setTimeout(() => {
     room.sendChat("📢 [HỆ THỐNG]: Đã quét và cập nhật Icon 🔰 & Level thành công cho các Clan phiên bản cũ!");
   }
 }, 3000); // Chạy sau khi room khởi động 3 giây
+
+// =========================================================================
+// 🌐 ĐỒNG BỘ DỮ LIỆU ROOM VPS -> WEBSITE (VERCEL + SUPABASE)
+// =========================================================================
+var lastRoomSyncAt = 0;
+var clanSyncTimer = null;
+
+async function postToWebApi(endpoint, payload) {
+  if (!WEB_API_URL || !SYNC_API_KEY || typeof fetch !== "function") return null;
+  let timer = null;
+  try {
+    let opts = {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-sync-key": SYNC_API_KEY,
+      },
+      body: JSON.stringify(payload),
+    };
+    if (typeof AbortController !== "undefined") {
+      let controller = new AbortController();
+      timer = setTimeout(() => controller.abort(), 8000);
+      opts.signal = controller.signal;
+    }
+    let res = await fetch(`${WEB_API_URL}${endpoint}`, opts);
+    if (!res.ok) {
+      let errText = "";
+      try { errText = await res.text(); } catch (_) {}
+      console.warn(`[WebSync] ${endpoint} HTTP ${res.status}: ${errText.slice(0, 120)}`);
+      return null;
+    }
+    return await res.json().catch(() => ({ ok: true }));
+  } catch (e) {
+    console.warn(`[WebSync] ${endpoint} error:`, e && e.message ? e.message : e);
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function getClanDivision(clan) {
+  let elo = Number(clan && clan.elo !== undefined ? clan.elo : 1000);
+  let count = Array.isArray(clan && clan.members) ? clan.members.length : 0;
+  if (count >= 5 && elo >= 1400) return "Elite";
+  if (count >= 5 && elo >= 1150) return "Premier";
+  if (count >= 5 && elo >= 1000) return "Challenger";
+  return "Open";
+}
+
+function clanColorToHex(colorVal) {
+  if (typeof colorVal === "string" && /^#[0-9a-fA-F]{6}$/.test(colorVal)) return colorVal;
+  if (typeof colorVal === "number" && Number.isFinite(colorVal)) {
+    return "#" + (colorVal & 0xffffff).toString(16).padStart(6, "0");
+  }
+  return "#facc15";
+}
+
+async function syncRoomStatusToWeb(force = false) {
+  if (!WEB_API_URL || !SYNC_API_KEY || typeof room === "undefined" || !room.getPlayerList) return;
+  let now = Date.now();
+  if (!force && now - lastRoomSyncAt < 2000) return;
+  lastRoomSyncAt = now;
+
+  let players = room.getPlayerList().filter((p) => p.id !== 0);
+  let scores = typeof room.getScores === "function" ? room.getScores() : null;
+  let activePlayers = players.filter((p) => p.team === 1 || p.team === 2).length;
+  let afkPlayers = typeof afkList !== "undefined" ? players.filter((p) => afkList.has(p.id)).length : 0;
+  let spectators = players.filter((p) => p.team === 0 && (typeof afkList === "undefined" || !afkList.has(p.id))).length;
+  let stadiumName = (typeof stadium !== "undefined" && stadium && stadium.name) ? stadium.name : "5v5";
+  let liveUrl = (typeof global !== "undefined" && global.LIVE_ROOM_URL) ? global.LIVE_ROOM_URL : null;
+
+  await postToWebApi("/api/room-status", {
+    room_name: ROOM_NAME,
+    room_url: liveUrl,
+    mode: typeof MODE !== "undefined" ? MODE : "pick",
+    stadium: stadiumName,
+    is_playing: Boolean(scores),
+    red_score: scores ? scores.red : 0,
+    blue_score: scores ? scores.blue : 0,
+    elapsed_seconds: scores ? Math.round(scores.time || 0) : 0,
+    active_players: activePlayers,
+    spectators,
+    afk_players: afkPlayers,
+    red_avg_elo: typeof getTeamAverageElo === "function" ? getTeamAverageElo(1) : DEFAULT_ELO,
+    blue_avg_elo: typeof getTeamAverageElo === "function" ? getTeamAverageElo(2) : DEFAULT_ELO,
+  });
+}
+
+async function syncClansToWeb() {
+  if (!WEB_API_URL || !SYNC_API_KEY || typeof clans === "undefined") return;
+  let list = Object.keys(clans).map((tag) => {
+    let c = clans[tag] || {};
+    let members = Array.isArray(c.members) ? c.members : [];
+    return {
+      tag,
+      name: c.name || tag,
+      icon: c.icon || "🔰",
+      color_hex: clanColorToHex(c.color),
+      division: getClanDivision(c),
+      elo: Math.round(Number(c.elo ?? 1000)),
+      legacy_stars: Math.round(Number(c.stars ?? 0)),
+      leader_auth: c.leader || "system",
+      member_count: members.length,
+      rivals: Array.isArray(c.rivals) ? c.rivals : [],
+      trophies: Array.isArray(c.trophies) ? c.trophies : [],
+      slogan: c.slogan || null,
+    };
+  });
+  if (list.length > 0) {
+    await postToWebApi("/api/clans/sync", { clans: list });
+  }
+}
+
+function scheduleClanSync() {
+  if (!WEB_API_URL || !SYNC_API_KEY) return;
+  if (clanSyncTimer) clearTimeout(clanSyncTimer);
+  clanSyncTimer = setTimeout(() => {
+    syncClansToWeb();
+  }, 2000);
+}
+
+async function syncAllPlayersToWeb() {
+  if (!WEB_API_URL || !SYNC_API_KEY || typeof localStorage === "undefined") return;
+  const skipPrefixes = ["setting_", "last_"];
+  const skipExact = new Set(["bans", "daily_stats", "haxball_clans", "haxball_clan_proposals", "yellow_cards", "starting_month"]);
+  let batch = [];
+
+  for (let i = 0; i < localStorage.length; i++) {
+    let key = localStorage.key(i);
+    if (!key || skipExact.has(key) || skipPrefixes.some((p) => key.startsWith(p))) continue;
+    try {
+      let raw = localStorage.getItem(key);
+      if (!raw || raw[0] !== "{") continue;
+      let parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || typeof parsed.points !== "number" || typeof parsed.name !== "string" || !parsed.name) continue;
+      let item = new PlayerReport(parsed);
+      let cr = item.career || {};
+      let games5v5 = cr.games5v5 || 0;
+      let card = typeof computePlayerCard === "function" ? computePlayerCard(item) : null;
+      let cs = (card && card.stats) ? card.stats : {};
+      let avgRating = games5v5 > 0 && cr.ratingSum ? Number((cr.ratingSum / games5v5).toFixed(1)) : 6.0;
+
+      batch.push({
+        auth: key,
+        name: item.name,
+        elo: Math.round(item.points),
+        peak_elo: Math.round(Math.max(item.points, item.peakElo || item.points)),
+        stars: Math.round(item.stars || 0),
+        owned_effects: Array.isArray(item.ownedEffects) ? item.ownedEffects : [],
+        equipped_effect: typeof item.equippedEffect === "number" ? item.equippedEffect : null,
+        clan_tag: item.clan || null,
+        primary_pos: card ? card.primaryPos : "CM",
+        top_style: card ? card.topStyle : "Toàn Diện",
+        card_ovr: card ? card.ovr : 60,
+        stat_sho: cs.SHO ?? 60,
+        stat_pas: cs.PAS ?? 60,
+        stat_act: cs.ACT ?? 60,
+        stat_def: cs.DEF ?? 60,
+        stat_imp: cs.IMP ?? 60,
+        stat_clu: cs.CLU ?? 60,
+        games_5v5: games5v5,
+        wins: item.wins || 0,
+        goals: item.goals || 0,
+        assists: item.assists || 0,
+        clean_sheets: item.cleansheets || 0,
+        motms: item.motms || 0,
+        winstreak: item.winstreak || 0,
+        avg_rating: avgRating,
+      });
+    } catch (_) {}
+  }
+
+  for (let i = 0; i < batch.length; i += 100) {
+    await postToWebApi("/api/players/sync", { players: batch.slice(i, i + 100) });
+  }
+}
+
+async function syncLastMatchToWeb() {
+  if (!WEB_API_URL || !SYNC_API_KEY || !lastMatchMeta) return;
+  let meta = lastMatchMeta;
+  lastMatchMeta = null;
+
+  let enrichedPlayers = (meta.players || []).map((p) => {
+    let updated = getStats(p.auth);
+    let cr = updated && updated.career ? updated.career : {};
+    let games5v5 = cr.games5v5 || 0;
+    let avgRating = games5v5 > 0 && cr.ratingSum ? Number((cr.ratingSum / games5v5).toFixed(1)) : Number(p.rating || 6.0);
+    let computed = typeof computePlayerCard === "function" ? computePlayerCard(updated) : null;
+    return {
+      ...p,
+      totalStars: updated ? (updated.stars || 0) : 0,
+      peakElo: updated ? Math.round(Math.max(updated.points || 1200, updated.peakElo || updated.points || 1200)) : p.eloAfter,
+      games5v5,
+      wins: updated ? (updated.wins || 0) : 0,
+      goals: updated ? (updated.goals || 0) : 0,
+      assists: updated ? (updated.assists || 0) : 0,
+      cleanSheets: updated ? (updated.cleansheets || 0) : 0,
+      motms: updated ? (updated.motms || 0) : 0,
+      winstreak: updated ? (updated.winstreak || 0) : 0,
+      avgRating,
+      ownedEffects: updated && Array.isArray(updated.ownedEffects) ? updated.ownedEffects : [],
+      equippedEffect: updated && typeof updated.equippedEffect === "number" ? updated.equippedEffect : null,
+      card: computed
+        ? {
+            ovr: computed.ovr,
+            primaryPos: computed.primaryPos,
+            topStyle: computed.topStyle,
+            stats: computed.stats,
+          }
+        : undefined,
+    };
+  });
+
+  await postToWebApi("/api/matches/sync", { ...meta, players: enrichedPlayers });
+  await syncClansToWeb();
+  await syncRoomStatusToWeb(true);
+}
+
+if (typeof global !== "undefined") {
+  global.syncRoomStatusToWeb = syncRoomStatusToWeb;
+}
+
+if (WEB_API_URL && SYNC_API_KEY && typeof process !== "undefined") {
+  setTimeout(() => {
+    syncRoomStatusToWeb(true);
+    syncClansToWeb();
+    syncAllPlayersToWeb();
+  }, 5000);
+  setInterval(() => {
+    syncRoomStatusToWeb(false);
+  }, 10000);
+}
 
 // =========================================================================
 // 🌐 TÍNH NĂNG NHẬN TIN NHẮN TỪ DISCORD VÀO GAME
