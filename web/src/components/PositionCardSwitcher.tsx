@@ -69,9 +69,12 @@ export function PositionCardSwitcher() {
           </div>
 
           <div className="pitch-track">
-            <div className="pitch-box-left" aria-hidden="true" />
-            <div className="pitch-midline" aria-hidden="true" />
-            <div className="pitch-box-right" aria-hidden="true" />
+            <img
+              src="/images/map-5v5.png"
+              alt=""
+              aria-hidden="true"
+              className="pitch-track__img"
+            />
             <div
               className="pitch-marker"
               style={{ left: `${current.discXPercent}%` }}

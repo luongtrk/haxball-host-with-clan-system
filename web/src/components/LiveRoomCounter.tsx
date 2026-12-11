@@ -56,10 +56,12 @@ export function LiveRoomCounter({ initialRoom, fallbackRoomUrl }: Props) {
       </div>
 
       <div className="counter-panel__pitch">
-        <div className="counter-panel__pitch-midline" aria-hidden="true" />
-        <div className="counter-panel__pitch-circle" aria-hidden="true" />
-        <div className="counter-panel__goal-bar counter-panel__goal-bar--red" aria-hidden="true" />
-        <div className="counter-panel__goal-bar counter-panel__goal-bar--blue" aria-hidden="true" />
+        <img
+          src="/images/map-5v5.png"
+          alt="Sân HaxBall 5v5 lỏ | Stadium"
+          className="counter-panel__pitch-img"
+          fetchPriority="high"
+        />
 
         <div className="counter-panel__score">
           <div className="counter-panel__team">

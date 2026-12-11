@@ -337,65 +337,42 @@
   font-weight: 600;
 }
 
-/* 2D HaxBall Pitch Scoreboard */
+/* Real 5v5 HaxBall Stadium Scoreboard */
 .counter-panel__pitch {
   position: relative;
   border-radius: var(--radius-stock);
   padding: var(--space-xl) var(--space-lg);
-  background: repeating-linear-gradient(
-    90deg,
-    var(--color-pitch) 0 42px,
-    var(--color-pitch-stripe) 42px 84px
-  );
+  background-color: var(--color-pitch);
   color: var(--color-pitch-ink);
   border: 2px solid var(--color-pitch-line);
   overflow: hidden;
+  aspect-ratio: 1400 / 585;
+  display: flex;
+  align-items: center;
 }
 
-.counter-panel__pitch-midline {
+.counter-panel__pitch::after {
+  content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-  background-color: var(--color-pitch-line);
+  inset: 0;
+  z-index: var(--z-base);
+  background-color: color-mix(in oklab, var(--color-paper) 54%, transparent);
   pointer-events: none;
 }
 
-.counter-panel__pitch-circle {
+.counter-panel__pitch-img {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 96px;
-  height: 96px;
-  transform: translate(-50%, -50%);
-  border: 1px solid var(--color-pitch-line);
-  border-radius: var(--radius-pill);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   pointer-events: none;
-}
-
-.counter-panel__goal-bar {
-  position: absolute;
-  top: 26%;
-  bottom: 26%;
-  width: 6px;
-  pointer-events: none;
-}
-
-.counter-panel__goal-bar--red {
-  left: 0;
-  background-color: var(--color-red-team);
-}
-
-.counter-panel__goal-bar--blue {
-  right: 0;
-  background-color: var(--color-blue-team);
-  color: var(--color-pitch-ink);
 }
 
 .counter-panel__score {
   position: relative;
   z-index: var(--z-raised);
+  width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
@@ -678,58 +655,37 @@
 .pitch-diagram {
   border-radius: var(--radius-card);
   padding: var(--space-lg);
-  background: repeating-linear-gradient(
-    90deg,
-    var(--color-pitch) 0 42px,
-    var(--color-pitch-stripe) 42px 84px
-  );
-  color: var(--color-pitch-ink);
-  border: 2px solid var(--color-pitch-line);
+  background-color: var(--color-card);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: var(--space-md);
-  min-height: 280px;
 }
 
 .pitch-track {
   position: relative;
-  height: 120px;
+  width: 100%;
+  aspect-ratio: 1400 / 585;
   border: 1px solid var(--color-pitch-line);
   border-radius: var(--radius-input);
+  overflow: hidden;
+  background-color: var(--color-pitch);
 }
 
-.pitch-midline {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background-color: var(--color-pitch-line);
-}
-
-.pitch-box-left,
-.pitch-box-right {
-  position: absolute;
-  top: 22%;
-  bottom: 22%;
-  width: 14%;
-  border: 1px solid var(--color-pitch-line);
-}
-
-.pitch-box-left {
-  left: 0;
-  border-left: 0;
-}
-
-.pitch-box-right {
-  right: 0;
-  border-right: 0;
+.pitch-track__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
 }
 
 .pitch-marker {
   position: absolute;
   top: 50%;
+  z-index: var(--z-raised);
   transform: translate(-50%, -50%);
   width: 44px;
   height: 44px;
