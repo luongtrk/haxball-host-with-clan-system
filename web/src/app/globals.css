@@ -948,13 +948,17 @@
 .card-flipper {
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 720ms var(--ease-snap);
   will-change: transform;
 }
 
-.card-flipper.is-back {
-  transform: rotateY(180deg) scale(0.94);
-  transition: transform 110ms var(--ease-in);
+.card-flipper--spinning {
+  animation: cardRevealSpin 880ms var(--ease-snap) forwards;
+}
+
+@keyframes cardRevealSpin {
+  0% { transform: rotateY(0deg) scale(1); }
+  45% { transform: rotateY(180deg) scale(0.94); }
+  100% { transform: rotateY(360deg) scale(1); }
 }
 
 .card-face-front,
@@ -965,12 +969,13 @@
 
 .card-face-front {
   position: relative;
+  transform: rotateY(0deg) translateZ(1px);
 }
 
 .card-face-back {
   position: absolute;
   inset: 0;
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(1px);
 }
 
 .card-front-svg {
@@ -978,7 +983,13 @@
   height: auto;
   display: block;
   user-select: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   filter: drop-shadow(0 10px 18px var(--color-drop-card));
+}
+
+.card-flipper--spinning .card-aura-breathe {
+  animation: none;
 }
 
 .svg-cursor-sheen {

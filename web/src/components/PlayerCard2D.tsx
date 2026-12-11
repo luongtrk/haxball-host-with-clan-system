@@ -266,7 +266,7 @@ export function PlayerCard2D({ card, revealKey = 0, compact = false }: PlayerCar
   const tiltRef = useRef<HTMLDivElement>(null);
   const [cursorSpot, setCursorSpot] = useState({ cx: "50%", cy: "35%" });
   const [tiltTransform, setTiltTransform] = useState("rotateY(0deg) rotateX(0deg) scale(1)");
-  const [isBack, setIsBack] = useState(false);
+  const [isSpinning, setIsSpinning] = useState(false);
   const [flashActive, setFlashActive] = useState(false);
 
   const r = RARITIES[card.rarity] || RARITIES.GOLD;
@@ -288,22 +288,31 @@ export function PlayerCard2D({ card, revealKey = 0, compact = false }: PlayerCar
 
   useEffect(() => {
     if (revealKey <= 0) return;
-    setIsBack(true);
+    setIsSpinning(false);
     setFlashActive(false);
-    const t1 = setTimeout(() => {
-      setIsBack(false);
-      setFlashActive(true);
-    }, 90);
-    const t2 = setTimeout(() => {
-      setFlashActive(false);
-    }, 760);
+    setTiltTransform("rotateY(0deg) rotateX(0deg) scale(1)");
+
+    let tFlash: ReturnType<typeof setTimeout> | undefined;
+    let tDone: ReturnType<typeof setTimeout> | undefined;
+    let tFlashOff: ReturnType<typeof setTimeout> | undefined;
+
+    const raf = requestAnimationFrame(() => {
+      setIsSpinning(true);
+      tFlash = setTimeout(() => setFlashActive(true), 520);
+      tDone = setTimeout(() => setIsSpinning(false), 900);
+      tFlashOff = setTimeout(() => setFlashActive(false), 1150);
+    });
+
     return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
+      cancelAnimationFrame(raf);
+      if (tFlash) clearTimeout(tFlash);
+      if (tDone) clearTimeout(tDone);
+      if (tFlashOff) clearTimeout(tFlashOff);
     };
   }, [revealKey]);
 
   function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
+    if (isSpinning) return;
     if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
@@ -334,7 +343,7 @@ export function PlayerCard2D({ card, revealKey = 0, compact = false }: PlayerCar
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
       >
-        <div className={`card-flipper ${isBack ? "is-back" : ""}`}>
+        <div className={`card-flipper ${isSpinning ? "card-flipper--spinning" : ""}`}>
           <div className="card-face-front">
             <svg
               viewBox="0 0 290 420"
