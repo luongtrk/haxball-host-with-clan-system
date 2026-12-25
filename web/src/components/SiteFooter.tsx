@@ -52,7 +52,7 @@ export function SiteFooter() {
             ) : null}
           </ul>
           <p className="muted">
-            Dữ liệu đồng bộ từ host <span className="mono">codehaxballfinal.js</span>.
+            Auto Room (RANK &amp; CLAN) | LỎ NHẤT VN — Thống kê cập nhật sau mỗi trận 5v5.
           </p>
         </div>
       </div>
