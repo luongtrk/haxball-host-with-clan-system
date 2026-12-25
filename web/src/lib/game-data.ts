@@ -22,12 +22,14 @@ export interface GoalEffectItem {
   name: string;
   minStars: number;
   tier: EffectTierName;
+  summary: string;
 }
 
 export interface StarterEffectItem {
   id: string;
   name: string;
   minStars: number;
+  summary: string;
 }
 
 export interface ClanLevelSpec {
@@ -158,49 +160,59 @@ export const STAR_REWARD_RULES = [
 ];
 
 export const STARTER_EFFECTS: StarterEffectItem[] = [
-  { id: "starter_1", minStars: 5, name: "Tia Sáng Tân Thủ" },
-  { id: "starter_2", minStars: 15, name: "Pháo Giấy Nhẹ" },
-  { id: "starter_3", minStars: 25, name: "Nhảy Mừng Mini" },
-  { id: "starter_4", minStars: 35, name: "Vòng Sáng Đội Bóng" },
+  { id: "starter_1", minStars: 5, name: "Tia Sáng Tân Thủ", summary: "Vệt tia sáng nhỏ bật ra ngay khi ghi bàn." },
+  { id: "starter_2", minStars: 15, name: "Pháo Giấy Nhẹ", summary: "Pháo giấy nhiều màu tung nhẹ quanh khung thành." },
+  { id: "starter_3", minStars: 25, name: "Nhảy Mừng Mini", summary: "Cầu thủ ghi bàn bật nhảy ăn mừng mini." },
+  { id: "starter_4", minStars: 35, name: "Vòng Sáng Đội Bóng", summary: "Vòng sáng màu đội lan nhẹ quanh người ghi bàn." },
 ];
 
 export const GOAL_EFFECTS: GoalEffectItem[] = [
   // Phổ Thông (50★)
-  { id: 11, name: "Phi Lôi Thần Thuật", minStars: 50, tier: "Phổ Thông" },
-  { id: 16, name: "Người Khổng Lồ Đồng Loạt", minStars: 50, tier: "Phổ Thông" },
-  { id: 17, name: "Avatar Vui Nhộn", minStars: 50, tier: "Phổ Thông" },
-  { id: 18, name: "Sàn Trượt Băng Nghệ Thuật", minStars: 50, tier: "Phổ Thông" },
-  { id: 24, name: "Mưa Bong Bóng Bay", minStars: 50, tier: "Phổ Thông" },
-  { id: 25, name: "Cơn Mưa Tiền Vàng", minStars: 50, tier: "Phổ Thông" },
-  { id: 27, name: "Lá Rơi Mùa Thu", minStars: 50, tier: "Phổ Thông" },
+  { id: 11, name: "Phi Lôi Thần Thuật", minStars: 50, tier: "Phổ Thông", summary: "Dịch chuyển chớp nhoáng kèm vệt sét vàng trắng nối liền." },
+  { id: 16, name: "Người Khổng Lồ Đồng Loạt", minStars: 50, tier: "Phổ Thông", summary: "Cả đội phóng to khổng lồ kèm vòng hào quang vàng." },
+  { id: 17, name: "Avatar Vui Nhộn", minStars: 50, tier: "Phổ Thông", summary: "Đổi chuỗi avatar vui nhộn kèm pháo giấy mừng bàn." },
+  { id: 18, name: "Sàn Trượt Băng Nghệ Thuật", minStars: 50, tier: "Phổ Thông", summary: "Cầu thủ trượt băng nghệ thuật kèm tuyết rơi quanh sân." },
+  { id: 24, name: "Mưa Bong Bóng Bay", minStars: 50, tier: "Phổ Thông", summary: "Bong bóng bay 2 lớp xa gần lắc nhẹ khắp sân." },
+  { id: 25, name: "Cơn Mưa Tiền Vàng", minStars: 50, tier: "Phổ Thông", summary: "Mưa tiền vàng 2 lớp lấp lánh rơi khắp khung hình." },
+  { id: 27, name: "Lá Rơi Mùa Thu", minStars: 50, tier: "Phổ Thông", summary: "Lá thu 2 lớp bay lắc theo gió khắp sân." },
   // Cao Thủ (100★)
-  { id: 0, name: "Hào Quang Super Saiyan", minStars: 100, tier: "Cao Thủ" },
-  { id: 1, name: "Động Đất Kinh Hoàng", minStars: 100, tier: "Cao Thủ" },
-  { id: 2, name: "Vũ Điệu Chiến Thắng", minStars: 100, tier: "Cao Thủ" },
-  { id: 7, name: "Pháo Sáng Di Động", minStars: 100, tier: "Cao Thủ" },
-  { id: 21, name: "Pháo Hoa Đồng Đội", minStars: 100, tier: "Cao Thủ" },
-  { id: 26, name: "Sóng Âm Lan Tỏa", minStars: 100, tier: "Cao Thủ" },
+  { id: 0, name: "Hào Quang Super Saiyan", minStars: 100, tier: "Cao Thủ", summary: "Vòng aura 60Hz kèm cột lửa vàng trắng bốc lên." },
+  { id: 1, name: "Động Đất Kinh Hoàng", minStars: 100, tier: "Cao Thủ", summary: "Rung nảy sân kèm sóng địa chấn đất lửa 2 tầng." },
+  { id: 2, name: "Vũ Điệu Chiến Thắng", minStars: 100, tier: "Cao Thủ", summary: "Đồng đội xoay vòng tròn kèm spotlight vàng trắng 60Hz." },
+  { id: 7, name: "Pháo Sáng Di Động", minStars: 100, tier: "Cao Thủ", summary: "Đuôi sao vàng lửa bám mượt sau lưng người ghi bàn." },
+  { id: 21, name: "Pháo Hoa Đồng Đội", minStars: 100, tier: "Cao Thủ", summary: "Pháo hoa lõi trắng bung tia màu đội 2 tốc độ." },
+  { id: 26, name: "Sóng Âm Lan Tỏa", minStars: 100, tier: "Cao Thủ", summary: "3 đợt sóng âm trắng chuyển màu đội lan tỏa lệch nhịp." },
   // Siêu Sao (200★)
-  { id: 3, name: "Sàn Nhảy Disco", minStars: 200, tier: "Siêu Sao" },
-  { id: 4, name: "Thần La Thiên Chinh", minStars: 200, tier: "Siêu Sao" },
-  { id: 6, name: "Mảnh Vỡ Hỗn Độn", minStars: 200, tier: "Siêu Sao" },
-  { id: 8, name: "Cơn Mưa Đạn Xuyên Thấu", minStars: 200, tier: "Siêu Sao" },
-  { id: 19, name: "Trái Tim Lãng Mạn", minStars: 200, tier: "Siêu Sao" },
-  { id: 20, name: "Khắc Chữ EZ Siêu Ngầu", minStars: 200, tier: "Siêu Sao" },
-  { id: 28, name: "Khiên Bảo Vệ", minStars: 200, tier: "Siêu Sao" },
+  { id: 3, name: "Sàn Nhảy Disco", minStars: 200, tier: "Siêu Sao", summary: "Bóng đổi màu neon kèm 4 chùm tia chong chóng xoay." },
+  { id: 4, name: "Thần La Thiên Chinh", minStars: 200, tier: "Siêu Sao", summary: "Tụ khí rồi bùng nổ sóng xung kích 2 tầng đẩy đối thủ." },
+  { id: 6, name: "Mảnh Vỡ Hỗn Độn", minStars: 200, tier: "Siêu Sao", summary: "Vỡ mảnh đa sắc neon phân lớp văng khắp sân." },
+  { id: 8, name: "Cơn Mưa Đạn Xuyên Thấu", minStars: 200, tier: "Siêu Sao", summary: "Mưa tia plasma lõi trắng viền màu đội xuyên qua sân." },
+  { id: 19, name: "Trái Tim Lãng Mạn", minStars: 200, tier: "Siêu Sao", summary: "Trái tim đập theo nhịp 60Hz kèm tim nhỏ bay lên." },
+  { id: 20, name: "Khắc Chữ EZ Siêu Ngầu", minStars: 200, tier: "Siêu Sao", summary: "Khắc chữ EZ màu đội kèm tia sáng trắng quét qua." },
+  { id: 28, name: "Khiên Bảo Vệ", minStars: 200, tier: "Siêu Sao", summary: "Khiên năng lượng đôi 24 đĩa 2 tầng xoay ngược 60Hz." },
   // Sử Thi (350★)
-  { id: 5, name: "Khung Thành Bùng Nổ", minStars: 350, tier: "Sử Thi" },
-  { id: 9, name: "Siêu Hố Đen Vũ Trụ", minStars: 350, tier: "Sử Thi" },
-  { id: 10, name: "Dải Ngân Hà Hoàng Kim", minStars: 350, tier: "Sử Thi" },
-  { id: 12, name: "Bom Hạt Nhân (Nuke)", minStars: 350, tier: "Sử Thi" },
-  { id: 13, name: "Mưa Sao Băng Chói Lòa", minStars: 350, tier: "Sử Thi" },
-  { id: 14, name: "Bão Cuồng Phong Càn Quét", minStars: 350, tier: "Sử Thi" },
+  { id: 5, name: "Khung Thành Bùng Nổ", minStars: 350, tier: "Sử Thi", summary: "Khung thành bùng nổ 3 tầng lửa trắng vàng cam đỏ." },
+  { id: 9, name: "Siêu Hố Đen Vũ Trụ", minStars: 350, tier: "Sử Thi", summary: "Hố đen xoắn ốc tím trắng 60Hz hút rồi bùng nổ." },
+  { id: 10, name: "Dải Ngân Hà Hoàng Kim", minStars: 350, tier: "Sử Thi", summary: "3 vòng quỹ đạo vệ tinh 60Hz với vòng giữa quay ngược." },
+  { id: 12, name: "Bom Hạt Nhân (Nuke)", minStars: 350, tier: "Sử Thi", summary: "Vòng siết chuyển sắc vàng cam đỏ rồi nổ hạt nhân 2 tầng." },
+  { id: 13, name: "Mưa Sao Băng Chói Lòa", minStars: 350, tier: "Sử Thi", summary: "Mưa sao băng đầu trắng vàng kéo đuôi lửa rực sáng." },
+  { id: 14, name: "Bão Cuồng Phong Càn Quét", minStars: 350, tier: "Sử Thi", summary: "Phễu lốc xoáy băng trắng 60Hz càn quét mặt sân." },
   // Huyền Thoại (500★)
-  { id: 15, name: "Rainbow Kit (Cầu Vồng)", minStars: 500, tier: "Huyền Thoại" },
-  { id: 22, name: "Siêu Tân Tinh (Supernova)", minStars: 500, tier: "Huyền Thoại" },
-  { id: 23, name: "Long Thần Giáng Thế", minStars: 500, tier: "Huyền Thoại" },
-  { id: 29, name: "Ngôi Sao Ma Thuật", minStars: 500, tier: "Huyền Thoại" },
+  { id: 15, name: "Rainbow Kit (Cầu Vồng)", minStars: 500, tier: "Huyền Thoại", summary: "Áo cầu vồng đổi sắc kèm 2 vòng hào quang ngược chiều." },
+  { id: 22, name: "Siêu Tân Tinh (Supernova)", minStars: 500, tier: "Huyền Thoại", summary: "Tụ khí xoáy 60Hz rồi nổ siêu tân tinh 3 lớp." },
+  { id: 23, name: "Long Thần Giáng Thế", minStars: 500, tier: "Huyền Thoại", summary: "Rồng 30 đốt uốn lượn mượt 60Hz quanh sân." },
+  { id: 29, name: "Ngôi Sao Ma Thuật", minStars: 500, tier: "Huyền Thoại", summary: "Ngôi sao ngũ giác ma thuật 30 đĩa xoay mượt 60Hz." },
 ];
+
+export const CLAN_TAG_FRAMES = [
+  { id: "1", preview: "[TAG]", label: "Mặc định" },
+  { id: "2", preview: "【TAG】", label: "Ngoặc đậm" },
+  { id: "3", preview: "『TAG』", label: "Ngoặc vuông" },
+  { id: "4", preview: "⟨TAG⟩", label: "Ngoặc nhọn" },
+  { id: "5", preview: "«TAG»", label: "Ngoặc kép" },
+] as const;
+
+export const CLAN_ICON_PRESETS = ["🔥", "⚡", "👑", "🦁", "🐉", "⚔️", "🛡️", "💎", "🏆", "🌟"] as const;
 
 export const CLAN_LEVELS: ClanLevelSpec[] = [
   { level: 1, exp: 0, maxMembers: 10, maxRivals: 1, unlock: "Tag [TAG], Clan War tính Elo (>= 5 TV)" },

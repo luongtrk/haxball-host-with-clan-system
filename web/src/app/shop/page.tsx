@@ -8,7 +8,7 @@ export default function ShopPage() {
         <div className="container page-header__inner">
           <h1>Hiệu ứng bàn thắng &amp; quy tắc Sao</h1>
           <p className="lead">
-            4 hiệu ứng tân thủ (5★–35★) và 30 hiệu ứng chính mở từ 50★ đến 500★ bằng !seteffect.
+            4 hiệu ứng tân thủ (5★–35★) và 30 hiệu ứng chính mở từ 50★ đến 500★. Bấm Copy để dán thẳng vào chat phòng.
           </p>
         </div>
       </section>

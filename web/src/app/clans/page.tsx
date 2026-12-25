@@ -1,3 +1,5 @@
+import { ClanCommandBuilder } from "@/components/ClanCommandBuilder";
+import { CopyCommandButton } from "@/components/CopyCommandButton";
 import { CLAN_LEVELS, getClanLevelFromExp, ROOM_CONFIG } from "@/lib/game-data";
 import { fetchClans, isSupabaseConfigured } from "@/lib/supabase";
 
@@ -30,6 +32,7 @@ export default async function ClansPage() {
                     <th className="num">Elo Clan</th>
                     <th className="num">Thành viên</th>
                     <th className="num">EXP</th>
+                    <th className="num">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -43,6 +46,13 @@ export default async function ClansPage() {
                       <td className="num" style={{ fontWeight: 600 }}>{clan.elo}</td>
                       <td className="num">{clan.member_count}</td>
                       <td className="num">{clan.legacy_stars}</td>
+                      <td className="num">
+                        <CopyCommandButton
+                          command={`!clan vao ${clan.tag}`}
+                          label="Xin vào"
+                          size="sm"
+                        />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -54,7 +64,7 @@ export default async function ClansPage() {
               <p className="muted">
                 {isSupabaseConfigured
                   ? "Chưa có Clan nào được đồng bộ từ host."
-                  : `Dùng !clan ds trong phòng để xem danh sách hoặc !clan tao (tự duyệt từ ${ROOM_CONFIG.clanAutoCreateStars}★) để lập Clan mới.`}
+                  : `Dùng !clan ds trong phòng để xem danh sách hoặc trình tạo lệnh bên dưới để lập Clan mới (tự duyệt từ ${ROOM_CONFIG.clanAutoCreateStars}★).`}
               </p>
             </div>
           )}
@@ -62,6 +72,18 @@ export default async function ClansPage() {
       </section>
 
       <section className="section section--paper2">
+        <div className="container">
+          <div className="section__head section__head--split">
+            <h2>Tạo lệnh Clan nhanh</h2>
+            <p className="lead">
+              Chọn thao tác, màu sắc, áo đấu rồi copy dán thẳng vào chat phòng.
+            </p>
+          </div>
+          <ClanCommandBuilder clans={clans.map((c) => ({ tag: c.tag, name: c.name }))} />
+        </div>
+      </section>
+
+      <section className="section">
         <div className="container">
           <div className="section__head">
             <h2>10 cấp Clan &amp; cấp vô hạn</h2>
