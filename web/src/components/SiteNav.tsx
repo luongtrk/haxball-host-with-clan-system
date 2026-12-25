@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, Play, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { JoinRoomButton } from "@/components/JoinRoomButton";
 
 const NAV_ITEMS = [
   { href: "/", label: "Trang chủ" },
@@ -17,7 +18,6 @@ const NAV_ITEMS = [
 export function SiteNav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const roomUrl = process.env.NEXT_PUBLIC_HAXBALL_ROOM_URL;
 
   return (
     <header className="site-nav">
@@ -48,25 +48,12 @@ export function SiteNav() {
         </nav>
 
         <div className="site-nav__actions">
-          {roomUrl ? (
-            <a
-              href={roomUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn--quiet btn--sm site-nav__desktop-action"
-            >
-              <Play size={16} aria-hidden="true" />
-              <span>Vào phòng</span>
-            </a>
-          ) : (
-            <Link
-              href="/#join-room"
-              className="btn btn--quiet btn--sm site-nav__desktop-action"
-            >
-              <Play size={16} aria-hidden="true" />
-              <span>Vào phòng</span>
-            </Link>
-          )}
+          <JoinRoomButton
+            initialUrl={process.env.NEXT_PUBLIC_HAXBALL_ROOM_URL || null}
+            label="Vào phòng"
+            className="btn btn--quiet btn--sm site-nav__desktop-action"
+            iconSize={16}
+          />
 
           <button
             type="button"

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Play } from "lucide-react";
+import { JoinRoomButton } from "@/components/JoinRoomButton";
 import { LiveRoomCounter } from "@/components/LiveRoomCounter";
 import { PositionCardSwitcher } from "@/components/PositionCardSwitcher";
 import {
@@ -16,7 +16,6 @@ export const revalidate = 15;
 export default async function HomePage() {
   const room = await fetchLiveRoom();
   const fallbackRoomUrl = process.env.NEXT_PUBLIC_HAXBALL_ROOM_URL || null;
-  const joinHref = room?.room_url || fallbackRoomUrl || "#join-room";
   const featuredEffects = GOAL_EFFECTS.filter((e) => [11, 0, 3, 9, 15, 22].includes(e.id));
 
   return (
@@ -29,15 +28,12 @@ export default async function HomePage() {
               Phòng 5v5 chấm Core 8 (3.0–10.0), xG trực tiếp và Clan 10+ cấp.
             </p>
             <div className="hero__actions">
-              <a
-                href={joinHref}
-                target={joinHref.startsWith("http") ? "_blank" : undefined}
-                rel={joinHref.startsWith("http") ? "noreferrer" : undefined}
+              <JoinRoomButton
+                initialUrl={room?.room_url || fallbackRoomUrl}
+                label="Vào phòng đá ngay"
                 className="btn btn--primary"
-              >
-                <Play size={18} aria-hidden="true" />
-                <span>Vào phòng đá ngay</span>
-              </a>
+                iconSize={18}
+              />
               <Link href="/leaderboard" className="btn btn--quiet">
                 Xem BXH Sao
               </Link>

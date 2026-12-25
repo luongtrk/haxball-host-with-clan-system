@@ -35,6 +35,7 @@ export function LiveRoomCounter({ initialRoom, fallbackRoomUrl }: Props) {
   }
 
   useEffect(() => {
+    refresh();
     const id = setInterval(refresh, 15000);
     return () => clearInterval(id);
   }, []);
@@ -112,10 +113,17 @@ export function LiveRoomCounter({ initialRoom, fallbackRoomUrl }: Props) {
 
       <div className="counter-panel__foot">
         {roomUrl ? (
-          <span className="counter-panel__url">{roomUrl}</span>
+          <a
+            href={roomUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="counter-panel__url"
+          >
+            {roomUrl}
+          </a>
         ) : (
           <span className="fill" data-fill="room-url">
-            Cần cấu hình NEXT_PUBLIC_HAXBALL_ROOM_URL từ VPS
+            Phòng đang tạm đóng
           </span>
         )}
         <button
