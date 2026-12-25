@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       icon: c.icon ? String(c.icon) : "🔰",
       color_hex: c.color_hex && /^#[0-9a-fA-F]{6}$/.test(c.color_hex) ? c.color_hex : "#facc15",
       division: c.division && VALID_DIVISIONS.has(c.division) ? c.division : "Open",
-      elo: Math.round(Number(c.elo ?? 1000)),
+      elo: Math.round(Number(c.elo ?? 1200)),
       legacy_stars: Math.max(0, Math.round(Number(c.legacy_stars ?? 0))),
       leader_auth: c.leader_auth ? String(c.leader_auth) : "system",
       member_count: Math.max(0, Math.round(Number(c.member_count ?? 1))),

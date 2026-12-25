@@ -9,9 +9,9 @@ export default async function MatchesPage() {
     <>
       <section className="page-header">
         <div className="container page-header__inner">
-          <h1>Lịch sử trận đấu và Replay</h1>
+          <h1>Lịch sử trận 5v5</h1>
           <p className="lead">
-            Kết quả 5v5 và liên kết tệp .hbr2 để xem lại.
+            Tỉ số, trung bình Sao và link replay .hbr2.
           </p>
         </div>
       </section>
@@ -26,7 +26,7 @@ export default async function MatchesPage() {
                     <th>Thời gian</th>
                     <th>Cặp đấu</th>
                     <th>Tỉ số</th>
-                    <th>Elo TB</th>
+                    <th>TB Sao</th>
                     <th>Thể thức</th>
                     <th className="num">Replay</th>
                   </tr>
@@ -41,7 +41,7 @@ export default async function MatchesPage() {
                       <td className="num" style={{ fontWeight: 600 }}>
                         {`${match.red_score} - ${match.blue_score}`}
                       </td>
-                      <td className="num">{`${match.red_avg_elo} vs ${match.blue_avg_elo}`}</td>
+                      <td className="num">{`${match.red_avg_elo}★ vs ${match.blue_avg_elo}★`}</td>
                       <td>{match.is_clan_war ? "Clan War" : match.stadium}</td>
                       <td className="num">
                         {match.replay_url ? (

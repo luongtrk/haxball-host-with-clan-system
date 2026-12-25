@@ -71,7 +71,7 @@ export function LiveRoomCounter({ initialRoom, fallbackRoomUrl }: Props) {
             <span className="counter-panel__team-label">Đội Đỏ</span>
             <span className="counter-panel__digits">{room ? room.red_score : "0"}</span>
             <span className="counter-panel__team-label num">
-              {room ? `TB ${room.red_avg_elo} Elo` : `Mốc ${ROOM_CONFIG.defaultElo} Elo`}
+              {room ? `TB ${room.red_avg_elo}★` : "TB 0★"}
             </span>
           </div>
 
@@ -87,7 +87,7 @@ export function LiveRoomCounter({ initialRoom, fallbackRoomUrl }: Props) {
             <span className="counter-panel__team-label">Đội Xanh</span>
             <span className="counter-panel__digits">{room ? room.blue_score : "0"}</span>
             <span className="counter-panel__team-label num">
-              {room ? `TB ${room.blue_avg_elo} Elo` : `Mốc ${ROOM_CONFIG.defaultElo} Elo`}
+              {room ? `TB ${room.blue_avg_elo}★` : "TB 0★"}
             </span>
           </div>
         </div>
@@ -105,8 +105,8 @@ export function LiveRoomCounter({ initialRoom, fallbackRoomUrl }: Props) {
           <span className="counter-panel__stat-label">Khán giả dự bị</span>
         </div>
         <div className="counter-panel__stat">
-          <span className="counter-panel__stat-val">{`K = ${ROOM_CONFIG.kFactor}`}</span>
-          <span className="counter-panel__stat-label">Hệ số Elo 5v5</span>
+          <span className="counter-panel__stat-val">{ROOM_CONFIG.ratingScale}</span>
+          <span className="counter-panel__stat-label">Core 8 + xG</span>
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ELO_RANKS, POSITIONS } from "@/lib/game-data";
+import { POSITIONS, STAR_RANKS } from "@/lib/game-data";
 import type { PlayerRow } from "@/lib/supabase";
 
 interface Props {
@@ -21,9 +21,9 @@ export function LeaderboardView({ players, isSupabaseConfigured }: Props) {
     <>
       <section className="page-header">
         <div className="container page-header__inner">
-          <h1>Bảng xếp hạng Elo</h1>
+          <h1>BXH Sao (★)</h1>
           <p className="lead">
-            Xếp hạng liên tục trên sân 5v5 từ mốc 1200 Elo.
+            Xếp hạng toàn thời gian 5v5 theo Sao và Rating Core 8.
           </p>
           <div className="pill-row">
             <button
@@ -60,10 +60,11 @@ export function LeaderboardView({ players, isSupabaseConfigured }: Props) {
                     <th>Cầu thủ</th>
                     <th>Clan</th>
                     <th>Vị trí</th>
-                    <th className="num">Elo</th>
+                    <th className="num">Sao (★)</th>
                     <th className="num">OVR</th>
-                    <th className="num">Trận 5v5</th>
-                    <th className="num">Kho Sao</th>
+                    <th className="num">Thắng / Trận</th>
+                    <th className="num">Bàn / KT</th>
+                    <th className="num">Rating TB</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -73,10 +74,11 @@ export function LeaderboardView({ players, isSupabaseConfigured }: Props) {
                       <td style={{ fontWeight: 600 }}>{player.name}</td>
                       <td>{player.clan_tag ? `[${player.clan_tag}]` : "Tự do"}</td>
                       <td>{player.primary_pos}</td>
-                      <td className="num" style={{ fontWeight: 600 }}>{player.elo}</td>
+                      <td className="num" style={{ fontWeight: 600 }}>{`${player.stars}★`}</td>
                       <td className="num">{player.card_ovr}</td>
-                      <td className="num">{player.games_5v5}</td>
-                      <td className="num">{`${player.stars}★`}</td>
+                      <td className="num">{`${player.wins} / ${player.games_5v5}`}</td>
+                      <td className="num">{`${player.goals} / ${player.assists}`}</td>
+                      <td className="num">{`${Number(player.avg_rating || 6).toFixed(1)}/10`}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -88,9 +90,9 @@ export function LeaderboardView({ players, isSupabaseConfigured }: Props) {
               <p className="muted">
                 {isSupabaseConfigured
                   ? activePos === "ALL"
-                    ? "Kết nối Supabase đã sẵn sàng. Dữ liệu sẽ tự cập nhật ngay sau khi trận 5v5 đầu tiên đồng bộ lên hệ thống."
-                    : `Chưa có cầu thủ nào ở vị trí ${activePos}.`
-                  : "Hãy cấu hình NEXT_PUBLIC_SUPABASE_URL và NEXT_PUBLIC_SUPABASE_ANON_KEY trong Vercel để hiển thị bảng xếp hạng thực tế."}
+                    ? "Chưa có cầu thủ nào được đồng bộ từ host."
+                    : `Chưa có cầu thủ ở vị trí ${activePos}.`
+                  : "Cấu hình Supabase trong Vercel để hiển thị BXH thực tế."}
               </p>
             </div>
           )}
@@ -103,10 +105,10 @@ export function LeaderboardView({ players, isSupabaseConfigured }: Props) {
             <h2>Mốc Rank và đặc quyền !role</h2>
           </div>
           <div className="rows-list">
-            {ELO_RANKS.map((rank) => (
+            {STAR_RANKS.map((rank) => (
               <div key={rank.name} className="row-item">
                 <span className="row-item__title">{rank.name}</span>
-                <span className="num">{`${rank.minElo} Elo`}</span>
+                <span className="num">{`${rank.minStars}★`}</span>
                 <span className="muted">{rank.roleReward}</span>
               </div>
             ))}

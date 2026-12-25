@@ -9,7 +9,7 @@ export function PositionCardSwitcher() {
 
   return (
     <div className="switcher">
-      <div className="pill-row" role="tablist" aria-label="Bảy vị trí thi đấu">
+      <div className="pill-row" role="tablist" aria-label="7 vị trí thi đấu">
         {POSITIONS.map((pos) => {
           const active = pos.code === current.code;
           return (
@@ -84,7 +84,7 @@ export function PositionCardSwitcher() {
           </div>
 
           <p style={{ fontSize: "var(--text-sm)" }}>
-            Bộ quét 1 giây tự nhận diện vị trí từ tọa độ trung bình và phân bổ 4 vùng sân.
+            Vị trí được xác định từ tọa độ trung bình mỗi trận 5v5.
           </p>
         </div>
       </div>

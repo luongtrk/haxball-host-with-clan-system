@@ -7,10 +7,10 @@ import { Menu, Play, X } from "lucide-react";
 
 const NAV_ITEMS = [
   { href: "/", label: "Trang chủ" },
-  { href: "/leaderboard", label: "BXH Elo" },
-  { href: "/cards", label: "Thẻ chỉ số" },
+  { href: "/leaderboard", label: "BXH Sao" },
+  { href: "/cards", label: "Rank Card" },
   { href: "/clans", label: "Clan" },
-  { href: "/shop", label: "Shop hiệu ứng" },
+  { href: "/shop", label: "Hiệu ứng" },
   { href: "/matches", label: "Trận đấu" },
 ];
 

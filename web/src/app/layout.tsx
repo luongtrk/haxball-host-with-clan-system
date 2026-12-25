@@ -28,7 +28,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Lỏ Room 5v5 | Cộng đồng HaxBall Việt Nam",
   description:
-    "Phòng HaxBall 5v5 tính Elo cá nhân chống lạm phát, Hạng Đấu Clan, Thẻ Chỉ Số 7 vị trí và Cửa hàng Hiệu ứng bằng Sao.",
+    "Phòng HaxBall 5v5 chấm Core 8 (3.0–10.0) + xG, Rank Card cá nhân, 30 hiệu ứng bàn thắng và Clan 10+ cấp.",
 };
 
 export default function RootLayout({

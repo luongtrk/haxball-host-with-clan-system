@@ -38,7 +38,169 @@ process.on('unhandledRejection', (reason, promise) => {
     console.error('❌ Lỗi hứa (Promise) chưa xử lý:', reason);
 });
 
-global.localStorage = new LocalStorage('./haxball_data_native');
+function createCachedLocalStorage(dirPath) {
+    fs.mkdirSync(dirPath, { recursive: true });
+    const raw = new LocalStorage(dirPath);
+    const cache = new Map();
+    const dirtyKeys = new Set();
+    const deletedKeys = new Set();
+    let keysList = [];
+    let keysDirty = true;
+    let flushTimer = null;
+    let flushing = false;
+
+    for (let i = 0; i < raw.length; i++) {
+        const k = raw.key(i);
+        if (k !== null && k !== undefined) {
+            cache.set(k, raw.getItem(k));
+        }
+    }
+
+    function keyToFilePath(k) {
+        return path.join(dirPath, encodeURIComponent(String(k)));
+    }
+
+    function syncKeysList() {
+        if (keysDirty) {
+            keysList = Array.from(cache.keys());
+            keysDirty = false;
+        }
+    }
+
+    async function flushAsync() {
+        let k = null;
+        let isDelete = false;
+        if (dirtyKeys.size > 0) {
+            k = dirtyKeys.values().next().value;
+            dirtyKeys.delete(k);
+        } else if (deletedKeys.size > 0) {
+            k = deletedKeys.values().next().value;
+            deletedKeys.delete(k);
+            isDelete = true;
+        }
+
+        if (k !== null) {
+            try {
+                if (isDelete) {
+                    try {
+                        await fs.promises.unlink(keyToFilePath(k));
+                    } catch (err) {
+                        if (err.code !== 'ENOENT') {
+                            console.error("⚠️ Lỗi xóa file localStorage:", k, err);
+                        }
+                    }
+                } else if (cache.has(k)) {
+                    await fs.promises.writeFile(keyToFilePath(k), cache.get(k), 'utf8');
+                }
+            } catch (err) {
+                console.error("⚠️ Lỗi đồng bộ localStorage:", k, err);
+            }
+        }
+
+        if (dirtyKeys.size > 0 || deletedKeys.size > 0) {
+            const nextTimer = setTimeout(flushAsync, 25);
+            if (nextTimer.unref) nextTimer.unref();
+        } else {
+            flushing = false;
+        }
+    }
+
+    function scheduleFlush() {
+        if (flushTimer || flushing) return;
+        flushTimer = setTimeout(() => {
+            flushTimer = null;
+            if (dirtyKeys.size === 0 && deletedKeys.size === 0) return;
+            flushing = true;
+            flushAsync();
+        }, 5000);
+        if (flushTimer.unref) flushTimer.unref();
+    }
+
+    function flushAllSync() {
+        if (flushTimer) {
+            clearTimeout(flushTimer);
+            flushTimer = null;
+        }
+        for (const k of dirtyKeys) {
+            if (cache.has(k)) {
+                try {
+                    fs.writeFileSync(keyToFilePath(k), cache.get(k), 'utf8');
+                } catch (err) {
+                    console.error("⚠️ Lỗi đồng bộ localStorage:", k, err);
+                }
+            }
+        }
+        dirtyKeys.clear();
+        for (const k of deletedKeys) {
+            try {
+                fs.unlinkSync(keyToFilePath(k));
+            } catch (err) {
+                if (err.code !== 'ENOENT') {
+                    console.error("⚠️ Lỗi xóa file localStorage:", k, err);
+                }
+            }
+        }
+        deletedKeys.clear();
+        flushing = false;
+    }
+
+    return {
+        get length() {
+            return cache.size;
+        },
+        key(index) {
+            syncKeysList();
+            return index >= 0 && index < keysList.length ? keysList[index] : null;
+        },
+        getItem(key) {
+            const k = String(key);
+            return cache.has(k) ? cache.get(k) : null;
+        },
+        setItem(key, value) {
+            const k = String(key);
+            const v = String(value);
+            if (cache.has(k) && cache.get(k) === v) return;
+            if (!cache.has(k)) keysDirty = true;
+            cache.set(k, v);
+            deletedKeys.delete(k);
+            dirtyKeys.add(k);
+            scheduleFlush();
+        },
+        removeItem(key) {
+            const k = String(key);
+            if (!cache.has(k)) return;
+            cache.delete(k);
+            keysDirty = true;
+            dirtyKeys.delete(k);
+            deletedKeys.add(k);
+            scheduleFlush();
+        },
+        clear() {
+            for (const k of cache.keys()) deletedKeys.add(k);
+            cache.clear();
+            dirtyKeys.clear();
+            keysDirty = true;
+            scheduleFlush();
+        },
+        flushAllSync,
+    };
+}
+
+global.localStorage = createCachedLocalStorage('./haxball_data_native');
+
+process.on('beforeExit', () => {
+    if (global.localStorage && global.localStorage.flushAllSync) {
+        global.localStorage.flushAllSync();
+    }
+});
+for (const sig of ['SIGINT', 'SIGTERM']) {
+    process.on(sig, () => {
+        if (global.localStorage && global.localStorage.flushAllSync) {
+            global.localStorage.flushAllSync();
+        }
+        process.exit(0);
+    });
+}
 const TOKEN = (process.env.HAXBALL_TOKEN || "").trim();
 
 async function startRoom() {

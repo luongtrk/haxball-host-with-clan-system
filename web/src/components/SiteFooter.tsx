@@ -3,7 +3,7 @@ import Link from "next/link";
 const FOOTER_LINKS = [
   { href: "/", label: "Trang chủ" },
   { href: "/leaderboard", label: "Bảng xếp hạng Elo" },
-  { href: "/cards", label: "Thẻ cầu thủ" },
+  { href: "/cards", label: "Rank Card" },
   { href: "/clans", label: "Hạng đấu Clan" },
   { href: "/shop", label: "Cửa hàng Sao" },
   { href: "/matches", label: "Kho Replay" },
@@ -16,15 +16,15 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="container site-footer__inner">
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-md)" }}>
-          <h3>Hẹn bạn trên sân 5v5.</h3>
+          <h3>Vào sân 5v5.</h3>
           <p className="muted">
-            Mỗi trận bắt đầu từ 1200 Elo trên sân 5v5, lưu tự động qua Supabase và xuất replay .hbr2 để phân tích chỉ số.
+            Chấm Core 8 (3.0–10.0) + xG, đồng bộ tự động từ host qua Supabase.
           </p>
           <div className="cmd-strip">
             <span className="cmd-chip">!stat</span>
-            <span className="cmd-chip">!card</span>
-            <span className="cmd-chip">!shop</span>
-            <span className="cmd-chip">!role</span>
+            <span className="cmd-chip">!rank</span>
+            <span className="cmd-chip">!rankcard</span>
+            <span className="cmd-chip">!effects</span>
             <span className="cmd-chip">!clan</span>
           </div>
         </div>

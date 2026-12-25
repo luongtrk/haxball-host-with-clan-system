@@ -14,9 +14,9 @@ export default async function CardsPage() {
       <section className="section section--paper2">
         <div className="container">
           <div className="section__head section__head--split">
-            <h2>Sáu trục chỉ số và bảy bậc thẻ</h2>
+            <h2>6 chỉ số và 7 bậc Rank Card</h2>
             <p className="lead">
-              Mỗi chỉ số tự cân bằng theo số trận thực tế để người mới chơi không nhảy ảo lên 99 OVR.
+              Chỉ số tính từ dữ liệu 5v5 thực tế, có ngưỡng trận tối thiểu tránh nhảy ảo OVR.
             </p>
           </div>
           <div className="rows-list">

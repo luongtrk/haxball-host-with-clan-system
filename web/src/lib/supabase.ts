@@ -133,7 +133,12 @@ export async function fetchLiveRoom(): Promise<RoomStatusRow | null> {
 export async function fetchLeaderboard(posFilter?: string): Promise<PlayerRow[]> {
   const client = getSupabasePublicClient();
   if (!client) return [];
-  let query = client.from("players").select("*").order("elo", { ascending: false }).limit(100);
+  let query = client
+    .from("players")
+    .select("*")
+    .order("stars", { ascending: false })
+    .order("wins", { ascending: false })
+    .limit(100);
   if (posFilter && posFilter !== "ALL") {
     query = query.eq("primary_pos", posFilter);
   }
@@ -145,7 +150,12 @@ export async function fetchLeaderboard(posFilter?: string): Promise<PlayerRow[]>
 export async function fetchClans(): Promise<ClanRow[]> {
   const client = getSupabasePublicClient();
   if (!client) return [];
-  const { data, error } = await client.from("clans").select("*").order("elo", { ascending: false }).limit(50);
+  const { data, error } = await client
+    .from("clans")
+    .select("*")
+    .order("elo", { ascending: false })
+    .order("legacy_stars", { ascending: false })
+    .limit(50);
   if (error || !data) return [];
   return data as ClanRow[];
 }

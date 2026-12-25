@@ -94,13 +94,13 @@ export const OVR_TIERS: Array<{
   samplePos: PositionCode;
   sampleSkin: string;
 }> = [
-  { key: "BRONZE", min: 50, max: 59, title: "Đồng Thường", desc: "Nâu đồng nhám mộc mạc cho tân binh 50-59 OVR.", samplePos: "CB", sampleSkin: "matrix" },
-  { key: "SILVER", min: 60, max: 69, title: "Bạc", desc: "Bạc ánh thép xước mờ cho 60-69 OVR.", samplePos: "CDM", sampleSkin: "real" },
-  { key: "GOLD", min: 70, max: 76, title: "Vàng Chuẩn", desc: "Vàng đất cổ điển phẳng lì cho 70-76 OVR.", samplePos: "CM", sampleSkin: "psg" },
-  { key: "RARE_GOLD", min: 77, max: 82, title: "Vàng Hiếm", desc: "Hoàng kim hổ phách rực với dải phản quang.", samplePos: "GK", sampleSkin: "gk_dark" },
-  { key: "DIAMOND", min: 83, max: 87, title: "Kim Cương", desc: "Xanh dương băng sâu mặt cắt pha lê 83-87 OVR.", samplePos: "CAM", sampleSkin: "barca" },
-  { key: "MASTER", min: 88, max: 92, title: "Hắc Diện", desc: "Đen tím hoàng gia viền vàng kim 88-92 OVR.", samplePos: "CF", sampleSkin: "cyber" },
-  { key: "ICON", min: 93, max: 99, title: "Huyền Thoại", desc: "Bạch kim trắng ngọc trai với vương miện vàng 24K.", samplePos: "ST", sampleSkin: "vn" },
+  { key: "BRONZE", min: 50, max: 59, title: "Đồng Thường", desc: "Bậc tân thủ 50-59 OVR.", samplePos: "CB", sampleSkin: "matrix" },
+  { key: "SILVER", min: 60, max: 69, title: "Bạc", desc: "Bậc cơ bản 60-69 OVR.", samplePos: "CDM", sampleSkin: "real" },
+  { key: "GOLD", min: 70, max: 76, title: "Vàng Chuẩn", desc: "Bậc tiêu chuẩn 70-76 OVR.", samplePos: "CM", sampleSkin: "psg" },
+  { key: "RARE_GOLD", min: 77, max: 82, title: "Vàng Hiếm", desc: "Bậc khá 77-82 OVR.", samplePos: "GK", sampleSkin: "gk_dark" },
+  { key: "DIAMOND", min: 83, max: 87, title: "Kim Cương", desc: "Bậc cao 83-87 OVR.", samplePos: "CAM", sampleSkin: "barca" },
+  { key: "MASTER", min: 88, max: 92, title: "Hắc Diện", desc: "Bậc xuất sắc 88-92 OVR.", samplePos: "CF", sampleSkin: "cyber" },
+  { key: "ICON", min: 93, max: 99, title: "Huyền Thoại", desc: "Bậc cao nhất 93-99 OVR.", samplePos: "ST", sampleSkin: "vn" },
 ];
 
 export const PROMO_CARDS: Array<{
@@ -112,10 +112,10 @@ export const PROMO_CARDS: Array<{
   skin: string;
   avatar: string;
 }> = [
-  { key: "TOTD", badge: "Đội Hình Trong Ngày", desc: "Thẻ Đen Vàng trao cho 5 cầu thủ nổi bật nhất ngày.", pos: "ST", ovr: 90, skin: "dortmund", avatar: "09" },
-  { key: "POTM", badge: "MVP Tháng", desc: "Thẻ Tím Cyan lưu vĩnh viễn cho MVP Toàn Diện tháng.", pos: "CAM", ovr: 92, skin: "golden", avatar: "01" },
-  { key: "RIVALRY", badge: "Kẻ Thù Truyền Kiếp", desc: "Thẻ Đỏ Hổ Phách cho ngôi sao đại chiến X2 Elo.", pos: "CB", ovr: 89, skin: "milan", avatar: "04" },
-  { key: "MEME", badge: "Thẻ Báo Thủ", desc: "Thẻ vinh danh Top Phản Lưới Nhà của phòng.", pos: "CB", ovr: 68, skin: "solar", avatar: "OG" },
+  { key: "TOTD", badge: "Đội Hình Trong Ngày", desc: "Top 5 cầu thủ nổi bật nhất ngày.", pos: "ST", ovr: 90, skin: "dortmund", avatar: "09" },
+  { key: "POTM", badge: "MVP Tháng", desc: "MVP toàn diện tháng.", pos: "CAM", ovr: 92, skin: "golden", avatar: "01" },
+  { key: "RIVALRY", badge: "Kẻ Thù Truyền Kiếp", desc: "Ngôi sao đại chiến X2 Elo.", pos: "CB", ovr: 89, skin: "milan", avatar: "04" },
+  { key: "MEME", badge: "Thẻ Báo Thủ", desc: "Top phản lưới nhà của phòng.", pos: "CB", ovr: 68, skin: "solar", avatar: "OG" },
 ];
 
 export const RARITIES: Record<CardRarityKey, RarityPalette> = {

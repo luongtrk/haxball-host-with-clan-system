@@ -89,9 +89,9 @@ export function CardsExplorer({ players, isSupabaseConfigured }: Props) {
     <>
       <section className="page-header">
         <div className="container page-header__inner">
-          <h1>Thẻ chỉ số cầu thủ</h1>
+          <h1>Rank Card</h1>
           <p className="lead">
-            Khiên 2D chuẩn HaxBall với avatar đứng yên viền đen, ánh kim theo bậc OVR (50 đến 99) và tải ảnh PNG trực tiếp.
+            Tra cứu Rank Card cá nhân (50–99 OVR), thử skin áo đấu và tải ảnh PNG.
           </p>
           <form
             onSubmit={(e) => e.preventDefault()}
@@ -126,9 +126,9 @@ export function CardsExplorer({ players, isSupabaseConfigured }: Props) {
         <section className="section">
           <div className="container" style={{ display: "flex", flexDirection: "column", gap: "var(--space-lg)" }}>
             <div className="section__head section__head--split">
-              <h2>Hồ sơ cầu thủ trong phòng</h2>
+              <h2>Hồ sơ cầu thủ</h2>
               <p className="lead">
-                Hiển thị {filteredPlayers.length} cầu thủ khớp bộ lọc từ bảng dữ liệu 5v5.
+                Hiển thị {filteredPlayers.length} cầu thủ.
               </p>
             </div>
             <div className="cards-grid cards-grid--4">
@@ -139,7 +139,7 @@ export function CardsExplorer({ players, isSupabaseConfigured }: Props) {
                     <PlayerCard2D card={vm} compact />
                     <div className="card-tile-meta">
                       <span className="muted">
-                        {player.elo} Elo · {player.top_style}
+                        {player.stars}★, {player.top_style}
                       </span>
                       <button
                         type="button"
@@ -163,8 +163,8 @@ export function CardsExplorer({ players, isSupabaseConfigured }: Props) {
               <h3>Chưa có hồ sơ cầu thủ khớp tìm kiếm</h3>
               <p className="muted">
                 {isSupabaseConfigured
-                  ? "Chưa tìm thấy tên cầu thủ hoặc phòng đang chờ đồng bộ trận 5v5 đầu tiên lên Supabase. Bạn có thể thử ngay 11 mẫu thẻ chuẩn bên dưới."
-                  : "Hãy cấu hình Supabase và chạy sync từ VPS, hoặc gõ !card ngay trong phòng."}
+                  ? "Chưa tìm thấy cầu thủ hoặc chưa có trận 5v5 đồng bộ. Xem trước mẫu Rank Card bên dưới."
+                  : "Cấu hình Supabase và sync từ VPS, hoặc gõ !rankcard ngay trong phòng."}
               </p>
             </div>
           </div>
@@ -176,9 +176,9 @@ export function CardsExplorer({ players, isSupabaseConfigured }: Props) {
           <div className="ovr-tester">
             <div className="ovr-tester__controls">
               <div className="section__head" style={{ marginBottom: 0 }}>
-                <h2>Xem thử hiệu ứng 7 bậc OVR và 4 thẻ sự kiện</h2>
+                <h2>Thử OVR và skin áo đấu</h2>
                 <p className="muted">
-                  Vàng Chuẩn giữ tông vàng đất lì, tách biệt hoàn toàn với Huyền Thoại trắng bạch kim viền vàng 24K.
+                  Kéo thanh OVR hoặc chọn nhanh bậc thẻ để xem trước và xuất PNG.
                 </p>
               </div>
 
@@ -278,8 +278,8 @@ export function CardsExplorer({ players, isSupabaseConfigured }: Props) {
         <div className="container" style={{ display: "flex", flexDirection: "column", gap: "var(--space-2xl)" }}>
           <div>
             <div className="section__head">
-              <h2>Bảy bậc thẻ theo chỉ số OVR (50 đến 99)</h2>
-              <p className="lead">Bấm vào từng thẻ để đưa lên khung xem thử và tải PNG.</p>
+              <h2>7 bậc Rank Card (50–99 OVR)</h2>
+              <p className="lead">Bấm vào thẻ để đưa lên khung xem thử.</p>
             </div>
             <div className="cards-grid cards-grid--4">
               {OVR_TIERS.map((tier) => {
@@ -319,8 +319,8 @@ export function CardsExplorer({ players, isSupabaseConfigured }: Props) {
 
           <div>
             <div className="section__head">
-              <h2>Bốn thẻ sự kiện đặc biệt</h2>
-              <p className="lead">Vinh danh đội hình ngày, MVP tháng, đại chiến Clan và thống kê vui.</p>
+              <h2>4 thẻ sự kiện</h2>
+              <p className="lead">Đội hình ngày, MVP tháng, đại chiến Clan và thống kê vui.</p>
             </div>
             <div className="cards-grid cards-grid--4">
               {PROMO_CARDS.map((promo) => {

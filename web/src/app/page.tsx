@@ -3,10 +3,11 @@ import { Play } from "lucide-react";
 import { LiveRoomCounter } from "@/components/LiveRoomCounter";
 import { PositionCardSwitcher } from "@/components/PositionCardSwitcher";
 import {
-  CLAN_DIVISIONS,
+  CLAN_LEVELS,
   GOAL_EFFECTS,
   MATCH_SCHEDULE_ROWS,
-  RATING_STAR_TIERS,
+  ROOM_CONFIG,
+  STAR_REWARD_RULES,
 } from "@/lib/game-data";
 import { fetchLiveRoom } from "@/lib/supabase";
 
@@ -16,16 +17,16 @@ export default async function HomePage() {
   const room = await fetchLiveRoom();
   const fallbackRoomUrl = process.env.NEXT_PUBLIC_HAXBALL_ROOM_URL || null;
   const joinHref = room?.room_url || fallbackRoomUrl || "#join-room";
-  const featuredEffects = GOAL_EFFECTS.slice(0, 6);
+  const featuredEffects = GOAL_EFFECTS.filter((e) => [11, 0, 3, 9, 15, 22].includes(e.id));
 
   return (
     <>
       <section className="hero" aria-labelledby="hero-heading">
         <div className="container hero__grid">
           <div className="hero__copy">
-            <h1 id="hero-heading">Đá 5v5, leo Elo, dựng Clan.</h1>
+            <h1 id="hero-heading">Đá 5v5, cày Sao, dựng Clan.</h1>
             <p className="lead">
-              Phòng HaxBall 5v5 tính Elo chuẩn, thưởng Sao phong độ và chấm thẻ chỉ số tự động.
+              Phòng 5v5 chấm Core 8 (3.0–10.0), xG trực tiếp và Clan 10+ cấp.
             </p>
             <div className="hero__actions">
               <a
@@ -38,21 +39,21 @@ export default async function HomePage() {
                 <span>Vào phòng đá ngay</span>
               </a>
               <Link href="/leaderboard" className="btn btn--quiet">
-                Xem BXH Elo
+                Xem BXH Sao
               </Link>
             </div>
             <div className="hero__facts">
               <div className="hero__fact">
-                <span className="hero__fact-val">1200</span>
-                <span className="hero__fact-label">Mốc Elo khởi đầu</span>
+                <span className="hero__fact-val">{ROOM_CONFIG.ratingScale}</span>
+                <span className="hero__fact-label">Thang Core 8 + xG</span>
               </div>
               <div className="hero__fact">
-                <span className="hero__fact-val">7 vị trí</span>
-                <span className="hero__fact-label">Từ GK đến ST</span>
+                <span className="hero__fact-val star-figure">30 hiệu ứng</span>
+                <span className="hero__fact-label">+4 tân thủ mở theo Sao</span>
               </div>
               <div className="hero__fact">
-                <span className="hero__fact-val star-figure">15 hiệu ứng</span>
-                <span className="hero__fact-label">Đổi bằng Sao phong độ</span>
+                <span className="hero__fact-val">10+ cấp</span>
+                <span className="hero__fact-label">Clan Elo {ROOM_CONFIG.clanDefaultElo}</span>
               </div>
             </div>
           </div>
@@ -71,9 +72,9 @@ export default async function HomePage() {
       <section id="join-room" className="section section--paper2" aria-labelledby="schedule-heading">
         <div className="container">
           <div className="section__head section__head--split">
-            <h2 id="schedule-heading">Lịch vận hành và lối vào sân</h2>
+            <h2 id="schedule-heading">Lịch vận hành</h2>
             <p className="lead">
-              Mọi người chơi khởi đầu ở 1200 Elo trên sân 5v5, không reset cuối tháng.
+              Đầu tháng chỉ reset BXH tháng, giữ nguyên Sao toàn thời gian và Elo Clan {ROOM_CONFIG.clanDefaultElo}.
             </p>
           </div>
 
@@ -95,8 +96,8 @@ export default async function HomePage() {
               </p>
               <div className="cmd-strip">
                 <span className="cmd-chip">!stat</span>
-                <span className="cmd-chip">!card</span>
-                <span className="cmd-chip">!shop</span>
+                <span className="cmd-chip">!rank</span>
+                <span className="cmd-chip">!rankcard</span>
                 <span className="cmd-chip">!clan</span>
               </div>
               <Link href="/matches" className="btn btn--quiet">
@@ -110,9 +111,9 @@ export default async function HomePage() {
       <section className="section" aria-labelledby="positions-heading">
         <div className="container">
           <div className="section__head section__head--split">
-            <h2 id="positions-heading">Bảy vị trí và thẻ chỉ số</h2>
+            <h2 id="positions-heading">7 vị trí trên Rank Card</h2>
             <p className="lead">
-              Hệ thống tự đọc khu vực di chuyển để chấm đúng vai trò từ thủ môn đến tiền đạo.
+              Xác định vị trí và lối chơi theo tọa độ thực tế mỗi trận 5v5.
             </p>
           </div>
 
@@ -123,9 +124,9 @@ export default async function HomePage() {
       <section className="section section--paper2" aria-labelledby="effects-heading">
         <div className="container">
           <div className="section__head section__head--split">
-            <h2 id="effects-heading">Mười lăm hiệu ứng đổi bằng Sao</h2>
+            <h2 id="effects-heading">30 hiệu ứng bàn thắng</h2>
             <p className="lead">
-              Điểm phong độ sau mỗi trận 5v5 quy đổi thành Sao để mua vĩnh viễn hiệu ứng ghi bàn.
+              Đủ mốc Sao tự mở vĩnh viễn, đổi bằng lệnh !seteffect.
             </p>
           </div>
 
@@ -134,9 +135,9 @@ export default async function HomePage() {
               <article key={effect.id} className="effect-tile">
                 <div className="effect-tile__head">
                   <h3>{effect.name}</h3>
-                  <span className="effect-tile__price">{`${effect.price}★`}</span>
+                  <span className="effect-tile__price">{`${effect.minStars}★`}</span>
                 </div>
-                <p className="muted">Hạng {effect.rarity}</p>
+                <p className="muted">Bậc {effect.tier}</p>
               </article>
             ))}
           </div>
@@ -145,17 +146,17 @@ export default async function HomePage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Mức điểm phong độ</th>
-                  <th>Đánh giá</th>
-                  <th className="num">Sao nhận thêm</th>
+                  <th>Trường hợp</th>
+                  <th>Điều kiện</th>
+                  <th className="num">Sao</th>
                 </tr>
               </thead>
               <tbody>
-                {RATING_STAR_TIERS.slice(1, 6).map((tier) => (
-                  <tr key={tier.ratingRange}>
-                    <td className="mono">{tier.ratingRange}</td>
-                    <td>{tier.label}</td>
-                    <td className="num star-figure">{`+${tier.stars}★`}</td>
+                {STAR_REWARD_RULES.slice(0, 6).map((rule) => (
+                  <tr key={rule.condition}>
+                    <td style={{ fontWeight: 600 }}>{rule.condition}</td>
+                    <td>{rule.note}</td>
+                    <td className="num star-figure">{rule.stars}</td>
                   </tr>
                 ))}
               </tbody>
@@ -164,7 +165,7 @@ export default async function HomePage() {
 
           <div style={{ marginTop: "var(--space-xl)" }}>
             <Link href="/shop" className="btn btn--quiet">
-              Mở toàn bộ cửa hàng Sao
+              Xem đủ 30 hiệu ứng &amp; Core 8
             </Link>
           </div>
         </div>
@@ -173,31 +174,31 @@ export default async function HomePage() {
       <section className="section" aria-labelledby="clans-heading">
         <div className="container">
           <div className="section__head section__head--split">
-            <h2 id="clans-heading">Bốn hạng đấu Clan trong mùa</h2>
+            <h2 id="clans-heading">Clan 10+ cấp</h2>
             <p className="lead">
-              Bỏ cày cấp cứng nhắc, các câu lạc bộ cạnh tranh trực tiếp bằng Elo và trận kình địch.
+              Elo Clan khởi đầu {ROOM_CONFIG.clanDefaultElo}. Đủ {ROOM_CONFIG.clanAutoCreateStars}★ tự tạo ngay bằng !clan tao.
             </p>
           </div>
 
           <div className="rows-list">
-            {CLAN_DIVISIONS.map((div) => (
-              <div key={div.name} className="row-item">
+            {CLAN_LEVELS.slice(0, 5).map((lv) => (
+              <div key={lv.level} className="row-item">
                 <div>
-                  <span className="row-item__title">{div.name}</span>
-                  <p className="muted">{div.subtitle}</p>
+                  <span className="row-item__title">{`Level ${lv.level}`}</span>
+                  <p className="muted">{`${lv.exp} EXP, tối đa ${lv.maxMembers} TV`}</p>
                 </div>
-                <span>{div.quota}</span>
-                <span className="muted">{div.perk}</span>
+                <span>{lv.unlock}</span>
+                <span className="muted">{`${lv.maxRivals} kẻ thù`}</span>
               </div>
             ))}
           </div>
 
           <div className="hero__actions" style={{ marginTop: "var(--space-2xl)" }}>
             <Link href="/clans" className="btn btn--quiet">
-              Khám phá bảng Clan
+              Xem bảng Clan
             </Link>
             <Link href="/cards" className="btn btn--quiet">
-              Tra cứu thẻ 2D
+              Mở Rank Card
             </Link>
           </div>
         </div>
