@@ -1117,6 +1117,7 @@ var commands = {
   role: [roleFunc, ["rand", "pick"], ROLE.PLAYER, false], // Lệnh xem danh sách role
   clan: [clanFunc, ["rand", "pick"], ROLE.PLAYER, false],
   huongdan: [huongdanFunc, ["rand", "pick"], ROLE.PLAYER, false],
+  web: [webFunc, ["rand", "pick"], ROLE.PLAYER, false],
   t: [teamChatFunc, ["rand", "pick"], ROLE.PLAYER, false],
 };
 var identities = {};
@@ -1846,6 +1847,12 @@ setInterval(() => {
   room.sendAnnouncement("🚨 Gặp lỗi room? Dùng: !report <mô tả lỗi>", null, 0xFF6600, "small-bold", 0);
 }, 45 * 60 * 1000);
 
+// 🌐 THÔNG BÁO LINK WEB ĐỊNH KỲ (Mỗi 20 phút)
+setInterval(() => {
+  if (!WEB_API_URL || room.getPlayerList().length === 0) return;
+  room.sendAnnouncement(`🌐 Xem BXH, Rank Card, Copy hiệu ứng & tạo lệnh Clan tại: ${WEB_API_URL} (gõ !web)`, null, 0x00E5FF, "small-bold", 0);
+}, 20 * 60 * 1000);
+
 async function loadStadium(name) {
   if ((isTakingPenalty && (name != "penalty")) || (name == currentStadium)) return;
   let _stadium = {
@@ -2334,9 +2341,21 @@ function setRandomColors() {
   }
 }
 function huongdanFunc(value, player) {
-  let msg = `📖 CẨM NANG HƯỚNG DẪN HỆ THỐNG CLAN:\n👉 Truy cập ngay: https://huongdanhethongclan.netlify.app/`;
+  const guideUrl = WEB_API_URL ? `${WEB_API_URL}/clans` : "https://huongdanhethongclan.netlify.app/";
+  let msg = `📖 CẨM NANG HƯỚNG DẪN HỆ THỐNG CLAN:\n👉 Truy cập ngay: ${guideUrl}`;
   // Gửi thông báo riêng cho người gõ lệnh với màu Xanh Cyan nổi bật
   room.sendAnnouncement(msg, player.id, 0x00FFFF, "bold", 2);
+  return false;
+}
+function webFunc(value, player) {
+  if (!WEB_API_URL) {
+    room.sendAnnouncement("❌ Web hiện chưa được cấu hình.", player.id, 0xFF4444, "small-bold", 0);
+    return false;
+  }
+  room.sendAnnouncement(
+    `🌐 WEB ROOM: ${WEB_API_URL}\n🃏 Rank Card: ${WEB_API_URL}/cards | 🛡️ Clan: ${WEB_API_URL}/clans | ✨ Hiệu ứng: ${WEB_API_URL}/shop`,
+    player.id, 0x00E5FF, "bold", 1
+  );
   return false;
 }
 const CLAN_CMD_ALIASES = {
@@ -5778,6 +5797,7 @@ const COMMAND_DESCRIPTIONS = {
   effects: "!effects — Xem lộ trình & danh sách hiệu ứng ghi bàn theo bậc sao",
   clan: `!clan — Quản lý Clan (hỗ trợ tiếng Việt & tiếng Anh; đủ ${STAR_CONFIG.CLAN_AUTO_CREATE_MIN_STARS}★ tự tạo ngay qua !clan tao)`,
   huongdan: "!huongdan — Xem link cẩm nang hệ thống Clan",
+  web: "!web — Lấy link Web xem BXH, Rank Card, Hiệu ứng & tạo lệnh Clan",
   t: "!t <nội dung> — Chat riêng với đồng đội cùng team (Đỏ / Xanh / Khán giả)",
   discord: "!discord — Lấy link Discord của phòng",
   report: "!report <mô tả> — Báo cáo lỗi room cho Admin",
@@ -5816,7 +5836,7 @@ function helpFunc(value, player) {
   const groups = [
     ["⚽ Thi đấu", ["afk", "afks", "spec", "kickafk", "predict", "captains", "surrender", "leavecap", "adjustsize"]],
     ["📊 Cá nhân & Clan", ["stat", "rank", "top", "role", "seteffect", "effects", "clan", "huongdan"]],
-    ["💬 Khác", ["t", "help", "discord", "report", "bye", "login"]],
+    ["💬 Khác", ["t", "web", "help", "discord", "report", "bye", "login"]],
     ["🛡️ Quản trị", ["yellow", "clearyellow", "mute", "unmute", "clearmutes", "ban", "bans", "unban", "clearbans", "lock", "unlock", "assigncap", "buff", "resetday", "testdiscord"]],
   ];
 
@@ -8611,6 +8631,10 @@ function initiateChat(player) {
     room.sendAnnouncement(`✨ Chào mừng [${displayRole}] (${_pts}★) | Gõ !help xem lệnh | Discord: ${DISCORD_LINK}`, player.id, displayColor, "bold", 0);
   } else {
     room.sendAnnouncement(`Gõ !help để xem lệnh | Discord: ${DISCORD_LINK}`, player.id, GREEN, "normal", 0);
+  }
+
+  if (WEB_API_URL) {
+    room.sendAnnouncement(`🌐 Web BXH, Rank Card, Hiệu ứng & tạo lệnh Clan: ${WEB_API_URL} (gõ !web)`, player.id, 0x00E5FF, "small-bold", 0);
   }
 
   let warnCount = getWarningCount(player.conn || getAuth(player.id));
