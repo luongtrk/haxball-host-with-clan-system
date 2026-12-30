@@ -10,6 +10,8 @@ const getEnvList = (key) =>
 
 const SUPER_ADMIN_AUTHS = getEnvList("SUPER_ADMIN_AUTHS");
 const WEB_API_URL = getEnv("WEB_API_URL").replace(/\/+$/, "");
+const WEB_SITE_URL = getEnv("WEB_SITE_URL", "https://haxlor.vercel.app").replace(/\/+$/, "");
+const SYNC_ALL_ON_BOOT = getEnv("SYNC_ALL_ON_BOOT") === "true";
 const SYNC_API_KEY = getEnv("SYNC_API_KEY");
 
 function generateRoomPassword(length = 10) {
@@ -66,7 +68,6 @@ const RED = 0xFA3E3E;
 const GREEN = 0x5DB899;
 const YELLOW = 0xF1CC81;
 const BLUE = 0x047CC4;
-const BALL_COLORS = [0xFFFFCC, 0xCCFFFF, 0xE5CCFF, 0xCCFFCC, 0xFFCCFF, 0xE5E7E9];
 const TEAM_NAMES = {
   1: "RED",
   2: "BLUE",
@@ -243,22 +244,8 @@ function computeShotXg(ballX, ballY, vx, vy, toX, toY, goalHalfY, teamId) {
   return Math.round((1 / (1 + Math.exp(-z))) * 1000) / 1000;
 }
 
-const STAR_CONFIG = {
-  WIN_EXCELLENT_RATING: 7.8,      // >= 7.8/10 => +2★ thay vì +1★ (Core 8)
-  LOSS_OK_RATING: 6.0,            // Thua >= 6.0/10 => -1★ (< 6.0 => -2★)
-  MAX_WIN_STARS: 3,               // Trần tối đa mỗi trận thắng thường
-  MAX_CLAN_WAR_STARS: 4,          // Trần tối đa khi thắng Clan War
-  STREAK_MILESTONE: 3,            // Chỉ thưởng +1★ ở các mốc chuỗi 3, 6, 9...
-  BOUNTY_MIN_STREAK: 4,           // Truy nã kích hoạt từ chuỗi 4 (+1★)
-  DAILY_MVP_BONUS: 10,            // Thưởng MVP ngày (23:59)
-  DAILY_CAT_REWARDS: [5, 3, 1],   // Top 1 / 2 / 3 mỗi hạng mục ngày
-  DAILY_MAX_BONUS: 15,            // Trần tổng thưởng sao tối đa 1 người/ngày
-  MONTHLY_MVP_REWARDS: [30, 20, 10], // Thưởng cộng thêm vào Sao Toàn thời gian cho Top 3 MVP tháng
-  MONTHLY_MIN_GAMES_FOR_MVP: 5,   // Số trận tối thiểu trong tháng để xét MVP tháng
-  // Tùy chọn tự tạo Clan không cần Admin duyệt (mốc 80★ chống lạm phát Clan rác; có thể chỉnh về 50★/100★ tùy ý)
-  CLAN_AUTO_CREATE_ENABLED: true,
-  CLAN_AUTO_CREATE_MIN_STARS: 80,
-};
+const STREAK_MILESTONE = 3;
+const BOUNTY_MIN_STREAK = 4;
 
 function computeMatchRating(report, opponentScore, options = {}) {
   const rawDelta = (report && typeof report.getPoints === "function") ? report.getPoints() : 0;
@@ -279,74 +266,6 @@ function computeMatchRating(report, opponentScore, options = {}) {
   const rating = +Math.max(RATING_CONFIG.MIN_RATING, Math.min(RATING_CONFIG.MAX_RATING, unclampedRating)).toFixed(2);
 
   return { rating, rawPoints: rawDelta, unclampedRating, roleBonus: csBonus, winBonus: resultBonus, bonusLabel };
-}
-const EFFECT_NAMES = [
-  "Hào Quang Super Saiyan",      // 0 (Đã nâng cấp bốc lửa)
-  "Động Đất Kinh Hoàng",         // 1 (Đã nâng cấp rung nảy sân)
-  "Vũ Điệu Chiến Thắng",         // 2 (Đã nâng cấp xếp vòng tròn)
-  "Sàn Nhảy Disco",              // 3 (Đổi từ Bóng 7 sắc)
-  "Thần La Thiên Chinh",         // 4 (Sóng xung kích Shinra Tensei)
-  "Khung Thành Bùng Nổ",         // 5 (Đổi từ Gôn nổ tùm lum)
-  "Mảnh Vỡ Hỗn Độn",             // 6 (Đổi từ Vỡ bóng tùm lum)
-  "Pháo Sáng Di Động",           // 7 (Nghe chuyên nghiệp hơn)
-  "Cơn Mưa Đạn Xuyên Thấu",      // 8
-  "Siêu Hố Đen Vũ Trụ",          // 9 (Nâng cấp Accretion Disk)
-  "Dải Ngân Hà Hoàng Kim",       // 10 (Nâng cấp 3 lớp quỹ đạo vệ tinh)
-  "Phi Lôi Thần Thuật",          // 11 (Tên này cực ngầu rồi, giữ nguyên)
-  "Bom Hạt Nhân (Nuke)",         // 12 (Đổi từ Bom hẹn giờ)
-  "Mưa Sao Băng Chói Lòa",       // 13 (Thêm tính từ cho ngầu)
-  "Bão Cuồng Phong Càn Quét",    // 14 (Đổi từ Lốc xoáy)
-  "Rainbow Kit (Cầu Vồng)",      // 15
-  "Người Khổng Lồ Đồng Loạt",    // 16
-  "Avatar Vui Nhộn",             // 17
-  "Sàn Trượt Băng Nghệ Thuật",   // 18
-  "Trái Tim Lãng Mạn",           // 19
-  "Khắc Chữ EZ Siêu Ngầu",       // 20
-  "Pháo Hoa Đồng Đội",           // 21
-  "Siêu Tân Tinh (Supernova)",   // 22
-  "Long Thần Giáng Thế",         // 23
-  "Mưa Bong Bóng Bay",           // 24
-  "Cơn Mưa Tiền Vàng",           // 25
-  "Sóng Âm Lan Tỏa",             // 26
-  "Lá Rơi Mùa Thu",              // 27
-  "Khiên Bảo Vệ",                // 28
-  "Ngôi Sao Ma Thuật"            // 29
-];
-const STARTER_EFFECTS = [
-  { id: "starter_1", minPoints: 5,  name: "Tia Sáng Tân Thủ" },
-  { id: "starter_2", minPoints: 15, name: "Pháo Giấy Nhẹ" },
-  { id: "starter_3", minPoints: 25, name: "Nhảy Mừng Mini" },
-  { id: "starter_4", minPoints: 35, name: "Vòng Sáng Đội Bóng" }
-];
-const EFFECT_TIERS = [
-  { name: "Phổ Thông",   icon: "🥈", minPoints: 50,  ids: [11, 16, 17, 18, 24, 25, 27] },
-  { name: "Cao Thủ",     icon: "🥇", minPoints: 100, ids: [0, 1, 2, 7, 21, 26] },
-  { name: "Siêu Sao",    icon: "💎", minPoints: 200, ids: [3, 4, 6, 8, 19, 20, 28] },
-  { name: "Sử Thi",      icon: "🌟", minPoints: 350, ids: [5, 9, 10, 12, 13, 14] },
-  { name: "Huyền Thoại", icon: "👑", minPoints: 500, ids: [15, 22, 23, 29] }
-];
-
-function getEffectTierById(effectId) {
-  for (let i = 0; i < EFFECT_TIERS.length; i++) {
-    if (EFFECT_TIERS[i].ids.includes(effectId)) return EFFECT_TIERS[i];
-  }
-  return EFFECT_TIERS[0];
-}
-
-function isSuperAdminPlayer(player, auth) {
-  if (player && typeof getRole === "function" && getRole(player) === ROLE.SUPER_ADMIN) return true;
-  if (auth && typeof SUPER_ADMIN_AUTHS !== "undefined" && SUPER_ADMIN_AUTHS.includes(auth)) return true;
-  return false;
-}
-
-function getUnlockedEffectIds(points, isSuperAdmin = false) {
-  let unlocked = [];
-  for (let i = 0; i < EFFECT_TIERS.length; i++) {
-    if (isSuperAdmin || points >= EFFECT_TIERS[i].minPoints) {
-      unlocked.push(...EFFECT_TIERS[i].ids);
-    }
-  }
-  return unlocked;
 }
 // ===== HỆ THỐNG ANTI-TOXIC =====
 const BAD_WORDS = ["chịch", "buòi", "buồi", "buoi", "đit", "fucking", "cunt", "dcmm", "đcmm", "me may", "con mẹ mày", "con me may", "loz", "lòn", "lon", "lồn", "cặc", "fuck", "bitch", "shit", "concac", "nigga", "địt", "con cac", "dit", "đmm", "ad ngu", "duma", "đụ", "backy", "namky", "bắc kỳ", "nam kỳ", "namki", "backi", "bac ky", "nam ky", "nam kì", "bắc kì"];
@@ -379,352 +298,6 @@ function containsBadWords(message) {
   }
   return false;
 }
-const TEAM_COLORS = [
-  // [angle, avatarBgColor, [stripeColors]] — avatar phải tương phản với stripe chính
-  // Đỏ thuần vs Xanh Navy (avatar vàng nổi bật trên cả 2)
-  [[60, 0xFFFF00, [0xFF3030, 0xFF6060]], [60, 0xFFFF00, [0x003EA6, 0x0060D0]]],
-  // Đỏ rực vs Xanh Cyan (avatar trắng vs avatar đen, sọc tương phản rõ)
-  [[60, 0xFF0000, [0xFFFFFF, 0xFFE000]], [60, 0x000000, [0x00E5FF, 0x00BFFF]]],
-  // Đỏ Cam vs Xanh Lam (avatar đen vs avatar trắng)
-  [[45, 0x000000, [0xFF4500, 0xFFAA00, 0xFF4500]], [45, 0xFFFFFF, [0x0044CC, 0x00AAFF, 0x0044CC]]],
-  // Cam rực vs Xanh Navy (avatar đen vs avatar trắng)
-  [[0, 0x000000, [0xFF6600, 0xFFCC00]], [0, 0xFFFFFF, [0x000066, 0x0000CC]]],
-  // Đỏ Mận sọc vs Cyan Sọc (avatar trắng cho cả 2, sọc đối lập)
-  [[0, 0xFFFFFF, [0xCC0000, 0x880000, 0xCC0000]], [0, 0x000000, [0x00CCCC, 0x008888, 0x00CCCC]]],
-  // Hồng Đỏ vs Xanh Dương Đậm (avatar trắng vs avatar đen)
-  [[90, 0xFFFFFF, [0xFF0055, 0xFF5580, 0xFF0055]], [90, 0xFFFFFF, [0x0011CC, 0x4455FF, 0x0011CC]]],
-  // Đen Đỏ vs Trắng Xanh (avatar đỏ vs avatar xanh - tương phản tuyệt đối)
-  [[45, 0xFFFFFF, [0x000000, 0xFF0000, 0x000000]], [45, 0x000000, [0xFFFFFF, 0x00AAFF, 0xFFFFFF]]],
-  // Trắng sọc Đỏ vs Đen sọc Xanh (avatar đỏ vs avatar xanh)
-  [[45, 0x000000, [0xFFFFFF, 0xDD0000, 0xFFFFFF]], [45, 0xFFFFFF, [0x000000, 0x0066FF, 0x000000]]],
-  // Vàng Đỏ vs Đen Cyan (avatar đen vs avatar vàng)
-  [[-45, 0x000000, [0xFF2200, 0xFFDD00, 0xFF2200]], [-45, 0xFFDD00, [0x004466, 0x00BBEE, 0x004466]]],
-  // Hồng Tươi vs Tím Xanh (avatar trắng vs avatar đen)
-  [[232, 0xFFFFFF, [0xFF0077, 0xFF44AA, 0xFF0077]], [129, 0x000000, [0x5522CC, 0x8866FF, 0x5522CC]]],
-  // Xanh Băng vs Tím Đậm (avatar đen vs avatar trắng — tương phản cao trên nền cỏ)
-  [[45, 0x000000, [0x00E5FF, 0x0099CC]], [45, 0xFFFFFF, [0x8800CC, 0x5500AA]]],
-  // Vàng Đen vs Xanh Trắng (avatar đen vs avatar trắng)
-  [[90, 0x000000, [0xFFDD00, 0xFF8800, 0xFFDD00]], [90, 0xFFFFFF, [0x002299, 0x0055CC, 0x002299]]],
-  // Xám Đen vs Trắng Vàng (avatar đỏ vs avatar xanh - highlight màu đối lập)
-  [[135, 0xFF2200, [0x222222, 0x000000, 0x222222]], [135, 0x0044FF, [0xEEEEEE, 0xFFFFFF, 0xEEEEEE]]],
-  // Cam Đỏ vs Xanh Navy (avatar đen vs avatar vàng)
-  [[60, 0x000000, [0xFF6600, 0xFF2200, 0xFF6600]], [60, 0xFFDD00, [0x000044, 0x0000AA, 0x000044]]],
-  // Xanh Cyan vs Đỏ (avatar đen vs avatar trắng — nổi bật trên nền cỏ)
-  [[90, 0x000000, [0x00E5FF, 0x0088FF]], [90, 0xFFFFFF, [0xFF2200, 0xAA0000]]],
-  // Hồng Tím vs Xanh Dương Biển (avatar trắng vs avatar trắng)
-  [[45, 0xFFFFFF, [0xFF00CC, 0x9900CC]], [45, 0xFFFFFF, [0x0077B6, 0x003D66]]],
-  // Cyan Điện vs Đỏ Lửa (avatar đen vs avatar trắng, tương phản mạnh)
-  [[0, 0x000000, [0x00F5FF, 0x0088CC]], [0, 0xFFFFFF, [0xFF2200, 0x880000]]],
-  // Vàng Cyan vs Đỏ Tím (avatar đen vs avatar đen, sọc 2 màu đối nghịch)
-  [[60, 0x000000, [0xFFDD00, 0x00FFFF]], [60, 0x000000, [0xFF0033, 0x6600CC]]],
-  // Hồng Pastel vs Xanh Pastel (avatar tím vs avatar cam - tương phản ngầm)
-  [[120, 0xAA0055, [0xFFCCDD, 0xFFAABB]], [120, 0xFFFFFF, [0x004499, 0x002266]]],
-  // Hoàng Hôn Đỏ vs Đêm Tối (avatar trắng vs avatar trắng, sọc đối lập)
-  [[135, 0xFFFFFF, [0xFF4400, 0xCC0033, 0xFF4400]], [135, 0xFFFFFF, [0x001166, 0x003399, 0x001166]]],
-  // Vàng Hoàng Gia vs Tím Ngọc (avatar đen vs avatar vàng)
-  [[45, 0x000000, [0xFFCC00, 0xFFFF66, 0xFFCC00]], [45, 0xFFFF00, [0x5500AA, 0x8800DD, 0x5500AA]]],
-  // Hồng Neon vs Cyan Đậm (avatar trắng vs avatar đen)
-  [[90, 0xFFFFFF, [0xFF0077, 0xFF6600]], [90, 0x000000, [0x00CCEE, 0x001188]]],
-  // Đỏ Sẫm Cam vs Xanh Hoàng Gia (avatar trắng vs avatar vàng)
-  [[60, 0xFFFFFF, [0xFF0000, 0xAA0000, 0xFF5500]], [60, 0xFFD700, [0x1A237E, 0x283593, 0x3949AB]]],
-  // Navy vs Vàng (avatar trắng vs avatar đen — cổ điển tương phản)
-  [[0, 0xFFFFFF, [0x000055, 0x0000AA, 0x000055]], [0, 0x000000, [0xFFCC00, 0xFFFF44, 0xFFCC00]]],
-  // Tím Đêm vs Xanh Cyan (avatar vàng vs avatar đen)
-  [[135, 0xFFCC00, [0x220044, 0x110022]], [135, 0x000000, [0x00E5FF, 0x0099FF]]],
-  // Xanh Bầu Trời vs Vàng Kim (avatar đen vs avatar đen)
-  [[90, 0x000000, [0x88BBDD, 0xFFFFFF, 0x88BBDD]], [90, 0x000000, [0xFFDD00, 0xCC9900, 0xFFDD00]]],
-  // Đỏ Thẫm vs Xanh Thép (avatar trắng vs avatar trắng)
-  [[-45, 0xFFFFFF, [0xCC2200, 0x990000]], [-45, 0xFFFFFF, [0x223355, 0x445577]]],
-  // Cam Lửa vs Xanh Lam (avatar đen vs avatar trắng)
-  [[45, 0x000000, [0xFF5500, 0xFFAA00, 0xFF5500]], [45, 0xFFFFFF, [0x0033AA, 0x0066DD, 0x0033AA]]],
-  // Trắng Đỏ vs Xanh Vàng (Real Madrid vs Barcelona)
-  [[0, 0x111111, [0xFFFFFF, 0xEEEEEE]], [0, 0xFFDD00, [0x003366, 0x990033, 0x003366]]],
-  // Đỏ Đậm vs Xanh Nhạt (Man Utd vs Man City)
-  [[0, 0xFFFFFF, [0xBB0011, 0x880011]], [0, 0x001F3F, [0x55AADD, 0x7FCCEE]]],
-  // Đen Đỏ vs Đen Xanh (AC Milan vs Inter)
-  [[0, 0xFFFFFF, [0xDD0011, 0x000000, 0xDD0011]], [0, 0xFFEE00, [0x0022BB, 0x000000, 0x0022BB]]],
-  // Đỏ vs Vàng Đen (Bayern vs Dortmund)
-  [[0, 0xFFFFFF, [0xCC0022, 0x880011]], [0, 0xE53935, [0xFFDD00, 0x000000, 0xFFDD00]]],
-  // Đỏ vs Xanh (Arsenal vs Chelsea)
-  [[0, 0xFFFFFF, [0xEE0000, 0xCC0000]], [0, 0xFFFFFF, [0x0033AA, 0x0033AA]]],
-  // Trắng Đen vs Xanh (Juventus vs Napoli)
-  [[0, 0xE53935, [0xFFFFFF, 0x000000, 0xFFFFFF]], [0, 0x001F3F, [0x0099CC, 0x0099CC]]],
-  // Đỏ Trắng vs Xanh Trắng (Croatia vs England)
-  [[0, 0xFFDD00, [0xAA0000, 0xFF2200, 0xAA0000]], [0, 0xFFD700, [0x000066, 0xFFFFFF, 0x000066]]],
-  // Đen Tím vs Tím Hồng (Cyberpunk)
-  [[135, 0xFFFFFF, [0x000000, 0x111111, 0x000000]], [135, 0xFFFFFF, [0x9900CC, 0x5500AA, 0xFF0099]]],
-  // Đỏ Vàng vs Xanh (Việt Nam vs Thái Lan)
-  [[0, 0xFFFF00, [0xDD0000, 0xBB0000]], [0, 0xFFFFFF, [0x0000EE, 0x000099]]],
-  // Hồng Nhạt vs Xanh Da Trời (bé gái vs bé trai)
-  [[45, 0x990055, [0xFF99BB, 0xFFBBCC, 0xFFCCDD]], [45, 0xFFFFFF, [0x004499, 0x002266, 0x004499]]],
-  // Cam Lửa vs Xanh Ngọc Điện (đối lập mạnh trên cỏ)
-  [[90, 0xFFFFFF, [0xFF4400, 0x882200]], [90, 0x000000, [0x00FFD5, 0x0088AA]]],
-  // Đen Vàng vs Đen Vàng Xanh (Golden Night)
-  [[0, 0xBB8800, [0x000000, 0x111111, 0x000000]], [0, 0x000000, [0xBBAA00, 0xFFDD00, 0xBBAA00]]],
-  // Cam Hà Lan vs Xanh Croatia (quốc kỳ)
-  [[0, 0xFFFFFF, [0xFF5500, 0xFF5500]], [90, 0x0000BB, [0xFFFFFF, 0xFF2200, 0xFFFFFF]]],
-  // Vàng Lá vs Đen Xanh (Brazil vs Argentina)
-  [[0, 0x006622, [0xFFCC00, 0xFFCC00]], [0, 0x000000, [0x5588BB, 0x5588BB]]],
-  // Vàng Colombia vs Đỏ Chile
-  [[0, 0x003399, [0xFFCC00, 0xFFCC00]], [0, 0xFFFFFF, [0xCC0011, 0x002288, 0xCC0011]]],
-  // Xanh Nhật vs Đỏ Hàn
-  [[0, 0xFFFFFF, [0x000066, 0x0000AA]], [0, 0xFFFFFF, [0xCC0011, 0xCC0011]]],
-  // Xanh Ả Rập vs Vàng Úc
-  [[0, 0xFFFFFF, [0x004D26, 0x004D26]], [0, 0x004D26, [0xFFCC00, 0xFFCC00]]],
-  // Tím Lavender vs Xanh Navy (avatar đen vs avatar tím)
-  [[60, 0x000033, [0x9988EE, 0xBBAEFF]], [60, 0x5500AA, [0xFFFFFF, 0xFFFFFF]]],
-  // Cyan vs Vàng (biển vs cát)
-  [[0, 0xFFFFFF, [0x00AAAA, 0x0088BB]], [0, 0x000000, [0xFFDD00, 0xFFBB00]]],
-  // Cam Chanh vs Xanh Ngọc Biển (avatar đen vs avatar trắng)
-  [[45, 0x000000, [0xFFAA00, 0xFFEE44]], [45, 0xFFFFFF, [0x00B4D8, 0x0077B6]]],
-  // Hồng Dạ Quang vs Xanh Đậm (avatar trắng vs avatar trắng)
-  [[45, 0xFFFFFF, [0xFF0077, 0xDD0022]], [45, 0x000000, [0x00FFFF, 0x0088FF]]],
-  // Hoàng Hôn vs Đêm Sâu (avatar trắng vs avatar trắng)
-  [[135, 0xFFFFFF, [0xFF0000, 0x880000, 0xCC2266]], [135, 0xFFFFFF, [0x000044, 0x000088, 0x000044]]],
-  // --- THÊM CÁC CÂU LẠC BỘ CHÂU ÂU ---
-  [[0, 0x111111, [0xCB3524, 0xFFFFFF, 0xCB3524]], [0, 0x000000, [0xFFFFFF, 0xFFFFFF]]],
-  [[0, 0xFFFFFF, [0x004170, 0xE30613, 0x004170]], [45, 0x000000, [0xFFFFFF, 0xED1C24]]],
-  [[0, 0xE53935, [0xFFFFFF, 0x000000, 0xFFFFFF]], [0, 0x000000, [0x87CEEB, 0x87CEEB]]],
-  [[0, 0xFFD700, [0x8E1F2F, 0x8E1F2F]], [0, 0x001F3F, [0x12A0D7, 0x12A0D7]]],
-  [[0, 0xFFFFFF, [0xA32638, 0xF2A900]], [0, 0xFFFFFF, [0xFEDD00, 0x002395, 0xFEDD00]]],
-  [[0, 0x001F3F, [0x6CABDD, 0x6CABDD]], [0, 0xE53935, [0x000000, 0xFFFFFF, 0x000000]]],
-  [[0, 0x000000, [0xFDE100, 0xFDE100]], [0, 0x000000, [0xDD013F, 0xFFFFFF, 0xDD013F]]],
-];
-let colorHistory = []; // Lưu trữ chỉ số (index) của các màu đã dùng gần đây
-const HISTORY_LIMIT = 20; // Số trận tối đa không được lặp lại màu (bạn có thể tăng lên 5 nếu TEAM_COLORS nhiều)
-// Tạo một danh sách các trận đấu đặc biệt.
-// Để so sánh mảng trong Javascript khá phức tạp, ta dùng thủ thuật chuyển mảng thành chuỗi JSON để so sánh cho nhanh.
-const SPECIAL_MATCHES = {
-  // 🏆 CÂU LẠC BỘ CHÂU ÂU - khớp với TEAM_COLORS index 50-56
-
-  [JSON.stringify([[0, 0x111111, [0xCB3524, 0xFFFFFF, 0xCB3524]], [0, 0x000000, [0xFFFFFF, 0xFFFFFF]]])]: {
-    name: "⚔️ LA LIGA: ATLETICO MADRID vs VALENCIA", color: 0xCB3524, icon: "🛡️"
-  },
-  [JSON.stringify([[0, 0xFFFFFF, [0x004170, 0xE30613, 0x004170]], [45, 0x000000, [0xFFFFFF, 0xED1C24]]])]: {
-    name: "🗼 LIGUE 1: PSG vs AS MONACO", color: 0x004170, icon: "🗼"
-  },
-  [JSON.stringify([[0, 0xE53935, [0xFFFFFF, 0x000000, 0xFFFFFF]], [0, 0x000000, [0x87CEEB, 0x87CEEB]]])]: {
-    name: "🦓 SERIE A: JUVENTUS vs LAZIO", color: 0xFFFFFF, icon: "🦓"
-  },
-  [JSON.stringify([[0, 0xFFD700, [0x8E1F2F, 0x8E1F2F]], [0, 0x001F3F, [0x12A0D7, 0x12A0D7]]])]: {
-    name: "☀️ DERBY DEL SOLE: AS ROMA vs NAPOLI", color: 0x8E1F2F, icon: "☀️"
-  },
-  [JSON.stringify([[0, 0xFFFFFF, [0xA32638, 0xF2A900]], [0, 0xFFFFFF, [0xFEDD00, 0x002395, 0xFEDD00]]])]: {
-    name: "🔥 KITALARARASI DERBI: GALATASARAY vs FENERBAHCE", color: 0xA32638, icon: "🔥"
-  },
-  [JSON.stringify([[0, 0x001F3F, [0x6CABDD, 0x6CABDD]], [0, 0xE53935, [0x000000, 0xFFFFFF, 0x000000]]])]: {
-    name: "🦅 NGOẠI HẠNG ANH: MAN CITY vs NEWCASTLE", color: 0x6CABDD, icon: "🦅"
-  },
-  [JSON.stringify([[0, 0x000000, [0xFDE100, 0xFDE100]], [0, 0x000000, [0xDD013F, 0xFFFFFF, 0xDD013F]]])]: {
-    name: "🐝 BUNDESLIGA: DORTMUND vs RB LEIPZIG", color: 0xFDE100, icon: "🐝"
-  },
-
-  // 🌍 ĐỘI TUYỂN - khớp với TEAM_COLORS index 39-46
-  [JSON.stringify([[0, 0xFFDD00, [0xAA0000, 0xFF2200, 0xAA0000]], [0, 0xFFD700, [0x000066, 0xFFFFFF, 0x000066]]])]: {
-    name: "⚔️ EURO ĐẠI CHIẾN: CROATIA vs ANH", color: 0xCC0000, icon: "⚔️"
-  },
-  // Index 39: Cam Hà Lan vs Croatia
-  [JSON.stringify([[0, 0xFFFFFF, [0xFF5500, 0xFF5500]], [90, 0x0000BB, [0xFFFFFF, 0xFF2200, 0xFFFFFF]]])]: {
-    name: "🌪️ ĐẠI CHIẾN CHÂU ÂU: HÀ LAN vs CROATIA", color: 0xFF5500, icon: "🌪️"
-  },
-  [JSON.stringify([[0, 0x006622, [0xFFCC00, 0xFFCC00]], [0, 0x000000, [0x5588BB, 0x5588BB]]])]: {
-    name: "🌞 SIÊU KINH ĐIỂN NAM MỸ: BRAZIL vs ARGENTINA", color: 0xFFCC00, icon: "🌞"
-  },
-  [JSON.stringify([[0, 0x003399, [0xFFCC00, 0xFFCC00]], [0, 0xFFFFFF, [0xCC0011, 0x002288, 0xCC0011]]])]: {
-    name: "☕ RỰC LỬA NAM MỸ: COLOMBIA vs CHILE", color: 0xFFCC00, icon: "☕"
-  },
-  // Index 42: Nhật Bản vs Hàn Quốc
-  [JSON.stringify([[0, 0xFFFFFF, [0x000066, 0x0000AA]], [0, 0xFFFFFF, [0xCC0011, 0xCC0011]]])]: {
-    name: "⛩️ DERBY ĐÔNG Á: NHẬT BẢN vs HÀN QUỐC", color: 0x0000AA, icon: "⛩️"
-  },
-  // Index 43: Ả Rập Xê Út vs Australia
-  [JSON.stringify([[0, 0xFFFFFF, [0x004D26, 0x004D26]], [0, 0x004D26, [0xFFCC00, 0xFFCC00]]])]: {
-    name: "🐪 CHÂU Á TRANH BÁ: Ả RẬP XÊ ÚT vs AUSTRALIA", color: 0x004D26, icon: "🐪"
-  },
-
-  // 🚀 SỰ KIỆN ĐẶC BIỆT - khớp với TEAM_COLORS index 35-38
-  // Index 35: Cyberpunk (Đen Tím vs Tím Hồng)
-  [JSON.stringify([[135, 0xFFFFFF, [0x000000, 0x111111, 0x000000]], [135, 0xFFFFFF, [0x9900CC, 0x5500AA, 0xFF0099]]])]: {
-    name: "🤖 CHẾ ĐỘ CYBERPUNK 2077 KÍCH HOẠT", color: 0x9900CC, icon: "🤖"
-  },
-  // Index 36: Việt Nam vs Thái Lan
-  [JSON.stringify([[0, 0xFFFF00, [0xDD0000, 0xBB0000]], [0, 0xFFFFFF, [0x0000EE, 0x000099]]])]: {
-    name: "⭐ DERBY ĐÔNG NAM Á: VIỆT NAM vs THÁI LAN", color: 0xFFFF00, icon: "⭐"
-  },
-  // Index 38: Cam Lửa vs Xanh Ngọc Điện (Rồng Lửa vs Rồng Độc)
-  [JSON.stringify([[90, 0xFFFFFF, [0xFF4400, 0x882200]], [90, 0x000000, [0x00FFD5, 0x0088AA]]])]: {
-    name: "🐉 TRẬN CHIẾN QUÁI THÚ: RỒNG LỬA vs RỒNG ĐỘC", color: 0xFF4400, icon: "🐉"
-  },
-  // Index 33: Đỏ Trắng vs Xanh Trắng (Juventus vs Napoli kiểu mới)
-  [JSON.stringify([[0, 0xE53935, [0xFFFFFF, 0x000000, 0xFFFFFF]], [0, 0x001F3F, [0x0099CC, 0x0099CC]]])]: {
-    name: "🍕 ĐẠI CHIẾN NƯỚC Ý: JUVENTUS vs NAPOLI", color: 0x0099CC, icon: "🍕"
-  },
-  // Index 30: Đen Đỏ vs Đen Xanh (AC Milan vs Inter)
-  [JSON.stringify([[0, 0xFFFFFF, [0xDD0011, 0x000000, 0xDD0011]], [0, 0xFFEE00, [0x0022BB, 0x000000, 0x0022BB]]])]: {
-    name: "🏟️ DERBY DELLA MADONNINA: AC MILAN vs INTER MILAN", color: 0xDD0011, icon: "🏟️"
-  },
-  // Index 31: Đỏ vs Vàng Đen (Bayern vs Dortmund)
-  [JSON.stringify([[0, 0xFFFFFF, [0xCC0022, 0x880011]], [0, 0xE53935, [0xFFDD00, 0x000000, 0xFFDD00]]])]: {
-    name: "⚡ DER KLASSIKER: BAYERN MUNICH vs DORTMUND", color: 0xFFDD00, icon: "⚡"
-  },
-  // Index 32: Đỏ vs Xanh (Arsenal vs Chelsea)
-  [JSON.stringify([[0, 0xFFFFFF, [0xEE0000, 0xCC0000]], [0, 0xFFFFFF, [0x0033AA, 0x0033AA]]])]: {
-    name: "🛡️ ĐẠI CHIẾN LONDON: ARSENAL vs CHELSEA", color: 0xEE0000, icon: "🛡️"
-  },
-  [JSON.stringify([[0, 0xFFFFFF, [0xBB0011, 0x880011]], [0, 0x001F3F, [0x55AADD, 0x7FCCEE]]])]: {
-    name: "⚔️ DERBY MANCHESTER: MAN UTD vs MAN CITY", color: 0xBB0011, icon: "⚔️"
-  },
-  [JSON.stringify([[0, 0x111111, [0xFFFFFF, 0xEEEEEE]], [0, 0xFFDD00, [0x003366, 0x990033, 0x003366]]])]: {
-    name: "🔥 EL CLÁSICO: REAL MADRID vs BARCELONA", color: 0xFFDD00, icon: "🔥"
-  },
-  // Index 39 Golden Night (Đen Vàng)
-  [JSON.stringify([[0, 0xBB8800, [0x000000, 0x111111, 0x000000]], [0, 0x000000, [0xBBAA00, 0xFFDD00, 0xBBAA00]]])]: {
-    name: "👑 SỰ KIỆN VIP: ĐÊM HOÀNG KIM (GOLDEN NIGHT)", color: 0xFFDD00, icon: "👑"
-  },
-};
-const NORMAL_MATCHES = {
-  // 1. Đỏ thuần vs Xanh Navy
-  [JSON.stringify([[60, 0xFFFF00, [0xFF3030, 0xFF6060]], [60, 0xFFFF00, [0x003EA6, 0x0060D0]]])]: {
-    name: "🔴 Đỏ Rực vs 🔵 Xanh Navy", icon: "⚔️"
-  },
-  // 2. Đỏ rực vs Cyan (avatar đỏ vs avatar đen)
-  [JSON.stringify([[60, 0xFF0000, [0xFFFFFF, 0xFFE000]], [60, 0x000000, [0x00E5FF, 0x00BFFF]]])]: {
-    name: "🔥 Đỏ Lửa vs 💎 Xanh Băng", icon: "☄️"
-  },
-  // 3. Đỏ Cam vs Xanh Lam
-  [JSON.stringify([[45, 0x000000, [0xFF4500, 0xFFAA00, 0xFF4500]], [45, 0xFFFFFF, [0x0044CC, 0x00AAFF, 0x0044CC]]])]: {
-    name: "🌅 Solar Flare vs ⚡ Electric Blue", icon: "🌋"
-  },
-  // 4. Cam rực vs Xanh Navy
-  [JSON.stringify([[0, 0x000000, [0xFF6600, 0xFFCC00]], [0, 0xFFFFFF, [0x000066, 0x0000CC]]])]: {
-    name: "🟠 Cam Rực vs 🌊 Navy Đêm", icon: "🔆"
-  },
-  // 5. Đỏ Mận sọc vs Cyan Sọc
-  [JSON.stringify([[0, 0xFFFFFF, [0xCC0000, 0x880000, 0xCC0000]], [0, 0x000000, [0x00CCCC, 0x008888, 0x00CCCC]]])]: {
-    name: "🌋 Magma Đỏ vs 🌊 Aqua Sọc", icon: "🌋"
-  },
-  // 6. Hồng Đỏ vs Xanh Dương Đậm
-  [JSON.stringify([[90, 0xFFFFFF, [0xFF0055, 0xFF5580, 0xFF0055]], [90, 0xFFFFFF, [0x0011CC, 0x4455FF, 0x0011CC]]])]: {
-    name: "💗 Hồng Dạ Quang vs 🌑 Xanh Đêm", icon: "💫"
-  },
-  // 7. Đen Đỏ vs Trắng Xanh
-  [JSON.stringify([[45, 0xFFFFFF, [0x000000, 0xFF0000, 0x000000]], [45, 0x000000, [0xFFFFFF, 0x00AAFF, 0xFFFFFF]]])]: {
-    name: "⚫ Đen Đỏ vs ⚪ Trắng Xanh", icon: "🦓"
-  },
-  // 8. Trắng sọc Đỏ vs Đen sọc Xanh
-  [JSON.stringify([[45, 0x000000, [0xFFFFFF, 0xDD0000, 0xFFFFFF]], [45, 0xFFFFFF, [0x000000, 0x0066FF, 0x000000]]])]: {
-    name: "🔴 Đỏ Cổ Điển vs 🔵 Xanh Cổ Điển", icon: "🛡️"
-  },
-  // 9. Vàng Đỏ vs Đen Cyan
-  [JSON.stringify([[-45, 0x000000, [0xFF2200, 0xFFDD00, 0xFF2200]], [-45, 0xFFDD00, [0x004466, 0x00BBEE, 0x004466]]])]: {
-    name: "🟡 Vàng Nóng vs 💎 Xanh Kim Cương", icon: "🔆"
-  },
-  // 10. Hồng Tươi vs Tím Xanh
-  [JSON.stringify([[232, 0xFFFFFF, [0xFF0077, 0xFF44AA, 0xFF0077]], [129, 0x000000, [0x5522CC, 0x8866FF, 0x5522CC]]])]: {
-    name: "💖 Hồng Neon vs 🌌 Tím Galaxy", icon: "✨"
-  },
-  // 11. Xanh Băng vs Tím Đậm
-  [JSON.stringify([[45, 0x000000, [0x00E5FF, 0x0099CC]], [45, 0xFFFFFF, [0x8800CC, 0x5500AA]]])]: {
-    name: "❄️ Xanh Băng vs 🍇 Tím Đậm", icon: "⚡"
-  },
-  // 12. Vàng Đen vs Xanh Trắng
-  [JSON.stringify([[90, 0x000000, [0xFFDD00, 0xFF8800, 0xFFDD00]], [90, 0xFFFFFF, [0x002299, 0x0055CC, 0x002299]]])]: {
-    name: "🟡 Vàng Đen vs 🔵 Neon Blue", icon: "⚡"
-  },
-  // 13. Xám Đen vs Trắng Vàng
-  [JSON.stringify([[135, 0xFF2200, [0x222222, 0x000000, 0x222222]], [135, 0x0044FF, [0xEEEEEE, 0xFFFFFF, 0xEEEEEE]]])]: {
-    name: "🌑 Bóng Đêm vs ⚪ Ánh Trăng", icon: "🌘"
-  },
-  // 14. Cam Đỏ vs Xanh Navy
-  [JSON.stringify([[60, 0x000000, [0xFF6600, 0xFF2200, 0xFF6600]], [60, 0xFFDD00, [0x000044, 0x0000AA, 0x000044]]])]: {
-    name: "🟠 Lửa Cam vs ⚓ Navy Đêm", icon: "🔥"
-  },
-  // 15. Xanh Cyan vs Đỏ Lửa
-  [JSON.stringify([[90, 0x000000, [0x00E5FF, 0x0088FF]], [90, 0xFFFFFF, [0xFF2200, 0xAA0000]]])]: {
-    name: "💎 Cyan Điện vs 🔥 Rồng Lửa", icon: "🐉"
-  },
-  // 16. Hồng Tím vs Xanh Biển
-  [JSON.stringify([[45, 0xFFFFFF, [0xFF00CC, 0x9900CC]], [45, 0xFFFFFF, [0x0077B6, 0x003D66]]])]: {
-    name: "🔮 Tím Ma Thuật vs 🌊 Biển Sâu", icon: "🪄"
-  },
-  // 17. Cyan Điện vs Đỏ Lửa
-  [JSON.stringify([[0, 0x000000, [0x00F5FF, 0x0088CC]], [0, 0xFFFFFF, [0xFF2200, 0x880000]]])]: {
-    name: "💻 Cyber Cyan vs 🔥 Firewall", icon: "💻"
-  },
-  // 18. Vàng Hoàng Gia vs Tím Ngọc
-  [JSON.stringify([[45, 0x000000, [0xFFCC00, 0xFFFF66, 0xFFCC00]], [45, 0xFFFF00, [0x5500AA, 0x8800DD, 0x5500AA]]])]: {
-    name: "👑 Vàng Hoàng Gia vs 🟣 Tím Hoàng Gia", icon: "⚜️"
-  },
-  // 19. Đỏ Sẫm Cam vs Xanh Hoàng Gia
-  [JSON.stringify([[60, 0xFFFFFF, [0xFF0000, 0xAA0000, 0xFF5500]], [60, 0xFFD700, [0x1A237E, 0x283593, 0x3949AB]]])]: {
-    name: "🩸 Máu Đỏ vs 🔵 Hoàng Gia", icon: "🏹"
-  },
-  // 20. Tím Đêm vs Xanh Cyan
-  [JSON.stringify([[135, 0xFFCC00, [0x220044, 0x110022]], [135, 0x000000, [0x00E5FF, 0x0099FF]]])]: {
-    name: "🟣 Đêm Tím vs 💎 Cyber Cyan", icon: "🎮"
-  },
-  // 21. Đỏ Thẫm vs Xanh Thép
-  [JSON.stringify([[-45, 0xFFFFFF, [0xCC2200, 0x990000]], [-45, 0xFFFFFF, [0x223355, 0x445577]]])]: {
-    name: "🔴 Đỏ Thẫm vs 🌑 Thép Xanh", icon: "⚔️"
-  },
-  // 22. Cam Lửa vs Xanh Lam
-  [JSON.stringify([[45, 0x000000, [0xFF5500, 0xFFAA00, 0xFF5500]], [45, 0xFFFFFF, [0x0033AA, 0x0066DD, 0x0033AA]]])]: {
-    name: "🔥 Hỏa Diệm vs ❄️ Băng Sương", icon: "☄️"
-  },
-  // 23. Navy vs Vàng
-  [JSON.stringify([[0, 0xFFFFFF, [0x000055, 0x0000AA, 0x000055]], [0, 0x000000, [0xFFCC00, 0xFFFF44, 0xFFCC00]]])]: {
-    name: "⚓ Navy vs 🌟 Vàng Rực", icon: "⭐"
-  },
-  // 24. Cyan vs Vàng
-  [JSON.stringify([[0, 0xFFFFFF, [0x00AAAA, 0x0088BB]], [0, 0x000000, [0xFFDD00, 0xFFBB00]]])]: {
-    name: "🌊 Biển Ban Mai vs 🏜️ Cát Vàng", icon: "🌊"
-  },
-  // 25. Cam Chanh vs Xanh Ngọc Biển
-  [JSON.stringify([[45, 0x000000, [0xFFAA00, 0xFFEE44]], [45, 0xFFFFFF, [0x00B4D8, 0x0077B6]]])]: {
-    name: "🍊 Cam Chanh vs 🌊 Xanh Ngọc Biển", icon: "🌊"
-  },
-  // 26. Hồng Dạ Quang vs Xanh Đậm
-  [JSON.stringify([[45, 0xFFFFFF, [0xFF0077, 0xDD0022]], [45, 0x000000, [0x00FFFF, 0x0088FF]]])]: {
-    name: "💖 Hồng Dạ Quang vs 🔵 Thiên Thanh", icon: "💫"
-  },
-  // 27. Hoàng Hôn vs Đêm Sâu
-  [JSON.stringify([[135, 0xFFFFFF, [0xFF0000, 0x880000, 0xCC2266]], [135, 0xFFFFFF, [0x000044, 0x000088, 0x000044]]])]: {
-    name: "🌇 Chiều Tà vs 🌃 Màn Đêm", icon: "🌆"
-  },
-  // 28. Xanh Bầu Trời vs Vàng Kim
-  [JSON.stringify([[90, 0x000000, [0x88BBDD, 0xFFFFFF, 0x88BBDD]], [90, 0x000000, [0xFFDD00, 0xCC9900, 0xFFDD00]]])]: {
-    name: "🌀 Bầu Trời vs 🌟 Hoàng Kim", icon: "🌤️"
-  },
-  // 29. Hồng Neon vs Cyan Đậm
-  [JSON.stringify([[90, 0xFFFFFF, [0xFF0077, 0xFF6600]], [90, 0x000000, [0x00CCEE, 0x001188]]])]: {
-    name: "💗 Hồng Cyberpunk vs 🌊 Xanh Neon", icon: "🌴"
-  },
-  // 30. Hoàng Hôn Đỏ vs Đêm Tối
-  [JSON.stringify([[135, 0xFFFFFF, [0xFF4400, 0xCC0033, 0xFF4400]], [135, 0xFFFFFF, [0x001166, 0x003399, 0x001166]]])]: {
-    name: "🌇 Hoàng Hôn vs 🌙 Biển Đêm", icon: "🌆"
-  },
-  // 31. Vàng Cyan vs Đỏ Tím
-  [JSON.stringify([[60, 0x000000, [0xFFDD00, 0x00FFFF]], [60, 0x000000, [0xFF0033, 0x6600CC]]])]: {
-    name: "💛 Vàng Cyan vs 💜 Đỏ Tím", icon: "💫"
-  },
-  // 32. Hồng Pastel vs Xanh Pastel
-  [JSON.stringify([[120, 0xAA0055, [0xFFCCDD, 0xFFAABB]], [120, 0xFFFFFF, [0x004499, 0x002266]]])]: {
-    name: "🌸 Hồng Pastel vs 🌊 Xanh Pastel", icon: "💮"
-  },
-  // 33. Hồng Nhạt vs Xanh Da Trời
-  [JSON.stringify([[45, 0x990055, [0xFF99BB, 0xFFBBCC, 0xFFCCDD]], [45, 0xFFFFFF, [0x004499, 0x002266, 0x004499]]])]: {
-    name: "🎀 Bé Gái vs 🍼 Bé Trai", icon: "🧸"
-  },
-  // 34. Tím Lavender vs Xanh Navy
-  [JSON.stringify([[60, 0x000033, [0x9988EE, 0xBBAEFF]], [60, 0x5500AA, [0xFFFFFF, 0xFFFFFF]]])]: {
-    name: "🪻 Tím Lavender vs ⚓ Xanh Navy", icon: "🪻"
-  }
-};
-
-const GOALKEEPER_COLORS = {
-  red: [0, 0xFFFFFF, [0x363636, 0x262626, 0x363636]],
-  blue: [0, 0xFFFFFF, [0x13A720, 0x2FD835, 0x13A720]],
-};
 const GOAL_COMMENTARIES = {
   "-3": [
     "Bàn thắng rút ngắn cách biệt. Tuy nhiên khoảng cách vẫn còn rất lớn.",
@@ -804,11 +377,6 @@ const PENALTY_MISS_COMMENTARIES = [
 ];
 
 const DISCORD_LOG_WEBHOOK = getEnv("DISCORD_LOG_WEBHOOK");
-const DISCORD_WEBHOOK = getEnv("DISCORD_WEBHOOK");
-const DISCORD_STATS_WEBHOOK = getEnv("DISCORD_STATS_WEBHOOK");
-// ⚠️ WEBHOOK TỔNG KẾT THÁNG: Điền URL webhook riêng để nhận báo cáo & file tổng kết cuối tháng
-const DISCORD_MONTHLY_WEBHOOK = getEnv("DISCORD_MONTHLY_WEBHOOK");
-// ⚠️ WEBHOOK BÁO CÁO LỖI: Dùng cùng DISCORD_WEBHOOK hoặc thay bằng webhook riêng nếu muốn kênh riêng
 const DISCORD_REPORT_WEBHOOK = getEnv("DISCORD_REPORT_WEBHOOK");
 const STADIUM_TRAINING = '{"name": "Practice","width": 250,"height": 250,"cameraWidth": 0,"cameraHeight": 0,"maxViewWidth": 0,"cameraFollow": "ball","spawnDistance": 170,"redSpawnPoints": [],"blueSpawnPoints": [],"kickOffReset": "partial","bg": {"color": "718C5A","type": "grass","height": 150,"width": 150,"cornerRadius": 0,"kickOffRadius": 0},"traits": {"ballArea": {"vis": false,"bCoef": 1,"cMask": ["ball"]},"goalPost": {"radius": 8,"invMass": 0,"bCoef": 0.5},"goalNet": {"vis": true,"bCoef": 0.1,"cMask": ["ball"]},"kickOffBarrier": {"vis": false,"bCoef": 0.1,"cGroup": ["redKO","blueKO"],"cMask": ["red","blue"]},"line": {"vis": true,"bCoef": 0,"cMask": [""]}},"vertexes": [],"segments": [],"goals": [],"discs": [],"planes": [{"normal": [0,-1],"dist": -200},{"normal": [0,1],"dist": -200},{"normal": [-1,0],"dist": -200},{"normal": [1,0],"dist": -200},{"normal": [0,-1],"dist": -150,"trait": "ballArea"},{"normal": [0,1],"dist": -150,"trait": "ballArea"},{"normal": [-1,0],"dist": -150,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea"},{"normal": [1,0],"dist": -150,"bCoef": 1,"cMask": ["ball"],"trait": "ballArea"}],"joints": [],"playerPhysics": {"radius": 15.5,"bCoef": 0.35,"invMass": 0.5,"damping": 0.96,"cGroup": ["red","blue"],"acceleration": 0.118,"gravity": [0,0],"kickingAcceleration": 0.083,"kickingDamping": 0.96,"kickStrength": 4.7,"kickback": 0},"ballPhysics": {"radius": 6,"bCoef": 0.468,"cMask": ["all"],"damping": 0.99,"invMass": 1.4,"gravity": [0,0],"color": "BDFF80","cGroup": ["ball"],"canBeStored": true},"canBeStored": true}';
 const STADIUM_1v1 = '{"name":"VHC - Solo","width":480,"height":230,"bg":{"type":"grass","width":400,"height":200,"kickOffRadius":80,"color":"718B5B","cornerRadius":0},"vertexes":[{"x":-401.4,"y":-200,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":401.4,"y":-200,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":401.4,"y":200,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":-401.4,"y":200,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":0,"y":200,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":0,"y":-200,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":0,"y":-80,"cMask":["red","blue"],"cGroup":["redKO","blueKO"],"color":"FFFFFF"},{"x":0,"y":80,"cMask":["red","blue"],"cGroup":["redKO","blueKO"],"color":"FFFFFF"},{"x":-400,"y":70,"cMask":[],"cGroup":[],"color":"FF9494"},{"x":-400,"y":-70,"cMask":[],"cGroup":[],"color":"FF9494"},{"x":400,"y":-70,"cMask":[],"cGroup":[],"color":"a3baff"},{"x":400,"y":70,"cMask":[],"cGroup":[],"color":"a3baff"},{"x":0,"y":230,"cMask":[],"cGroup":[]},{"x":0,"y":-230,"cMask":[],"cGroup":[]},{"x":436.4,"y":-70,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":436.4,"y":70,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":-436.4,"y":-70,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":-436.4,"y":70,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":0,"y":-1.5,"cMask":[],"cGroup":[]},{"x":0,"y":1.5,"cMask":[],"cGroup":[]},{"x":400,"y":-135,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":400,"y":135,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":-400,"y":-135,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":-400,"y":135,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":-400,"y":-201.4,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":400,"y":-201.4,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":400,"y":201.4,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":-400,"y":201.4,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":435,"y":-71.4,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":435,"y":71.4,"cMask":[],"cGroup":[],"color":"ffffff"},{"x":-435,"y":-71.4,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":-435,"y":71.4,"cMask":[],"cGroup":[],"color":"FFFFFF"},{"x":-51.373999999999995,"y":-24.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":-37.498999999999995,"y":-24.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":-34.04599999999999,"y":11.077999999999971,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":-30.96799999999999,"y":-24.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":-17.09299999999999,"y":-24.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":-23.78800000000001,"y":26.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":-43.772999999999996,"y":26.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":-14.873999999999995,"y":-24.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":-1.7179999999999893,"y":-24.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":-1.7179999999999893,"y":-6.202999999999999,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":2.218999999999994,"y":-6.202999999999999,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":2.218999999999994,"y":-24.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":15.376000000000005,"y":-24.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":15.376000000000005,"y":26.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":2.218999999999994,"y":26.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":2.218999999999994,"y":5.0470000000000255,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":-1.7179999999999893,"y":5.0470000000000255,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":-1.7179999999999893,"y":26.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":-14.873999999999995,"y":26.297,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":35.623999999999995,"y":-25.359,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":45.218,"y":-23.112,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":50.187,"y":-17.51,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":51.373999999999995,"y":-7.071999999999999,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":51.373999999999995,"y":-2.2660000000000204,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":38.218,"y":-2.2660000000000204,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":37.79600000000001,"y":-15.846,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":35.93700000000001,"y":-16.797,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":33.873999999999995,"y":-15.640999999999998,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":33.873999999999995,"y":17.672,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":35.84299999999999,"y":18.797,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":37.765,"y":17.669,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":38.218,"y":6.0160000000000196,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":51.373999999999995,"y":6.0160000000000196,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":50.265,"y":19.128,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":45.358999999999995,"y":24.887,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":35.998999999999995,"y":27.359,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":26.46799999999999,"y":25.266,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":21.498999999999995,"y":19.469,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":20.656000000000006,"y":-14.655999999999999,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":22.889999999999986,"y":-19.922,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"},{"x":28.045999999999992,"y":-23.906,"cMask":[],"cGroup":[],"bCoef":0,"color":"ffffff"}],"segments":[{"v0":5,"v1":6,"color":"FFFFFF","bCoef":0,"cMask":[],"cGroup":[]},{"v0":4,"v1":7,"color":"FFFFFF","bCoef":0,"cMask":[],"cGroup":[]},{"v0":6,"v1":13,"vis":false,"bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO","blueKO"]},{"v0":7,"v1":12,"vis":false,"bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO","blueKO"]},{"v0":6,"v1":7,"curve":180,"color":"FFFFFF","bCoef":0.1,"cMask":["red","blue"],"cGroup":["redKO"],"curveF":6.123233995736766e-17},{"v0":7,"v1":6,"curve":180,"color":"FFFFFF","bCoef":0.1,"cMask":["red","blue"],"cGroup":["blueKO"],"curveF":6.123233995736766e-17},{"v0":18,"v1":19,"curve":180,"color":"626262","bCoef":0,"cMask":[],"curveF":6.123233995736766e-17},{"v0":19,"v1":18,"curve":180,"color":"626262","bCoef":0,"cMask":[],"curveF":6.123233995736766e-17},{"v0":21,"v1":20,"curve":150,"color":"ffffff","bCoef":0,"cMask":[],"curveF":0.2679491924311227},{"v0":22,"v1":23,"curve":150,"color":"ffffff","bCoef":0,"cMask":[],"curveF":0.2679491924311227},{"v0":10,"v1":14,"color":"ffffff","bCoef":0.1,"cMask":["ball"],"bias":-10},{"v0":28,"v1":29,"color":"ffffff","bCoef":0.1,"cMask":["ball"],"bias":-10},{"v0":15,"v1":11,"color":"ffffff","bCoef":0.1,"cMask":["ball"],"bias":-10},{"v0":8,"v1":17,"color":"FFFFFF","bCoef":0.1,"cMask":["ball"],"bias":-10},{"v0":31,"v1":30,"color":"FFFFFF","bCoef":0.1,"cMask":["ball"],"bias":-10},{"v0":16,"v1":9,"color":"FFFFFF","bCoef":0.1,"cMask":["ball"],"bias":-10},{"v0":9,"v1":8,"color":"FF9494","bCoef":0,"cMask":[]},{"v0":10,"v1":11,"color":"a3baff","bCoef":0,"cMask":[]},{"v0":0,"v1":1,"color":"FFFFFF","cMask":["ball"],"bias":-10},{"v0":25,"v1":10,"color":"FFFFFF","cMask":["ball"],"bias":-10},{"v0":11,"v1":26,"color":"FFFFFF","cMask":["ball"],"bias":-10},{"v0":2,"v1":3,"color":"FFFFFF","cMask":["ball"],"bias":-10},{"v0":27,"v1":8,"color":"FFFFFF","cMask":["ball"],"bias":-10},{"v0":9,"v1":24,"color":"FFFFFF","cMask":["ball"],"bias":-10},{"v0":32,"v1":33,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":33,"v1":34,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":34,"v1":35,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":35,"v1":36,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":36,"v1":37,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":37,"v1":38,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":38,"v1":32,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":39,"v1":40,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":40,"v1":41,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":41,"v1":42,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":42,"v1":43,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":43,"v1":44,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":44,"v1":45,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":45,"v1":46,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":46,"v1":47,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":47,"v1":48,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":48,"v1":49,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":49,"v1":50,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":50,"v1":39,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":51,"v1":52,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":52,"v1":53,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":53,"v1":54,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":54,"v1":55,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":55,"v1":56,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":56,"v1":57,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":57,"v1":58,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":58,"v1":59,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":59,"v1":60,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":60,"v1":61,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":61,"v1":62,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":62,"v1":63,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":63,"v1":64,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":64,"v1":65,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":65,"v1":66,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":66,"v1":67,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":67,"v1":68,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":68,"v1":69,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":69,"v1":70,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":70,"v1":71,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":71,"v1":72,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]},{"v0":72,"v1":51,"color":"ffffff","bCoef":0,"cGroup":[],"cMask":[]}],"planes":[{"normal":[0,1],"dist":-230,"bCoef":0},{"normal":[0,-1],"dist":-230,"bCoef":0},{"normal":[1,0],"dist":-480,"bCoef":0},{"normal":[-1,0],"dist":-480,"bCoef":0}],"goals":[{"p0":[-407.9,70],"p1":[-407.9,-70],"team":"red"},{"p0":[407.9,70],"p1":[407.9,-70],"team":"blue"}],"discs":[{"radius":5.4,"invMass":0,"pos":[-400,-70],"color":"FFFFFF"},{"radius":5.4,"invMass":0,"pos":[-400,70],"color":"FFFFFF"},{"radius":5.4,"invMass":0,"pos":[400,-70],"color":"ffffff"},{"radius":5.4,"invMass":0,"pos":[400,70],"color":"ffffff"},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false},{"radius":6,"invMass":0,"pos":[10000,10000],"color":"FF0000","bCoef":0,"cMask":[],"cGroup":[],"vis":false}],"playerPhysics":{"bCoef":0,"acceleration":0.11,"kickingAcceleration":0.083,"kickStrength":4.4},"ballPhysics":{"radius":5.8,"invMass":1.55,"pos":[0,0],"color":"BDFF80","bCoef":0.412,"cGroup":["ball","kick","score"]},"traits":{},"joints":[],"redSpawnPoints":[],"blueSpawnPoints":[],"canBeStored":false}';
@@ -889,6 +457,8 @@ class PlayerReport {
     this.games = 0;
     this.motms = 0;
     this.points = 0;
+    this.elo = 1200;
+    this.peakElo = 1200;
     this.auth = null;
     if (player !== null) {
       Object.assign(this, player);
@@ -1028,15 +598,6 @@ class Game {
     this.matchDuration = 0;
   }
 };
-class BallColor {
-  constructor() {
-    this.index = 0;
-  }
-  getColor() {
-    this.index++;
-    return BALL_COLORS[this.index % BALL_COLORS.length];
-  }
-}
 class Surrender {
   constructor() {
     this.votes = [new Set, new Set];
@@ -1107,17 +668,13 @@ var commands = {
   lock: [lockFunc, ["rand", "pick"], ROLE.ADMIN, false],
   unlock: [unlockFunc, ["rand", "pick"], ROLE.ADMIN, false],
   assigncap: [assignCaptainFunc, ["pick"], ROLE.ADMIN, false],
-  buff: [buffStarFunc, ["rand", "pick"], ROLE.SUPER_ADMIN, false],
-  seteffect: [setEffectFunc, ["rand", "pick"], ROLE.PLAYER, false],
-  effects: [listEffectsFunc, ["rand", "pick"], ROLE.PLAYER, false],
-  testdiscord: [testDiscordFunc, ["rand", "pick"], ROLE.SUPER_ADMIN, false],
+  kit: [kitFunc, ["rand", "pick"], ROLE.PLAYER, false],
+  kt: [kitFunc, ["rand", "pick"], ROLE.PLAYER, false],
   top: [checkTopFunc, ["rand", "pick"], ROLE.PLAYER, false],
-  resetday: [resetDayFunc, ["rand", "pick"], ROLE.SUPER_ADMIN, false],
   report: [reportFunc, ["rand", "pick"], ROLE.PLAYER, false], // Lệnh báo cáo lỗi room
-  role: [roleFunc, ["rand", "pick"], ROLE.PLAYER, false], // Lệnh xem danh sách role
-  clan: [clanFunc, ["rand", "pick"], ROLE.PLAYER, false],
-  huongdan: [huongdanFunc, ["rand", "pick"], ROLE.PLAYER, false],
+
   web: [webFunc, ["rand", "pick"], ROLE.PLAYER, false],
+  link: [linkFunc, ["rand", "pick"], ROLE.PLAYER, false],
   t: [teamChatFunc, ["rand", "pick"], ROLE.PLAYER, false],
 };
 var identities = {};
@@ -1271,7 +828,10 @@ var winningStreak = 0;
 var prevWinner = 1;
 var pickTurn = 0;
 var captains = { 1: 0, 2: 0 };
-var kits = { red: null, blue: null };
+var kitLockedByTeam = { 1: false, 2: false };
+var lastPreMatchKitTimeByTeam = { 1: 0, 2: 0 };
+const RS_KIT_EARLY_WINDOW_SECONDS = 30;
+const RS_KIT_PREMATCH_COOLDOWN_MS = 15000;
 var prevScore = null;
 var predictions = {};
 var warnings = (() => {
@@ -1344,9 +904,7 @@ var timeouts = {
   toQuitAfk: {},
 };
 var selectedCaptain = null;
-var quotes = [];
 var currentStadium = null;
-var ballColor = new BallColor();
 
 var room = HBInit({
   roomName: ROOM_NAME,
@@ -1357,18 +915,34 @@ var room = HBInit({
   token: window.HAXBALL_TOKEN // <--- SỬA LẠI ĐÚNG NHƯ THẾ NÀY
 });
 
-// ==========================================
-// HỆ THỐNG CLAN (BANG HỘI)
-// ==========================================
-let clans = JSON.parse(localStorage.getItem("haxball_clans") || "{}");
-let clanProposals = JSON.parse(localStorage.getItem("haxball_clan_proposals") || "{}");
+// Shared RS LOR cosmetics/effect engine (self-contained inside ./rs/)
+const rsGameState = typeof require === "function" ? require("./rs/gameState") : null;
+const rsSettings = typeof require === "function" ? require("./rs/settings") : null;
+const rsGoalEffect = typeof require === "function" ? require("./rs/goalEffect") : null;
+const rsKitEffect = typeof require === "function" ? require("./rs/kitEffect") : null;
+const rsRoomEntry = typeof require === "function" ? require("./rs/roomEntry") : null;
+const rsUtils = typeof require === "function" ? require("./rs/utils") : null;
+if (rsGameState) rsGameState.room = room;
 
-function saveClans() {
-  localStorage.setItem("haxball_clans", JSON.stringify(clans));
-  if (typeof scheduleClanSync === "function") scheduleClanSync();
+function syncRsPenaltyFlag() {
+  if (rsGameState) rsGameState.isTakingPenalty = Boolean(typeof isTakingPenalty !== "undefined" && isTakingPenalty);
 }
-function saveClanProposals() {
-  localStorage.setItem("haxball_clan_proposals", JSON.stringify(clanProposals));
+
+function cleanupEffectDiscs() {
+  if (rsGoalEffect && typeof rsGoalEffect.cleanupEffects === "function") {
+    rsGoalEffect.cleanupEffects(true);
+  }
+  if (rsKitEffect && typeof rsKitEffect.cleanupKitEffects === "function") {
+    rsKitEffect.cleanupKitEffects(true);
+  }
+}
+
+function applyCurrentTeamKits() {
+  if (!rsGameState || typeof room === "undefined" || !room.setTeamColors) return;
+  const r = rsGameState.currentRedKit;
+  const b = rsGameState.currentBlueKit;
+  if (r) room.setTeamColors(1, r.angle, r.textColor, r.colors);
+  if (b) room.setTeamColors(2, b.angle, b.textColor, b.colors);
 }
 
 function getUtf8ByteLength(str) {
@@ -1442,141 +1016,6 @@ function paginateItems(items, rawPage, perPage) {
   let page = (!isNaN(parsed) && parsed >= 1) ? Math.min(parsed, totalPages) : 1;
   let startIndex = (page - 1) * perPage;
   return { page, totalPages, startIndex, slice: items.slice(startIndex, startIndex + perPage) };
-}
-
-const CLAN_DEFAULT_ELO = 1200;
-const CLAN_LEAVE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
-const CLAN_INACTIVE_DAYS = 30;
-const CLAN_PRESTIGE_STEP_EXP = 5000;
-const CLAN_LEVELS = [
-  { level: 1, exp: 0, maxMembers: 10, maxRivals: 1, unlock: "Tag [TAG], Clan War tính Elo (>=5 TV)" },
-  { level: 2, exp: 300, maxMembers: 14, maxRivals: 1, unlock: "Lời chào Clan (!clan motd)" },
-  { level: 3, exp: 800, maxMembers: 18, maxRivals: 1, unlock: "Đổi màu chat Clan (!clan doimau)" },
-  { level: 4, exp: 1600, maxMembers: 22, maxRivals: 1, unlock: "Đổi icon Clan (!clan doiicon)" },
-  { level: 5, exp: 2800, maxMembers: 26, maxRivals: 1, unlock: "Áo đấu Clan (!clan ao)" },
-  { level: 6, exp: 4500, maxMembers: 30, maxRivals: 1, unlock: "Tự duyệt tuyển theo sao (!clan tuyen)" },
-  { level: 7, exp: 6500, maxMembers: 34, maxRivals: 2, unlock: "Khung Tag đặc biệt (!clan khung)" },
-  { level: 8, exp: 9000, maxMembers: 38, maxRivals: 2, unlock: "Hiệu ứng bàn thắng Clan (!clan hieuung)" },
-  { level: 9, exp: 12000, maxMembers: 42, maxRivals: 3, unlock: "Tối đa 3 kẻ thù + Huy hiệu cấp trên BXH" },
-  { level: 10, exp: 16000, maxMembers: 50, maxRivals: 3, unlock: "Clan Huyền Thoại + Vinh danh đầu trận & Cấp vô hạn (+5.000 EXP/cấp)" },
-];
-const CLAN_FRAMES = {
-  default: ["[", "]"],
-  bold: ["【", "】"],
-  corner: ["『", "』"],
-  angle: ["⟨", "⟩"],
-  guillemet: ["«", "»"],
-};
-var activeMatchTeamClans = { 1: null, 2: null };
-
-function getClanLevelByExp(exp) {
-  let e = Math.max(0, Number(exp) || 0);
-  if (e >= CLAN_LEVELS[CLAN_LEVELS.length - 1].exp) {
-    return 10 + Math.floor((e - CLAN_LEVELS[CLAN_LEVELS.length - 1].exp) / CLAN_PRESTIGE_STEP_EXP);
-  }
-  for (let i = CLAN_LEVELS.length - 1; i >= 0; i--) {
-    if (e >= CLAN_LEVELS[i].exp) return CLAN_LEVELS[i].level;
-  }
-  return 1;
-}
-
-function getClanLevel(c) {
-  return Math.max((c && c.level) || 1, getClanLevelByExp((c && c.exp) || 0));
-}
-
-function getClanMaxMembers(level) {
-  if (level >= 10) return CLAN_LEVELS[9].maxMembers;
-  return CLAN_LEVELS[Math.max(1, level) - 1].maxMembers;
-}
-
-function getClanMaxRivals(level) {
-  if (level >= 10) return CLAN_LEVELS[9].maxRivals;
-  return CLAN_LEVELS[Math.max(1, level) - 1].maxRivals;
-}
-
-function getClanNextLevelExp(level) {
-  if (level < 10) return CLAN_LEVELS[level].exp;
-  return CLAN_LEVELS[9].exp + (level - 9) * CLAN_PRESTIGE_STEP_EXP;
-}
-
-function getClanLevelBadge(level) {
-  if (level >= 10) return "👑";
-  if (level >= 9) return "💠";
-  if (level >= 7) return "⭐";
-  if (level >= 5) return "🔹";
-  return "";
-}
-
-function getClanFramePair(c) {
-  let key = (c && c.frame && CLAN_FRAMES[c.frame]) ? c.frame : "default";
-  return CLAN_FRAMES[key];
-}
-
-function formatClanTagDisplay(tag, c) {
-  let [open, close] = getClanFramePair(c);
-  let icon = (c && c.icon) ? c.icon : "";
-  return `${open}${icon}${tag}${close}`;
-}
-
-function getClanLeaveCooldownRemaining(stats) {
-  if (!stats || !stats.clanLeftAt) return 0;
-  return Math.max(0, CLAN_LEAVE_COOLDOWN_MS - (Date.now() - stats.clanLeftAt));
-}
-
-function formatDurationShort(ms) {
-  let totalMin = Math.max(1, Math.ceil(ms / 60000));
-  let h = Math.floor(totalMin / 60);
-  let m = totalMin % 60;
-  return h > 0 ? `${h}g ${m}p` : `${m}p`;
-}
-
-function colorDistanceRgb(c1, c2) {
-  let r1 = (c1 >> 16) & 0xFF, g1 = (c1 >> 8) & 0xFF, b1 = c1 & 0xFF;
-  let r2 = (c2 >> 16) & 0xFF, g2 = (c2 >> 8) & 0xFF, b2 = c2 & 0xFF;
-  return Math.hypot(r1 - r2, g1 - g2, b1 - b2);
-}
-
-function findContrastingKit(primaryHex) {
-  for (let i = 0; i < TEAM_COLORS.length; i++) {
-    let candidate = TEAM_COLORS[i][1];
-    if (colorDistanceRgb(primaryHex, candidate[2][0]) >= 160) return candidate;
-  }
-  return TEAM_COLORS[0][1];
-}
-
-function applyClanKits(redClanTag, blueClanTag) {
-  if (!stadium || stadium.name !== "5v5") return;
-  let c1 = (redClanTag && clans[redClanTag]) ? clans[redClanTag] : null;
-  let c2 = (blueClanTag && clans[blueClanTag]) ? clans[blueClanTag] : null;
-  let k1 = (c1 && getClanLevel(c1) >= 5 && c1.kit && Array.isArray(c1.kit.colors) && c1.kit.colors.length > 0)
-    ? [c1.kit.angle || 0, c1.kit.textColor ?? 0xFFFFFF, c1.kit.colors]
-    : null;
-  let k2 = (c2 && getClanLevel(c2) >= 5 && c2.kit && Array.isArray(c2.kit.colors) && c2.kit.colors.length > 0)
-    ? [c2.kit.angle || 0, c2.kit.textColor ?? 0xFFFFFF, c2.kit.colors]
-    : null;
-  if (!k1 && !k2) return;
-
-  if (k1 && k2) {
-    kits.red = k1;
-    kits.blue = (colorDistanceRgb(k1[2][0], k2[2][0]) < 130) ? findContrastingKit(k1[2][0]) : k2;
-  } else if (k1) {
-    kits.red = k1;
-    if (!kits.blue || colorDistanceRgb(k1[2][0], kits.blue[2][0]) < 130) {
-      kits.blue = findContrastingKit(k1[2][0]);
-    }
-  } else {
-    kits.blue = k2;
-    if (!kits.red || colorDistanceRgb(k2[2][0], kits.red[2][0]) < 130) {
-      kits.red = findContrastingKit(k2[2][0]);
-    }
-  }
-
-  room.setTeamColors(1, ...kits.red);
-  room.setTeamColors(2, ...kits.blue);
-  room.sendAnnouncement(
-    `👕 Áo đấu Clan: ${k1 ? `[${redClanTag}]` : "Mặc định"} 🆚 ${k2 ? `[${blueClanTag}]` : "Mặc định"}`,
-    null, 0x00FFFF, "small-bold", 0
-  );
 }
 
 var prevWinner = 1;
@@ -1728,104 +1167,6 @@ setInterval(() => {
     pStats.meanPosition = pStats.positionSum / pStats.positionTicks;
   }
 }, 1000);
-function getVotesNeeded() {
-  if (!stadium || !stadium.name) return 6; // Đề phòng lỗi chưa tải map
-  if (stadium.name.includes("1v1")) return 2;
-  if (stadium.name.includes("3v3")) return 3;
-  return 6; // Các map còn lại (5v5...)
-}
-
-function setEffectFunc(value, player) {
-  let auth = getAuth(player.id);
-  if (!auth) return false;
-
-  let stats = getStats(auth);
-  let points = stats.points || 0;
-  let isSuperAdmin = isSuperAdminPlayer(player, auth);
-
-  // 🛑 CHỐT CHẶN: Dưới 50 sao chưa mở bậc chọn hiệu ứng
-  if (!isSuperAdmin && points < EFFECT_TIERS[0].minPoints) {
-    room.sendAnnouncement(`❌ Cần ${EFFECT_TIERS[0].minPoints}★ để tự chọn hiệu ứng (hiện có: ${points}★). Gõ !effects để xem lộ trình mở khóa.`, player.id, 0xFF4444, "bold", 1);
-    return false;
-  }
-
-  if (!value || value.trim() === "") {
-    room.sendAnnouncement("Cú pháp: !seteffect <số|random> (xem số bằng !effects).", player.id, 0x00FFFF, "bold", 1);
-    return false;
-  }
-
-  let unlocked = getUnlockedEffectIds(points, isSuperAdmin);
-
-  if (value.toLowerCase() === "random") {
-    stats.effectId = -1;
-    delete stats.auth;
-    localStorage.setItem(auth, JSON.stringify(stats));
-    invalidatePlayerStatsCache();
-    room.sendAnnouncement(`🎲 Đã đặt hiệu ứng ghi bàn về NGẪU NHIÊN (trong ${unlocked.length} hiệu ứng đã mở).`, player.id, GREEN);
-    return false;
-  }
-
-  let effectId = parseInt(value);
-  if (isNaN(effectId) || effectId < 0 || effectId >= EFFECT_NAMES.length) {
-    room.sendAnnouncement(`Vui lòng nhập ID từ 0 đến ${EFFECT_NAMES.length - 1}, hoặc 'random'. Gõ !effects để xem danh sách.`, player.id, RED);
-    return false;
-  }
-
-  let tier = getEffectTierById(effectId);
-  if (!isSuperAdmin && points < tier.minPoints) {
-    room.sendAnnouncement(`🔒 [${effectId}] ${EFFECT_NAMES[effectId]} thuộc bậc ${tier.icon} ${tier.name} — cần ${tier.minPoints}★ (hiện có: ${points}★).`, player.id, 0xFF4444, "bold", 1);
-    return false;
-  }
-
-  stats.effectId = effectId;
-  delete stats.auth;
-  localStorage.setItem(auth, JSON.stringify(stats));
-  invalidatePlayerStatsCache();
-
-  let effectName = EFFECT_NAMES[effectId];
-  room.sendAnnouncement(`✅ Đã chọn hiệu ứng [${effectId}] ${effectName} (${tier.icon} ${tier.name}).`, player.id, GREEN, "bold", 2);
-
-  return false;
-}
-
-function listEffectsFunc(value, player) {
-  let auth = getAuth(player.id);
-  if (!auth) return false;
-
-  let stats = getStats(auth);
-  let points = stats.points || 0;
-  let isSuperAdmin = isSuperAdminPlayer(player, auth);
-  let unlocked = getUnlockedEffectIds(points, isSuperAdmin);
-
-  if (!isSuperAdmin && points < EFFECT_TIERS[0].minPoints) {
-    let curName = "Chưa mở";
-    if (points >= STARTER_EFFECTS[0].minPoints) {
-      for (let i = 0; i < STARTER_EFFECTS.length; i++) {
-        if (points >= STARTER_EFFECTS[i].minPoints) curName = STARTER_EFFECTS[i].name;
-      }
-    }
-    room.sendAnnouncement(`✨ KHO HIỆU ỨNG (${points}★ — Hiện tại: ${curName}) — Tự chọn từ 50★:`, player.id, YELLOW, "bold", 0);
-    room.sendAnnouncement("🌱 Tân Thủ (tự mở): 5★ Tia Sáng • 15★ Pháo Giấy • 25★ Nhảy Mừng • 35★ Vòng Sáng Đội", player.id, 0x90EE90, "small-bold", 0);
-  } else {
-    room.sendAnnouncement(`✨ KHO HIỆU ỨNG (${unlocked.length}/${EFFECT_NAMES.length} đã mở | ${points}★) — Chọn: !seteffect <ID|random>`, player.id, YELLOW, "bold", 0);
-  }
-
-  for (let i = 0; i < EFFECT_TIERS.length; i++) {
-    let tier = EFFECT_TIERS[i];
-    let isUnlocked = isSuperAdmin || points >= tier.minPoints;
-    let status = isUnlocked ? "✅" : "🔒";
-    let items = tier.ids.map(id => `[${id}] ${EFFECT_NAMES[id]}`).join(" • ");
-    room.sendAnnouncement(
-      `${status} ${tier.icon} ${tier.name} (${tier.minPoints}★): ${items}`,
-      player.id,
-      isUnlocked ? 0x00FFFF : 0xB0BEC5,
-      "small-bold",
-      0
-    );
-  }
-  return false;
-}
-
 
 room.setTeamsLock(1);
 room.setKickRateLimit(6, 0, 0);
@@ -1849,8 +1190,11 @@ setInterval(() => {
 
 // 🌐 THÔNG BÁO LINK WEB ĐỊNH KỲ (Mỗi 20 phút)
 setInterval(() => {
-  if (!WEB_API_URL || room.getPlayerList().length === 0) return;
-  room.sendAnnouncement(`🌐 Xem BXH, Rank Card, Copy hiệu ứng & tạo lệnh Clan tại: ${WEB_API_URL} (gõ !web)`, null, 0x00E5FF, "small-bold", 0);
+  if (!WEB_SITE_URL || room.getPlayerList().length === 0) return;
+  room.sendAnnouncement(
+    `🌐 Web HAXLOR (${WEB_SITE_URL}) — Đăng ký tài khoản & gõ "!link <mã>" để nhận Xu, Battle Pass, Shop & Clan dùng chung cả 5v5 và 6v6! (gõ !web)`,
+    null, 0x00E5FF, "small-bold", 0
+  );
 }, 20 * 60 * 1000);
 
 async function loadStadium(name) {
@@ -1868,22 +1212,47 @@ async function loadStadium(name) {
 
   room.stopGame();
 
-  // Load nguyên bản chuỗi JSON của map
-  room.setCustomStadium(_stadium[0]);
+  // Phân tích Stadium và đệm thêm disc ảo 30..79 cho hiệu ứng bàn thắng RS LOR (giữ nguyên toàn bộ hình học & vật lý sân)
+  let parsedStadium = JSON.parse(_stadium[0]);
+  if (name !== "training" && name !== "penalty") {
+    if (!Array.isArray(parsedStadium.discs)) parsedStadium.discs = [];
+    while (parsedStadium.discs.length < 80) {
+      parsedStadium.discs.push({
+        pos: [10000, 10000],
+        radius: 0,
+        invMass: 0,
+        bCoef: 0,
+        cMask: [],
+        cGroup: [],
+        color: "transparent"
+      });
+    }
+    room.setCustomStadium(JSON.stringify(parsedStadium));
+  } else {
+    room.setCustomStadium(_stadium[0]);
+  }
   room.setScoreLimit(_stadium[1]);
   room.setTimeLimit(_stadium[2]);
 
   currentStadium = name;
   stadium.name = name;
 
-  // Phân tích Stadium mới để lấy thông số phục vụ cho logic của Bot
-  let parsedStadium = JSON.parse(_stadium[0]);
   if (parsedStadium.goals && parsedStadium.goals.length != 0) {
     stadium.goalLine.x = Math.abs(parsedStadium.goals[0].p0[0]);
     stadium.goalLine.y = Math.abs(parsedStadium.goals[0].p0[1]);
   };
   stadium.ballRadius = (parsedStadium.ballPhysics && parsedStadium.ballPhysics.radius) || 10;
   stadium.playerRadius = (parsedStadium.playerPhysics && parsedStadium.playerPhysics.radius) || 15;
+
+  if (rsSettings) {
+    rsSettings.mapBounds.x = stadium.goalLine.x || (parsedStadium.bg && parsedStadium.bg.width) || 800;
+    rsSettings.mapBounds.y = (parsedStadium.bg && parsedStadium.bg.height) || 350;
+    rsSettings.defaults.playerRadius = stadium.playerRadius;
+    rsSettings.defaults.ballRadius = stadium.ballRadius;
+  }
+  if (name !== "penalty") {
+    applyCurrentTeamKits();
+  }
 
   if (name === "training") {
     isPicking = false;
@@ -2007,16 +1376,6 @@ function getTag(name) {
   return "@" + name.replace(/ /g, "_");
 }
 
-// Tính độ dài chuỗi bằng thuật toán nội suy (Cực nhẹ, RAM tốn 0 MB)
-function getDisplayLength(string) {
-  let len = 0;
-  for (let i = 0; i < string.length; i++) {
-    // Ký tự thường tính 1, ký tự Kanji/Emoji/Có dấu tính 1.8
-    len += string.charCodeAt(i) > 255 ? 1.8 : 1;
-  }
-  return Math.round(len);
-}
-
 function getRandomInt(rangeEnd) {
   return Math.floor(Math.random() * rangeEnd);
 }
@@ -2048,50 +1407,6 @@ async function sendLogWebhook(msg) {
     });
   } catch (error) {
     return;
-  };
-}
-
-// Gửi thông báo và File Replay lên Discord
-async function sendWebhook(title, content, fields, attachments) {
-  if (!DISCORD_WEBHOOK) return;
-  try {
-    await fetch(DISCORD_WEBHOOK, {
-      method: "POST",
-      body: JSON.stringify({
-        embeds: [{
-          color: 1752220,
-          title: title,
-          description: content,
-          fields: fields,
-        }],
-      }),
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-  } catch (error) {
-    console.error("Lỗi gửi text webhook: ", error);
-    return;
-  };
-
-  if (!attachments) return;
-
-  for (let i = 0; i < attachments.length; i++) {
-    let attachment = attachments[i];
-    if (!attachment[1]) continue;
-
-    let form = new FormData();
-    form.append(`files[${i}]`, new Blob([attachment[1]]), attachment[0]);
-
-    // ĐÃ THÊM TRY...CATCH BẢO VỆ CHỐNG SẬP ROOM
-    try {
-      await fetch(DISCORD_WEBHOOK, {
-        method: "POST",
-        body: form,
-      });
-    } catch (error) {
-      console.error("Mạng lag, gửi file Replay thất bại nhưng room vẫn an toàn!", error);
-    }
   };
 }
 
@@ -2284,10 +1599,10 @@ function getBestSpectatorByStats() {
   let bestPlayer = null;
   let highest = -1;
   for (const player of getSpectators()) {
-    let stats = getStats(getAuth(player.id));
-    if (stats.points < highest) continue;
+    let elo = getPlayerElo(getStats(getAuth(player.id)));
+    if (elo < highest) continue;
     bestPlayer = player;
-    highest = stats.points;
+    highest = elo;
   };
   return bestPlayer;
 }
@@ -2310,2925 +1625,24 @@ function resizePlayers() {
   };
 }
 
-function setRandomColors() {
-  let randomIndex;
-  do {
-    randomIndex = getRandomInt(TEAM_COLORS.length);
-  } while (colorHistory.includes(randomIndex));
-
-  colorHistory.push(randomIndex);
-  if (colorHistory.length > HISTORY_LIMIT) colorHistory.shift();
-
-  let colors = TEAM_COLORS[randomIndex];
-
-  kits.red = colors[0];
-  kits.blue = colors[1];
-
-  room.setTeamColors(1, ...colors[0]);
-  room.setTeamColors(2, ...colors[1]);
-
-  // --- THÔNG BÁO TỐI GIẢN (KHÔNG DELAY) ---
-  if (stadium.name === "5v5") {
-    let colorString = JSON.stringify(colors);
-    let special = SPECIAL_MATCHES[colorString];
-    let normal = NORMAL_MATCHES[colorString];
-
-    if (special) {
-      room.sendAnnouncement(`${special.icon} SPECIAL MATCH: ${special.name} ${special.icon}`, null, special.color, "bold", 2);
-    } else if (normal) {
-      room.sendAnnouncement(`${normal.icon} Chủ đề trận đấu: ${normal.name} ${normal.icon}`, null, 0x00FFFF, "bold", 1);
-    }
-  }
-}
-function huongdanFunc(value, player) {
-  const guideUrl = WEB_API_URL ? `${WEB_API_URL}/clans` : "https://huongdanhethongclan.netlify.app/";
-  let msg = `📖 CẨM NANG HƯỚNG DẪN HỆ THỐNG CLAN:\n👉 Truy cập ngay: ${guideUrl}`;
-  // Gửi thông báo riêng cho người gõ lệnh với màu Xanh Cyan nổi bật
-  room.sendAnnouncement(msg, player.id, 0x00FFFF, "bold", 2);
-  return false;
-}
 function webFunc(value, player) {
-  if (!WEB_API_URL) {
+  if (!WEB_SITE_URL) {
     room.sendAnnouncement("❌ Web hiện chưa được cấu hình.", player.id, 0xFF4444, "small-bold", 0);
     return false;
   }
   room.sendAnnouncement(
-    `🌐 WEB ROOM: ${WEB_API_URL}\n🃏 Rank Card: ${WEB_API_URL}/cards | 🛡️ Clan: ${WEB_API_URL}/clans | ✨ Hiệu ứng: ${WEB_API_URL}/shop`,
+    `🌐 WEB HAXLOR: ${WEB_SITE_URL} (Đăng ký & gõ !link <mã> để nhận Xu, Shop & Battle Pass)\n🃏 Rank Card: ${WEB_SITE_URL}/stats/cards?mode=futsal | 🛡️ Clan: ${WEB_SITE_URL}/clans | 🏆 Vinh Danh: ${WEB_SITE_URL}/hall-of-fame?mode=futsal | ✨ Shop: ${WEB_SITE_URL}/shop`,
     player.id, 0x00E5FF, "bold", 1
   );
   return false;
 }
-const CLAN_CMD_ALIASES = {
-  // Chung
-  danhsach: "list", ds: "list", xephang: "list", bxh: "list",
-  thongtin: "info", tt: "info", xem: "info",
-  bxhclan: "top",
-  thanhvien: "members", tv: "members",
-  thamgia: "join", vao: "join", xinvao: "join",
-  huydon: "cancel", huy: "cancel",
-  roi: "leave", thoat: "leave", roiclan: "leave",
-  tao: "propose", lap: "propose", dexuat: "propose", taoclan: "propose",
-  batmau: "togglecolor", tatmau: "togglecolor", mauchat: "togglecolor", doimauchat: "togglecolor",
-  // Quan ly
-  don: "requests", choduyet: "requests", yeucau: "requests", dsdon: "requests",
-  nhan: "accept", duyetdon: "accept", chapnhan: "accept", dongy: "accept",
-  tuchoi: "decline", khongnhan: "decline", huyyeucau: "decline",
-  duoi: "kick", kich: "kick",
-  thangchuc: "promote", lenpho: "promote", pho: "promote",
-  hachuc: "demote", bopho: "demote", tuocquyen: "demote",
-  chuyenquyen: "transfer", nhuong: "transfer", chuyenleader: "transfer",
-  giaitan: "disband",
-  // Tuy chinh & doi dau
-  kethu: "rivals", dskethu: "rivals", doithu: "rivals", chienthu: "rivals",
-  tuyenchien: "rival", thachdau: "rival", khieuchien: "rival",
-  huychien: "unrival", hoabinh: "unrival", huykethu: "unrival", bodoidau: "unrival",
-  doimau: "setcolor", mau: "setcolor",
-  doiten: "rename", ten: "rename",
-  doiicon: "seticon", icon: "seticon", bieutuong: "seticon",
-  doitag: "retag", tag: "retag",
-  capdo: "levels", level: "levels", levels: "levels", lv: "levels", moc: "levels",
-  h2h: "h2h", doidau: "h2h", lichsu: "h2h",
-  motd: "motd", loichao: "motd", chaomung: "motd", thongbao: "motd",
-  ao: "setkit", aodau: "setkit", kit: "setkit", setkit: "setkit",
-  tuyen: "autorecruit", tutuyen: "autorecruit", tuduyet: "autorecruit", autorecruit: "autorecruit", recruit: "autorecruit",
-  khung: "setframe", frame: "setframe", setframe: "setframe", ngoac: "setframe",
-  hieuung: "seteffect", effect: "seteffect", seteffect: "seteffect",
-  // Admin
-  duyetclan: "proposals", dondexuat: "proposals", dsdexuat: "proposals",
-  duyet: "approve", duyetlap: "approve",
-  xoadon: "reject", tuchoiclan: "reject", huydexuat: "reject",
-  admintao: "create", taonhanh: "create",
-  xoa: "delete", xoaclan: "delete",
-  ganleader: "setleader", datleader: "setleader", truongclan: "setleader",
-  ngudong: "inactive", inactive: "inactive", bohoang: "inactive"
-};
-
-function stripClanDiacritics(str) {
-  return String(str || "").trim().toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d");
-}
-
-function normalizeClanCmd(raw) {
-  let key = stripClanDiacritics(raw);
-  return CLAN_CMD_ALIASES[key] || key;
-}
-
-function clanFunc(value, player) {
-  let auth = getAuth(player.id);
-  if (!auth) return false;
-  let stats = getStats(auth);
-
-  let role = getRole(player);
-  let isAdmin = (role === ROLE.ADMIN || role === ROLE.SUPER_ADMIN);
-
-  // 🛡️ TỰ ĐỘNG CHỮA LÀNH (AUTO-HEAL): Xóa Tag Clan ảo cho MỌI LỆNH nếu Clan đã bị giải tán
-  if (stats.clan && !clans[stats.clan]) {
-    let ghostClan = stats.clan;
-    stats.clan = null;
-    delete stats.auth;
-    localStorage.setItem(auth, JSON.stringify(stats));
-    room.sendAnnouncement(`Đã gỡ Tag Clan cũ [${ghostClan}] khỏi hồ sơ.`, player.id, 0x00FF00, "bold", 1);
+function formatEloSup(elo) {
+  const val = String(Math.round(Number.isFinite(elo) ? elo : DEFAULT_ELO));
+  if (typeof rsUtils !== "undefined" && rsUtils && typeof rsUtils.toSuperscript === "function") {
+    return rsUtils.toSuperscript(val);
   }
-
-  if (!value || value.trim() === "") {
-    let msg = `🛡️ HỆ THỐNG CLAN (Tiếng Việt / English | !huongdan):\n` +
-      `🌎 Chung: !clan ds | thongtin <Tag> | top | tv | vao <Tag> | huy | roi | tao | batmau | capdo | h2h\n` +
-      `👑 Quản lý: !clan don | nhan | tuchoi | duoi | lenpho | hachuc | chuyenquyen | giaitan | motd | tuyen\n` +
-      `🎨 Tùy chỉnh (theo Lv & >=5 TV): !clan kethu | tuyenchien | huychien | doimau | doiten | doiicon | doitag | ao | khung | hieuung`;
-
-    if (STAR_CONFIG.CLAN_AUTO_CREATE_ENABLED) {
-      msg += `\n💡 Đủ ${STAR_CONFIG.CLAN_AUTO_CREATE_MIN_STARS}★: !clan tao tự tạo Clan ngay không cần duyệt.`;
-    }
-
-    if (isAdmin) {
-      msg += `\n👮 Admin: !clan duyetclan | duyet | xoadon | admintao | xoa | ganleader | ngudong`;
-    }
-
-    sendSafeAnnouncement(msg, player.id, 0x00FFFF, "small-bold", 1);
-    return false;
-  }
-
-  let parts = value.trim().split(/\s+/);
-  let rawCmd = parts[0].toLowerCase();
-  let cmd = normalizeClanCmd(rawCmd);
-  let param = parts.slice(1).join(" ");
-  let paramUpper = param.toUpperCase();
-
-  // ==========================================
-  // 📥 HỆ THỐNG ĐỀ XUẤT / TỰ TẠO CLAN (TẤT CẢ & ADMIN)
-  // ==========================================
-  if (cmd === "propose") {
-    if (stats.clan) { room.sendAnnouncement("❌ Bạn đã có Clan, không thể đề xuất tạo Clan mới!", player.id, 0xFF4444); return false; }
-    let leaveCd = (role < ROLE.SUPER_ADMIN) ? getClanLeaveCooldownRemaining(stats) : 0;
-    if (leaveCd > 0) {
-      room.sendAnnouncement(`⏳ Bạn mới rời Clan, cần đợi thêm ${formatDurationShort(leaveCd)} để lập Clan mới.`, player.id, 0xFF4444);
-      return false;
-    }
-
-    let today = new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-    if (stats.lastClanProposalDate === today) {
-      room.sendAnnouncement("❌ Bạn đã hết lượt! Mỗi người chỉ được đề xuất tạo Clan 1 lần/ngày.", player.id, 0xFF4444, "bold", 1);
-      return false;
-    }
-
-    let firstSpace = param.indexOf(" ");
-    if (firstSpace === -1) { room.sendAnnouncement("❌ Cú pháp: !clan tao <Tag 1-3 ký tự> <Tên Đầy Đủ>. VD: !clan tao MU Manchester United", player.id, 0xFF4444); return false; }
-
-    let tag = param.substring(0, firstSpace).toUpperCase();
-    let fullName = param.substring(firstSpace + 1).trim();
-
-    if (tag.length < 1 || tag.length > 3) { room.sendAnnouncement("❌ Tag viết tắt chỉ được từ 1 đến 3 ký tự!", player.id, 0xFF4444); return false; }
-    if (fullName.length === 0 || fullName.length > 25) { room.sendAnnouncement("❌ Tên Clan phải từ 1 đến 25 ký tự.", player.id, 0xFF4444); return false; }
-    if (containsBadWords(tag + " " + fullName) || getAutoBanReason(tag) || getAutoBanReason(fullName)) {
-      room.sendAnnouncement("❌ Tag hoặc tên Clan chứa từ ngữ không hợp lệ.", player.id, 0xFF4444);
-      return false;
-    }
-    if (clans[tag]) { room.sendAnnouncement("❌ Tag Clan này đã tồn tại!", player.id, 0xFF4444); return false; }
-    if (clanProposals[tag]) { room.sendAnnouncement("❌ Đã có người đề xuất Tag này rồi, hãy chờ Admin duyệt!", player.id, 0xFF4444); return false; }
-
-    let existingProposal = Object.values(clanProposals).find(p => p.auth === auth);
-    if (existingProposal) { room.sendAnnouncement(`❌ Bạn đang có đề xuất Clan [${existingProposal.tag}] chờ duyệt. Xin hãy chờ kết quả!`, player.id, 0xFF4444); return false; }
-
-    // Tự động tạo Clan ngay nếu bật tùy chọn và người chơi đạt đủ mốc sao yêu cầu (tránh đợi Admin duyệt)
-    if (STAR_CONFIG.CLAN_AUTO_CREATE_ENABLED && (stats.points || 0) >= STAR_CONFIG.CLAN_AUTO_CREATE_MIN_STARS) {
-      let nowTs = Date.now();
-      clans[tag] = {
-        name: fullName, tag: tag, icon: "🔰", color: 0xFFFFFF,
-        leader: auth, coleaders: [], members: [auth], requests: [],
-        elo: CLAN_DEFAULT_ELO, stats: { games: 0, wins: 0, goals: 0 },
-        lastActive: nowTs, understaffedSince: nowTs,
-        level: 1, exp: 0, rivals: [], rivalRequests: [], trophies: [],
-        contrib: {}, h2h: {}, warStreak: 0, bestWarStreak: 0,
-        autoAcceptStars: null, motd: "", kit: null, frame: "default", clanEffect: null
-      };
-      saveClans();
-
-      stats.clan = tag;
-      stats.lastClanProposalDate = today;
-      delete stats.auth;
-      localStorage.setItem(auth, JSON.stringify(stats));
-
-      room.sendAnnouncement(`✅ ${player.name} đã thành lập Clan [${tag}] - ${fullName}!`, null, 0x00FF00, "bold", 2);
-      return false;
-    }
-
-    // Nếu chưa đủ mốc sao (hoặc tắt tự động tạo), gửi đơn chờ Admin duyệt như bình thường
-    clanProposals[tag] = { tag: tag, name: fullName, auth: auth, playerName: player.name };
-    saveClanProposals();
-
-    stats.lastClanProposalDate = today;
-    delete stats.auth;
-    localStorage.setItem(auth, JSON.stringify(stats));
-
-    room.sendAnnouncement(
-      `✅ Đã gửi đơn lập Clan [${tag}] - ${fullName}, chờ Admin duyệt${STAR_CONFIG.CLAN_AUTO_CREATE_ENABLED ? ` (đủ ${STAR_CONFIG.CLAN_AUTO_CREATE_MIN_STARS}★ sẽ tự tạo ngay)` : ""}.`,
-      player.id, 0x00FF00, "bold", 2
-    );
-
-    for (let p of room.getPlayerList()) {
-      if (getRole(p) === ROLE.ADMIN || getRole(p) === ROLE.SUPER_ADMIN) {
-        room.sendAnnouncement(`🔔 CÓ ĐỀ XUẤT CLAN MỚI: [${tag}] từ ${player.name}. Gõ '!clan duyetclan' để xem.`, p.id, 0xFFD700, "bold", 2);
-      }
-    }
-    return false;
-  }
-
-  if (cmd === "proposals") {
-    if (!isAdmin) { room.sendAnnouncement("❌ Chỉ Admin mới có quyền xem danh sách đề xuất!", player.id, 0xFF4444); return false; }
-    let tags = Object.keys(clanProposals);
-    if (tags.length === 0) { room.sendAnnouncement("Hiện không có đơn xin lập Clan nào.", player.id, 0xFFA500); return false; }
-
-    let { page, totalPages, slice } = paginateItems(tags, param, 8);
-    let listMsg = `📝 ĐỀ XUẤT LẬP CLAN (${tags.length} đơn · Trang ${page}/${totalPages}):\n` +
-      slice.map(t => `- [${t}] ${clanProposals[t].name} (Bởi: ${clanProposals[t].playerName})`).join("\n") +
-      `\n👉 '!clan duyet <Tag>' để lập hoặc '!clan xoadon <Tag>' để hủy` +
-      (totalPages > 1 ? ` | '!clan duyetclan <trang>' xem tiếp` : ".");
-    sendSafeAnnouncement(listMsg, player.id, 0x00FFFF, "small-bold", 1);
-    return false;
-  }
-
-  if (cmd === "approve") {
-    if (!isAdmin) { room.sendAnnouncement("❌ Chỉ Admin mới có quyền duyệt Clan!", player.id, 0xFF4444); return false; }
-    if (!paramUpper || !clanProposals[paramUpper]) { room.sendAnnouncement("❌ Đề xuất không tồn tại!", player.id, 0xFF4444); return false; }
-
-    let prop = clanProposals[paramUpper];
-    let tag = prop.tag;
-
-    if (clans[tag]) {
-      delete clanProposals[tag]; saveClanProposals();
-      room.sendAnnouncement(`❌ Clan [${tag}] đã được tạo từ trước. Đơn đề xuất tự động hủy.`, player.id, 0xFF4444);
-      return false;
-    }
-
-    let proposerStats = getStats(prop.auth);
-    if (proposerStats.clan && clans[proposerStats.clan]) {
-      let oldClan = clans[proposerStats.clan];
-      oldClan.members = oldClan.members.filter(a => a !== prop.auth);
-      oldClan.coleaders = oldClan.coleaders.filter(a => a !== prop.auth);
-      if (oldClan.leader === prop.auth) oldClan.leader = null;
-    }
-
-    clans[tag] = {
-      name: prop.name, tag: tag, icon: "🔰", color: 0xFFFFFF,
-      leader: prop.auth, coleaders: [], members: [prop.auth], requests: [],
-      elo: CLAN_DEFAULT_ELO, stats: { games: 0, wins: 0, goals: 0 }, lastActive: Date.now(),
-      level: 1, exp: 0, rivals: [], rivalRequests: [], trophies: [],
-      contrib: {}, h2h: {}, warStreak: 0, bestWarStreak: 0,
-      autoAcceptStars: null, motd: "", kit: null, frame: "default", clanEffect: null
-    };
-    saveClans();
-
-    proposerStats.clan = tag;
-    delete proposerStats.auth;
-    localStorage.setItem(prop.auth, JSON.stringify(proposerStats));
-
-    delete clanProposals[tag]; saveClanProposals();
-    room.sendAnnouncement(`✅ Clan [${tag}] - ${prop.name} đã được duyệt (Leader: ${prop.playerName}).`, null, 0x00FF00, "bold", 2);
-    return false;
-  }
-
-  if (cmd === "reject") {
-    if (!isAdmin) { room.sendAnnouncement("❌ Chỉ Admin mới có quyền xóa đề xuất!", player.id, 0xFF4444); return false; }
-    if (!paramUpper || !clanProposals[paramUpper]) { room.sendAnnouncement("❌ Đề xuất không tồn tại!", player.id, 0xFF4444); return false; }
-    delete clanProposals[paramUpper]; saveClanProposals();
-    room.sendAnnouncement(`🗑️ Đã từ chối và xóa đơn đề xuất lập Clan [${paramUpper}].`, player.id, 0xFFA500, "bold", 1);
-    return false;
-  }
-
-  // ==========================================
-  // 👮 LỆNH ADMIN
-  // ==========================================
-  if (cmd === "create") {
-    if (!isAdmin) { room.sendAnnouncement("❌ Chỉ Admin mới có quyền tạo Clan!", player.id, 0xFF4444); return false; }
-    let firstSpace = param.indexOf(" ");
-    if (firstSpace === -1) { room.sendAnnouncement("❌ Cú pháp: !clan admintao <Tag 1-3 ký tự> <Tên Đầy Đủ>", player.id, 0xFF4444); return false; }
-    let tag = param.substring(0, firstSpace).toUpperCase();
-    let fullName = param.substring(firstSpace + 1).trim();
-    if (tag.length < 1 || tag.length > 3) { room.sendAnnouncement("❌ Tag viết tắt chỉ được từ 1 đến 3 ký tự!", player.id, 0xFF4444); return false; }
-    if (clans[tag]) { room.sendAnnouncement("❌ Tag Clan này đã tồn tại!", player.id, 0xFF4444); return false; }
-
-    clans[tag] = {
-      name: fullName, tag: tag, icon: "🔰", color: 0xFFFFFF,
-      leader: null, coleaders: [], members: [], requests: [],
-      elo: CLAN_DEFAULT_ELO, stats: { games: 0, wins: 0, goals: 0 }, lastActive: Date.now(),
-      level: 1, exp: 0, rivals: [], rivalRequests: [], trophies: [],
-      contrib: {}, h2h: {}, warStreak: 0, bestWarStreak: 0,
-      autoAcceptStars: null, motd: "", kit: null, frame: "default", clanEffect: null
-    };
-    saveClans();
-    room.sendAnnouncement(`✅ Đã tạo Clan [${tag}] - ${fullName}. Hãy dùng '!clan ganleader ${tag} @<Tên>' để gán Leader!`, player.id, 0x00FF00, "bold", 2);
-    return false;
-  }
-
-  if (cmd === "delete") {
-    if (!isAdmin) { return false; }
-    if (!clans[paramUpper]) { room.sendAnnouncement("❌ Clan không tồn tại!", player.id, 0xFF4444); return false; }
-    for (let memberAuth of clans[paramUpper].members) {
-      let memberStats = getStats(memberAuth);
-      memberStats.clan = null;
-      delete memberStats.auth;
-      localStorage.setItem(memberAuth, JSON.stringify(memberStats));
-    }
-
-    for (let t in clans) {
-      if (clans[t].rivals) clans[t].rivals = clans[t].rivals.filter(r => r !== paramUpper);
-      if (clans[t].rivalRequests) clans[t].rivalRequests = clans[t].rivalRequests.filter(r => r !== paramUpper);
-      if (clans[t].h2h && clans[t].h2h[paramUpper]) delete clans[t].h2h[paramUpper];
-    }
-    delete clans[paramUpper]; saveClans();
-    room.sendAnnouncement(`🗑️ Admin đã giải tán Clan [${paramUpper}].`, null, 0xFF4444, "bold", 2);
-    return false;
-  }
-
-  if (cmd === "inactive") {
-    if (!isAdmin) { room.sendAnnouncement("❌ Chỉ Admin mới dùng được lệnh này!", player.id, 0xFF4444); return false; }
-    let now = Date.now();
-    let dormant = Object.keys(clans).map(tag => {
-      let c = clans[tag];
-      let last = c.lastActive || 0;
-      let days = last > 0 ? Math.floor((now - last) / (24 * 60 * 60 * 1000)) : 999;
-      return { tag, name: c.name || tag, days, members: (c.members || []).length };
-    }).filter(x => x.days >= CLAN_INACTIVE_DAYS).sort((a, b) => b.days - a.days);
-
-    if (dormant.length === 0) {
-      room.sendAnnouncement(`✅ Không có Clan nào ngủ đông từ ${CLAN_INACTIVE_DAYS} ngày trở lên.`, player.id, 0x00FF00, "small-bold", 1);
-      return false;
-    }
-    let { page, totalPages, slice } = paginateItems(dormant, param, 8);
-    let lines = slice.map(x => `- [${x.tag}] ${x.name}: ${x.days} ngày chưa hoạt động (${x.members} TV)`).join("\n");
-    let pageHint = totalPages > 1 ? ` | '!clan ngudong <trang>' xem tiếp.` : ".";
-    sendSafeAnnouncement(`💤 CLAN NGỦ ĐÔNG (>= ${CLAN_INACTIVE_DAYS} ngày · Trang ${page}/${totalPages}):\n${lines}\n👉 Dùng !clan xoa <Tag> để thu hồi Tag${pageHint}`, player.id, 0xFFA500, "small-bold", 1);
-    return false;
-  }
-
-  if (cmd === "setleader") {
-    if (!isAdmin) return false;
-    let splitIndex = param.indexOf("@");
-    if (splitIndex === -1) { room.sendAnnouncement("❌ Cú pháp: !clan ganleader <Tag> @<Tên>", player.id, 0xFF4444); return false; }
-    let clanTag = param.substring(0, splitIndex).trim().toUpperCase();
-    let targetName = param.substring(splitIndex + 1).trim().replace(/_/g, " ");
-
-    if (!clans[clanTag]) { room.sendAnnouncement("❌ Clan không tồn tại!", player.id, 0xFF4444); return false; }
-    let targetPlayer = room.getPlayerList().find(p => p.name === targetName);
-    if (!targetPlayer) { room.sendAnnouncement(`❌ Không tìm thấy "${targetName}".`, player.id, 0xFF4444); return false; }
-
-    let targetAuth = getAuth(targetPlayer.id);
-    let targetStats = getStats(targetAuth);
-    if (targetStats.clan && targetStats.clan !== clanTag) {
-      room.sendAnnouncement(`❌ Người này đang ở trong Clan [${targetStats.clan}]. Phải !clan roi trước.`, player.id, 0xFF4444); return false;
-    }
-
-    clans[clanTag].leader = targetAuth;
-    if (!clans[clanTag].members.includes(targetAuth)) clans[clanTag].members.push(targetAuth);
-    targetStats.clan = clanTag;
-
-    delete targetStats.auth;
-    localStorage.setItem(targetAuth, JSON.stringify(targetStats));
-    saveClans();
-    room.sendAnnouncement(`👑 ${targetPlayer.name} là Leader mới của Clan [${clanTag}].`, null, 0xFFD700, "bold", 2);
-    return false;
-  }
-
-  // ==========================================
-  // 🌎 LỆNH DÀNH CHO TẤT CẢ MỌI NGƯỜI
-  // ==========================================
-  if (cmd === "levels") {
-    let lines = CLAN_LEVELS.map(lv => `Lv.${lv.level} (${lv.exp} EXP | ${lv.maxMembers} TV): ${lv.unlock}`);
-    lines.push(`Lv.11+: Mỗi +${CLAN_PRESTIGE_STEP_EXP} EXP tăng 1 cấp vô hạn (50 TV, max 3 kẻ thù).`);
-    sendSafeAnnouncement(`📈 LỘ TRÌNH CẤP ĐỘ CLAN:\n${lines.join("\n")}`, player.id, 0x00FFFF, "small-bold", 1);
-    return false;
-  }
-
-  if (cmd === "h2h") {
-    let rawArgs = paramUpper.split(/\s+/).filter(Boolean);
-    let tag1 = rawArgs[0];
-    let tag2 = rawArgs[1];
-    if (!tag1) {
-      room.sendAnnouncement("❌ Cú pháp: !clan h2h <Tag> hoặc !clan h2h <Tag1> <Tag2>", player.id, 0xFF4444);
-      return false;
-    }
-    if (!tag2) {
-      if (!stats.clan || !clans[stats.clan]) {
-        room.sendAnnouncement("❌ Bạn chưa có Clan, vui lòng nhập cả 2 Tag: !clan h2h <Tag1> <Tag2>", player.id, 0xFF4444);
-        return false;
-      }
-      tag2 = tag1;
-      tag1 = stats.clan;
-    }
-    if (!clans[tag1] || !clans[tag2]) {
-      room.sendAnnouncement("❌ Một hoặc cả hai Tag Clan không tồn tại!", player.id, 0xFF4444);
-      return false;
-    }
-    if (tag1 === tag2) {
-      room.sendAnnouncement("❌ Hai Tag phải khác nhau!", player.id, 0xFF4444);
-      return false;
-    }
-    let rec = (clans[tag1].h2h && clans[tag1].h2h[tag2]) || { wins: 0, losses: 0, goalsFor: 0, goalsAgainst: 0 };
-    let total = (rec.wins || 0) + (rec.losses || 0);
-    if (total === 0) {
-      room.sendAnnouncement(`📊 Đối đầu [${tag1}] vs [${tag2}]: Chưa từng chạm trán trong Clan War.`, player.id, 0xFFA500, "small-bold", 1);
-    } else {
-      room.sendAnnouncement(
-        `⚔️ LỊCH SỬ ĐỐI ĐẦU [${tag1}] vs [${tag2}]:\n` +
-        `- Tỉ số: ${rec.wins} Thắng - ${rec.losses} Thua (${total} trận)\n` +
-        `- Hiệu số bàn: ${rec.goalsFor || 0} - ${rec.goalsAgainst || 0}`,
-        player.id, 0x00FFFF, "small-bold", 1
-      );
-    }
-    return false;
-  }
-
-  if (cmd === "list") {
-    let clanTags = Object.keys(clans);
-    if (clanTags.length === 0) { room.sendAnnouncement("Hiện tại chưa có Clan nào.", player.id, 0xFFA500); return false; }
-
-    let clanRanking = clanTags.map(tag => {
-      let c = clans[tag];
-      let elo = c.elo || CLAN_DEFAULT_ELO;
-      let s = c.stats || { games: 0, wins: 0, goals: 0 };
-      let lvl = getClanLevel(c);
-      let winRate = s.games > 0 ? Math.round((s.wins / s.games) * 100) : 0;
-      let isValid = c.members.length >= 5;
-      return { tag: tag, data: c, elo: elo, stats: s, winRate: winRate, isValid: isValid, lvl: lvl };
-    });
-
-    clanRanking.sort((a, b) => {
-      if (a.isValid && b.isValid) {
-        if (b.lvl !== a.lvl) return b.lvl - a.lvl;
-        return b.elo - a.elo;
-      }
-      if (a.isValid && !b.isValid) return -1;
-      if (!a.isValid && b.isValid) return 1;
-
-      if (b.lvl !== a.lvl) return b.lvl - a.lvl;
-      return b.elo - a.elo;
-    });
-
-    let { page, totalPages, startIndex, slice } = paginateItems(clanRanking, param, 8);
-    let listStr = slice.map((item, idx) => {
-      let rankPos = startIndex + idx;
-      let c = item.data;
-      let displayTag = formatClanTagDisplay(item.tag, c);
-      let maxMembers = getClanMaxMembers(item.lvl);
-      let badge = getClanLevelBadge(item.lvl);
-      let streakStr = (c.warStreak || 0) >= 2 ? ` | 🔥${c.warStreak}W` : "";
-      let powerStr = item.isValid ? `${badge}Lv.${item.lvl} | 🏆 ${item.elo} | ⚔️ ${item.winRate}%${streakStr}` : `(Cần >= 5 TV)`;
-      let rankMedal = item.isValid ? (rankPos === 0 ? "🥇 " : rankPos === 1 ? "🥈 " : rankPos === 2 ? "🥉 " : `[#${rankPos + 1}] `) : `[-] `;
-      return `${rankMedal}${displayTag} ${c.name || item.tag} - ${c.members.length}/${maxMembers} TV | ${powerStr}`;
-    }).join("\n");
-
-    let pageHint = totalPages > 1 ? `\n👉 Gõ '!clan ds <trang>' để xem tiếp.` : "";
-    sendSafeAnnouncement(`🏆 BXH CLAN SERVER (Trang ${page}/${totalPages}):\n${listStr}${pageHint}`, player.id, 0x00FFFF, "small-bold", 1);
-    return false;
-  }
-
-  if (cmd === "info") {
-    if (!paramUpper || !clans[paramUpper]) { room.sendAnnouncement("❌ Clan không tồn tại!", player.id, 0xFF4444); return false; }
-    let c = clans[paramUpper];
-    let hexColor = (c.color !== null && c.color !== undefined) ? "#" + c.color.toString(16).padStart(6, '0').toUpperCase() : "Mặc định";
-    let iconDisplay = c.icon ? c.icon : "Không có";
-
-    let leaderName = "Chưa rõ";
-    if (c.leader) { let lStats = getStats(c.leader); if (lStats && lStats.name) leaderName = lStats.name; }
-
-    let elo = c.elo || CLAN_DEFAULT_ELO;
-    let lvl = getClanLevel(c);
-    let exp = c.exp || 0;
-    let s = c.stats || { games: 0, wins: 0, goals: 0 };
-    let winRate = s.games > 0 ? Math.round((s.wins / s.games) * 100) : 0;
-
-    let nextExp = getClanNextLevelExp(lvl);
-    let expStr = `${exp}/${nextExp} EXP${lvl >= 10 ? " (Vô hạn)" : ""}`;
-    let maxMembers = getClanMaxMembers(lvl);
-
-    let eloStr = (c.members.length >= 5) ? `🏆 ${elo} | Chuỗi War: ${c.warStreak || 0} (Kỷ lục: ${c.bestWarStreak || 0})` : `Cần >= 5 Thành viên`;
-    let statsStr = `⚔️ Trận: ${s.games} | 🏅 Thắng: ${s.wins} (${winRate}%) | ⚽ Ghi bàn: ${s.goals}`;
-    let rivalStr = (c.rivals && c.rivals.length > 0) ? c.rivals.join(", ") : "Không có";
-    let allTrophies = Array.isArray(c.trophies) ? c.trophies : [];
-    let trophiesStr = allTrophies.length > 0
-      ? (allTrophies.length > 3 ? `${allTrophies.slice(-3).join(", ")} (+${allTrophies.length - 3} cúp khác)` : allTrophies.join(", "))
-      : "Chưa có";
-    let recruitStr = (c.autoAcceptStars !== null && c.autoAcceptStars !== undefined) ? `Tự động (>=${c.autoAcceptStars}★)` : "Duyệt tay";
-    let kitStr = (c.kit && Array.isArray(c.kit.colors)) ? `Đã cài (Góc ${c.kit.angle || 0}°)` : "Chưa cài";
-    let fxStr = (c.clanEffect === -1) ? "Random" : (c.clanEffect !== null && c.clanEffect !== undefined ? `ID ${c.clanEffect}` : "Chưa cài");
-    let framePair = getClanFramePair(c);
-    let daysInactive = c.lastActive ? Math.floor((Date.now() - c.lastActive) / (24 * 60 * 60 * 1000)) : 0;
-    let statusStr = daysInactive >= CLAN_INACTIVE_DAYS ? ` | 💤 Ngủ đông ${daysInactive} ngày` : "";
-
-    sendSafeAnnouncement(
-      `🛡️ THÔNG TIN CLAN ${formatClanTagDisplay(paramUpper, c)} - ${c.name || paramUpper}${statusStr}:\n` +
-      `- Leader: 👑 ${leaderName} | Phó: ${c.coleaders.length} | TV: ${c.members.length}/${maxMembers}\n` +
-      `- Cấp độ: ${getClanLevelBadge(lvl)}Lv.${lvl} [${expStr}]\n` +
-      `- Elo: ${eloStr}\n` +
-      `- Thống kê: ${statsStr}\n` +
-      `- Tuyển quân: ${recruitStr} | Áo đấu: ${kitStr} | Hiệu ứng: ${fxStr}\n` +
-      `- Khung: ${framePair[0]}TAG${framePair[1]} | Icon: ${iconDisplay} | Màu: ${hexColor}\n` +
-      `- Kẻ thù (${(c.rivals || []).length}/${getClanMaxRivals(lvl)}): ${rivalStr} | Tủ cúp: ${trophiesStr}` +
-      (c.motd ? `\n- Lời chào: ${c.motd}` : ""),
-      player.id, 0x00FFFF, "small-bold", 1
-    );
-    return false;
-  }
-
-  if (cmd === "top") {
-    let targetClanTag = paramUpper || stats.clan;
-    if (!targetClanTag || !clans[targetClanTag]) {
-      room.sendAnnouncement("❌ Vui lòng nhập Tag Clan hợp lệ hoặc gia nhập 1 Clan để xem! (VD: !clan top MU)", player.id, 0xFF4444);
-      return false;
-    }
-    let c = clans[targetClanTag];
-    c.contrib = c.contrib || {};
-    let memberStatsList = [];
-    for (let mAuth of c.members) {
-      let m = getStats(mAuth);
-      let cb = c.contrib[mAuth] || { exp: 0, games: 0, wins: 0, goals: 0 };
-      let roleIcon = (c.leader === mAuth) ? "👑" : ((c.coleaders && c.coleaders.includes(mAuth)) ? "🔰" : "👤");
-      memberStatsList.push({
-        name: m.name || "Unknown",
-        points: m.points || 0,
-        exp: cb.exp || 0,
-        wins: cb.wins || 0,
-        games: cb.games || 0,
-        role: roleIcon
-      });
-    }
-    memberStatsList.sort((a, b) => (b.exp - a.exp) || (b.wins - a.wins) || (b.points - a.points));
-    let topList = memberStatsList.slice(0, 5).map((m, i) =>
-      `${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i + 1) + "."} ${m.role} ${m.name} — ${m.exp} EXP (${m.wins}/${m.games} thắng · ${m.points}★)`
-    ).join("\n");
-    sendSafeAnnouncement(`🏆 TOP CỐNG HIẾN NỘI BỘ CLAN [${targetClanTag}]:\n${topList}`, player.id, 0xFFD700, "small-bold", 1);
-    return false;
-  }
-
-  if (cmd === "members") {
-    let arg1 = parts[1] ? parts[1].trim() : "";
-    let arg2 = parts[2] ? parts[2].trim() : "";
-    let targetClanTag = stats.clan;
-    let rawPage = "1";
-    if (/^\d+$/.test(arg1)) {
-      rawPage = arg1;
-    } else if (arg1) {
-      targetClanTag = arg1.toUpperCase();
-      if (/^\d+$/.test(arg2)) rawPage = arg2;
-    }
-    if (!targetClanTag || !clans[targetClanTag]) {
-      room.sendAnnouncement("❌ Vui lòng nhập Tag Clan hợp lệ hoặc gia nhập 1 Clan để xem!", player.id, 0xFF4444);
-      return false;
-    }
-    let c = clans[targetClanTag];
-    let memberList = [];
-    for (let mAuth of c.members) {
-      let mStats = getStats(mAuth);
-      let roleIcon = "👤";
-      if (c.leader === mAuth) roleIcon = "👑";
-      else if (c.coleaders && c.coleaders.includes(mAuth)) roleIcon = "🔰";
-      memberList.push(`${roleIcon} ${mStats.name || "Unknown"} (${mStats.points || 0}★)`);
-    }
-    memberList.sort((a, b) => {
-      if (a.startsWith("👑")) return -1; if (b.startsWith("👑")) return 1;
-      if (a.startsWith("🔰") && !b.startsWith("🔰")) return -1;
-      if (!a.startsWith("🔰") && b.startsWith("🔰")) return 1;
-      return 0;
-    });
-    let lvl = getClanLevel(c);
-    let maxMembers = getClanMaxMembers(lvl);
-    let { page, totalPages, slice } = paginateItems(memberList, rawPage, 15);
-    let pageHint = totalPages > 1 ? `\n👉 Gõ '!clan tv ${targetClanTag} <trang>' để xem tiếp.` : "";
-    sendSafeAnnouncement(
-      `👥 THÀNH VIÊN [${targetClanTag}] (${c.members.length}/${maxMembers} · Trang ${page}/${totalPages}):\n` +
-      slice.join("  |  ") + pageHint,
-      player.id, 0x00FFFF, "small-bold", 1
-    );
-    return false;
-  }
-
-  if (cmd === "join") {
-    if (stats.clan) { room.sendAnnouncement(`❌ Bạn đã ở trong Clan [${stats.clan}] rồi!`, player.id, 0xFF4444); return false; }
-    let leaveCd = (role < ROLE.SUPER_ADMIN) ? getClanLeaveCooldownRemaining(stats) : 0;
-    if (leaveCd > 0) {
-      room.sendAnnouncement(`⏳ Bạn mới rời Clan, cần đợi thêm ${formatDurationShort(leaveCd)} để gia nhập Clan mới.`, player.id, 0xFF4444);
-      return false;
-    }
-    if (!clans[paramUpper]) { room.sendAnnouncement("❌ Clan không tồn tại!", player.id, 0xFF4444); return false; }
-    if (clans[paramUpper].requests.includes(auth)) { room.sendAnnouncement("❌ Bạn đã gửi yêu cầu rồi, hãy đợi duyệt!", player.id, 0xFF4444); return false; }
-
-    let targetClan = clans[paramUpper];
-    let lvl = getClanLevel(targetClan);
-    let maxMembers = getClanMaxMembers(lvl);
-    if (targetClan.members.length >= maxMembers) {
-      room.sendAnnouncement(`❌ Clan [${paramUpper}] hiện đã đầy thành viên (${targetClan.members.length}/${maxMembers} TV)!`, player.id, 0xFF4444, "bold", 1);
-      return false;
-    }
-
-    if (targetClan.autoAcceptStars !== null && targetClan.autoAcceptStars !== undefined && (stats.points || 0) >= targetClan.autoAcceptStars) {
-      targetClan.members.push(auth);
-      targetClan.requests = (targetClan.requests || []).filter(a => a !== auth);
-      targetClan.lastActive = Date.now();
-      stats.clan = paramUpper;
-      delete stats.auth;
-      localStorage.setItem(auth, JSON.stringify(stats));
-      saveClans();
-      room.sendAnnouncement(`⚔️ ${player.name} đã tự động gia nhập Clan [${paramUpper}] (đủ >= ${targetClan.autoAcceptStars}★)!`, null, 0x00FF00, "bold", 2);
-      return false;
-    }
-
-    targetClan.requests.push(auth);
-    saveClans();
-    room.sendAnnouncement(`✅ Đã gửi yêu cầu gia nhập Clan [${paramUpper}]. Gõ '!clan huy ${paramUpper}' nếu muốn rút lại đơn.`, player.id, 0x00FF00, "bold", 1);
-    return false;
-  }
-
-  if (cmd === "cancel") {
-    let targetClanTag = paramUpper;
-    let canceledClans = [];
-    for (let t in clans) {
-      if (targetClanTag && t !== targetClanTag) continue;
-      if (clans[t].requests && clans[t].requests.includes(auth)) {
-        clans[t].requests = clans[t].requests.filter(a => a !== auth);
-        canceledClans.push(t);
-      }
-    }
-    if (canceledClans.length > 0) {
-      saveClans();
-      room.sendAnnouncement(`✅ Đã hủy yêu cầu gia nhập Clan [${canceledClans.join(", ")}].`, player.id, 0x00FF00, "bold", 1);
-    } else {
-      room.sendAnnouncement("❌ Bạn không có yêu cầu gia nhập nào đang chờ duyệt!", player.id, 0xFF4444);
-    }
-    return false;
-  }
-
-  if (cmd === "leave") {
-    let myClanTag = stats.clan;
-
-    if (!myClanTag) { room.sendAnnouncement("❌ Bạn chưa tham gia Clan nào!", player.id, 0xFF4444); return false; }
-    if (clans[myClanTag].leader === auth) {
-      if (clans[myClanTag].members.length <= 1) {
-        delete clans[myClanTag];
-        stats.clan = null;
-        stats.clanLeftAt = Date.now();
-        delete stats.auth;
-        localStorage.setItem(auth, JSON.stringify(stats));
-        saveClans();
-        room.sendAnnouncement(`👋 Bạn là người cuối cùng nên Clan [${myClanTag}] đã tự động giải tán!`, player.id, 0xFFA500, "bold", 1);
-        return false;
-      }
-      room.sendAnnouncement("❌ Leader không thể rời đi khi còn thành viên! Hãy dùng lệnh '!clan chuyenquyen @Tên' hoặc '!clan giaitan xacnhan' để giải tán.", player.id, 0xFF4444);
-      return false;
-    }
-    clans[myClanTag].members = clans[myClanTag].members.filter(a => a !== auth);
-    clans[myClanTag].coleaders = clans[myClanTag].coleaders.filter(a => a !== auth);
-    stats.clan = null;
-    stats.clanLeftAt = Date.now();
-
-    delete stats.auth;
-    localStorage.setItem(auth, JSON.stringify(stats));
-
-    clans[myClanTag].lastActive = Date.now();
-    saveClans();
-    room.sendAnnouncement(`👋 Bạn đã rời khỏi Clan [${myClanTag}].`, player.id, 0xFFA500, "bold", 1);
-    return false;
-  }
-
-  if (cmd === "togglecolor") {
-    if (!stats.clan || !clans[stats.clan]) { room.sendAnnouncement("❌ Bạn chưa có Clan!", player.id, 0xFF4444); return false; }
-    stats.useClanColor = (stats.useClanColor === false) ? true : false;
-
-    delete stats.auth;
-    localStorage.setItem(auth, JSON.stringify(stats));
-
-    if (stats.useClanColor) {
-      room.sendAnnouncement(`🎨 Đã BẬT dùng màu của Clan trên khung Chat.`, player.id, 0x00FF00, "bold", 1);
-    } else {
-      room.sendAnnouncement(`🎨 Đã TẮT màu Clan. Khung Chat sẽ dùng màu Custom Role của riêng bạn.`, player.id, 0xFFA500, "bold", 1);
-    }
-    return false;
-  }
-
-  // ==========================================
-  // ⚔️ LỆNH DÀNH CHO QUẢN LÝ (LEADER / CO-LEADER)
-  // ==========================================
-  let myClanTag = stats.clan;
-  let myClan = myClanTag ? clans[myClanTag] : null;
-  let isLeader = myClan && (myClan.leader === auth);
-  let isCoLeader = myClan && (myClan.coleaders && myClan.coleaders.includes(auth));
-  let hasPerm = isLeader || isCoLeader;
-
-  if (cmd === "rivals" || cmd === "rivalrequests") {
-    let targetClanTag = paramUpper || myClanTag;
-    if (!targetClanTag || !clans[targetClanTag]) {
-      room.sendAnnouncement("❌ Vui lòng nhập Tag Clan hoặc gia nhập 1 Clan để xem!", player.id, 0xFF4444);
-      return false;
-    }
-    let c = clans[targetClanTag];
-    let rivalList = (c.rivals && c.rivals.length > 0) ? c.rivals.map(t => `- [${t}] ${clans[t] ? clans[t].name : t}`).join("\n") : "Chưa có kẻ thù nào.";
-    let allReqs = c.rivalRequests || [];
-    let reqShown = allReqs.slice(0, 8);
-    let reqList = reqShown.length > 0
-      ? reqShown.map(t => `- [${t}] ${clans[t] ? clans[t].name : t}`).join("\n") + (allReqs.length > 8 ? `\n(+${allReqs.length - 8} chiến thư khác)` : "")
-      : "Không có chiến thư nào đang chờ duyệt.";
-
-    sendSafeAnnouncement(`⚔️ KẺ THÙ CLAN [${targetClanTag}]:\n🔥 Kẻ thù truyền kiếp (X2 Elo Clan War):\n${rivalList}\n📜 Chiến thư gửi tới (Dùng '!clan tuyenchien <Tag>' để nhận):\n${reqList}`, player.id, 0x00FFFF, "small-bold", 1);
-    return false;
-  }
-
-  if (cmd === "disband") {
-    if (!isLeader) { room.sendAnnouncement("❌ Chỉ Leader mới có quyền giải tán Clan!", player.id, 0xFF4444); return false; }
-
-    if (myClan.members.length > 1 && !["confirm", "xacnhan", "dongy", "ok"].includes(stripClanDiacritics(param))) {
-      room.sendAnnouncement(`⚠️ CẢNH BÁO: Clan [${myClanTag}] hiện có ${myClan.members.length} thành viên! Để giải tán toàn bộ dữ liệu Clan, hãy gõ: !clan giaitan xacnhan`, player.id, 0xFFCC00, "bold", 2);
-      return false;
-    }
-
-    for (let memberAuth of myClan.members) {
-      let memberStats = getStats(memberAuth);
-      memberStats.clan = null;
-      delete memberStats.auth;
-      localStorage.setItem(memberAuth, JSON.stringify(memberStats));
-    }
-
-    for (let t in clans) {
-      if (clans[t].rivals) clans[t].rivals = clans[t].rivals.filter(r => r !== myClanTag);
-      if (clans[t].rivalRequests) clans[t].rivalRequests = clans[t].rivalRequests.filter(r => r !== myClanTag);
-      if (clans[t].h2h && clans[t].h2h[myClanTag]) delete clans[t].h2h[myClanTag];
-    }
-
-    delete clans[myClanTag];
-    saveClans();
-    room.sendAnnouncement(`💥 Clan [${myClanTag}] đã giải tán.`, null, 0xFF4444, "bold", 2);
-    return false;
-  }
-
-  if (cmd === "rival") {
-    if (!isLeader) { room.sendAnnouncement("❌ Chỉ Leader mới có quyền Tuyên Chiến!", player.id, 0xFF4444); return false; }
-    if (myClan.members.length < 5) { room.sendAnnouncement("❌ Clan phải có từ 5 thành viên trở lên mới được sử dụng tính năng này!", player.id, 0xFF4444); return false; }
-    if (!paramUpper || !clans[paramUpper]) { room.sendAnnouncement("❌ Cú pháp: !clan tuyenchien <Tag_Clan_Khác>", player.id, 0xFF4444); return false; }
-    if (paramUpper === myClanTag) { room.sendAnnouncement("❌ Không thể tự tuyên chiến với chính mình!", player.id, 0xFF4444); return false; }
-
-    myClan.rivals = myClan.rivals || [];
-    myClan.rivalRequests = myClan.rivalRequests || [];
-    let targetClan = clans[paramUpper];
-    targetClan.rivals = targetClan.rivals || [];
-    targetClan.rivalRequests = targetClan.rivalRequests || [];
-
-    if (myClan.rivals.includes(paramUpper)) {
-      room.sendAnnouncement(`❌ Clan [${myClanTag}] và [${paramUpper}] đã là kẻ thù của nhau rồi!`, player.id, 0xFF4444); return false;
-    }
-    let myMaxRivals = getClanMaxRivals(getClanLevel(myClan));
-    if (myClan.rivals.length >= myMaxRivals) {
-      room.sendAnnouncement(`❌ Clan bạn đã đạt giới hạn kẻ thù (${myClan.rivals.length}/${myMaxRivals}). Lên Lv.7 mở 2, Lv.9 mở 3 kẻ thù.`, player.id, 0xFF4444);
-      return false;
-    }
-    let targetMaxRivals = getClanMaxRivals(getClanLevel(targetClan));
-    if (targetClan.rivals.length >= targetMaxRivals) {
-      room.sendAnnouncement(`❌ Clan [${paramUpper}] đã đầy giới hạn kẻ thù (${targetClan.rivals.length}/${targetMaxRivals})!`, player.id, 0xFF4444);
-      return false;
-    }
-
-    if (myClan.rivalRequests.includes(paramUpper)) {
-      myClan.rivalRequests = myClan.rivalRequests.filter(t => t !== paramUpper);
-      myClan.rivals.push(paramUpper);
-      targetClan.rivals.push(myClanTag);
-      saveClans();
-      room.sendAnnouncement(`⚔️ [${myClanTag}] và [${paramUpper}] đã thành đối thủ truyền kiếp (x2 Elo Clan War).`, null, 0xFF0000, "bold", 2);
-    } else {
-      if (targetClan.rivalRequests.includes(myClanTag)) {
-        room.sendAnnouncement(`❌ Đã gửi chiến thư trước đó rồi. Đang chờ đối phương chấp nhận!`, player.id, 0xFF4444); return false;
-      }
-      targetClan.rivalRequests.push(myClanTag);
-      saveClans();
-      room.sendAnnouncement(`📜 [${myClanTag}] gửi chiến thư tới [${paramUpper}] (gõ !clan tuyenchien ${myClanTag} để nhận).`, null, 0xFF8C00, "bold", 2);
-    }
-    return false;
-  }
-
-  if (cmd === "unrival") {
-    if (!isLeader) { room.sendAnnouncement("❌ Chỉ Leader mới có quyền Hủy Kẻ thù!", player.id, 0xFF4444); return false; }
-    if (myClan.members.length < 5) { room.sendAnnouncement("❌ Clan phải có từ 5 thành viên trở lên mới được sử dụng tính năng này!", player.id, 0xFF4444); return false; }
-    if (!paramUpper) { room.sendAnnouncement("❌ Cú pháp: !clan huychien <Tag_Clan_Khác>", player.id, 0xFF4444); return false; }
-
-    myClan.rivals = myClan.rivals || [];
-    if (myClan.rivals.includes(paramUpper)) {
-      myClan.rivals = myClan.rivals.filter(t => t !== paramUpper);
-      if (clans[paramUpper] && clans[paramUpper].rivals) {
-        clans[paramUpper].rivals = clans[paramUpper].rivals.filter(t => t !== myClanTag);
-      }
-      saveClans();
-      room.sendAnnouncement(`🕊️ [${myClanTag}] và [${paramUpper}] đã hủy đối đầu.`, null, 0x00FF00, "bold", 2);
-    } else {
-      room.sendAnnouncement(`❌ Hai Clan chưa phải là kẻ thù của nhau.`, player.id, 0xFF4444);
-    }
-    return false;
-  }
-
-  if (cmd === "setcolor") {
-    if (!isLeader) { room.sendAnnouncement("❌ Chỉ Leader mới có quyền đổi màu Clan!", player.id, 0xFF4444); return false; }
-    if (myClan.members.length < 5) { room.sendAnnouncement("❌ Clan phải có từ 5 thành viên trở lên mới được dùng tính năng đổi màu!", player.id, 0xFF4444); return false; }
-    if (getClanLevel(myClan) < 3) { room.sendAnnouncement("❌ Clan cần đạt Level 3 trở lên mới mở đổi màu Clan!", player.id, 0xFF4444); return false; }
-    let colorInput = param.toLowerCase();
-    if (!/^[0-9a-f]{6}$/i.test(colorInput)) { room.sendAnnouncement("❌ Mã màu HEX không hợp lệ! (Ví dụ: FF0000)", player.id, 0xFF4444); return false; }
-
-    let colorVal = parseInt(colorInput, 16);
-    myClan.color = colorVal;
-    saveClans();
-    room.sendAnnouncement(`🎨 Màu của Clan [${myClanTag}] đã được cập nhật! (Thành viên gõ !clan batmau để bật/tắt).`, null, colorVal, "bold", 2);
-    return false;
-  }
-
-  if (cmd === "rename") {
-    if (!isLeader) { room.sendAnnouncement("❌ Chỉ Leader mới có quyền đổi Tên Đầy Đủ của Clan!", player.id, 0xFF4444); return false; }
-    if (myClan.members.length < 5) { room.sendAnnouncement("❌ Clan phải có từ 5 thành viên trở lên mới được đổi tên!", player.id, 0xFF4444); return false; }
-    if (!param) { room.sendAnnouncement("❌ Cú pháp: !clan doiten <Tên Dài Mới>", player.id, 0xFF4444); return false; }
-
-    myClan.name = param.trim();
-    saveClans();
-    room.sendAnnouncement(`🎉 Tên đầy đủ của Clan [${myClanTag}] đã được đổi thành: ${myClan.name}`, null, 0xFFD700, "bold", 1);
-    return false;
-  }
-
-  if (cmd === "seticon") {
-    if (!isLeader) { room.sendAnnouncement("❌ Chỉ Leader mới có quyền đổi Icon Clan!", player.id, 0xFF4444); return false; }
-    if (myClan.members.length < 5) { room.sendAnnouncement("❌ Clan phải có từ 5 thành viên trở lên mới được đổi Icon!", player.id, 0xFF4444); return false; }
-    if (getClanLevel(myClan) < 4) { room.sendAnnouncement("❌ Clan cần đạt Level 4 trở lên mới mở đổi Icon Clan!", player.id, 0xFF4444); return false; }
-    if (["clear", "none", "xoa", "bo"].includes(stripClanDiacritics(param))) {
-      myClan.icon = "";
-      saveClans();
-      room.sendAnnouncement(`✅ Đã gỡ bỏ Icon của Clan [${myClanTag}].`, player.id, 0x00FF00, "bold", 1);
-      return false;
-    }
-    if (!param) { room.sendAnnouncement("❌ Cú pháp: !clan doiicon <Icon> (Gõ !clan doiicon xoa để xóa icon)", player.id, 0xFF4444); return false; }
-    let newIcon = param.trim();
-    if (newIcon.length > 4) { room.sendAnnouncement("❌ Icon quá dài! Vui lòng chỉ dùng 1-2 emoji ngắn gọn.", player.id, 0xFF4444); return false; }
-    myClan.icon = newIcon;
-    saveClans();
-    room.sendAnnouncement(`🎉 Clan [${myClanTag}] đã cập nhật Icon mới: ${newIcon}`, null, 0xFFD700, "bold", 2);
-    return false;
-  }
-
-  if (cmd === "retag") {
-    if (!isLeader) { room.sendAnnouncement("❌ Chỉ Leader mới có quyền đổi Tag Clan!", player.id, 0xFF4444); return false; }
-    if (myClan.members.length < 5) { room.sendAnnouncement("❌ Clan phải có từ 5 thành viên trở lên mới được đổi Tag!", player.id, 0xFF4444); return false; }
-    let newTag = paramUpper;
-    if (!newTag) { room.sendAnnouncement("❌ Cú pháp: !clan doitag <Tag Mới>", player.id, 0xFF4444); return false; }
-    if (newTag.length < 1 || newTag.length > 3) { room.sendAnnouncement("❌ Tag viết tắt chỉ được từ 1 đến 3 ký tự!", player.id, 0xFF4444); return false; }
-    if (clans[newTag]) { room.sendAnnouncement("❌ Tag Clan này đã có người sử dụng!", player.id, 0xFF4444); return false; }
-
-    let oldTag = myClanTag;
-
-    for (let memberAuth of myClan.members) {
-      let memberStats = getStats(memberAuth);
-      memberStats.clan = newTag;
-      delete memberStats.auth;
-      localStorage.setItem(memberAuth, JSON.stringify(memberStats));
-    }
-
-    for (let t in clans) {
-      if (clans[t].rivals && clans[t].rivals.includes(oldTag)) {
-        clans[t].rivals = clans[t].rivals.filter(r => r !== oldTag);
-        clans[t].rivals.push(newTag);
-      }
-      if (clans[t].rivalRequests && clans[t].rivalRequests.includes(oldTag)) {
-        clans[t].rivalRequests = clans[t].rivalRequests.filter(r => r !== oldTag);
-        clans[t].rivalRequests.push(newTag);
-      }
-      if (clans[t].h2h && clans[t].h2h[oldTag]) {
-        clans[t].h2h[newTag] = clans[t].h2h[oldTag];
-        delete clans[t].h2h[oldTag];
-      }
-    }
-
-    clans[newTag] = clans[oldTag];
-    clans[newTag].tag = newTag;
-    delete clans[oldTag];
-
-    saveClans();
-    room.sendAnnouncement(`🎉 ĐỔI TAG CLAN: Clan [${oldTag}] đã chính thức đổi Tag thành [${newTag}]!`, null, 0xFFD700, "bold", 2);
-    return false;
-  }
-
-  if (cmd === "motd") {
-    if (!hasPerm) { room.sendAnnouncement("❌ Chỉ Leader và Co-Leader mới có quyền chỉnh lời chào Clan!", player.id, 0xFF4444); return false; }
-    if (myClan.members.length < 5) { room.sendAnnouncement("❌ Clan cần >= 5 thành viên!", player.id, 0xFF4444); return false; }
-    if (getClanLevel(myClan) < 2) { room.sendAnnouncement("❌ Clan cần đạt Level 2 trở lên mới mở Lời chào Clan!", player.id, 0xFF4444); return false; }
-    if (!param) {
-      room.sendAnnouncement("❌ Cú pháp: !clan motd <lời chào tối đa 140 ký tự> (gõ !clan motd xoa để tắt).", player.id, 0xFF4444);
-      return false;
-    }
-    if (["off", "xoa", "clear", "none", "tat"].includes(stripClanDiacritics(param))) {
-      myClan.motd = "";
-      saveClans();
-      room.sendAnnouncement(`✅ Đã tắt lời chào Clan [${myClanTag}].`, player.id, 0x00FF00, "bold", 1);
-      return false;
-    }
-    let cleanMotd = param.trim();
-    if (cleanMotd.length > 140) { room.sendAnnouncement("❌ Lời chào tối đa 140 ký tự!", player.id, 0xFF4444); return false; }
-    if (containsBadWords(cleanMotd) || getAutoBanReason(cleanMotd)) {
-      room.sendAnnouncement("❌ Lời chào chứa từ ngữ không hợp lệ!", player.id, 0xFF4444);
-      return false;
-    }
-    myClan.motd = cleanMotd;
-    saveClans();
-    room.sendAnnouncement(`📢 Đã cập nhật lời chào Clan [${myClanTag}]: "${cleanMotd}"`, player.id, 0x00FF00, "bold", 1);
-    return false;
-  }
-
-  if (cmd === "setkit") {
-    if (!isLeader) { room.sendAnnouncement("❌ Chỉ Leader mới có quyền cài Áo đấu Clan!", player.id, 0xFF4444); return false; }
-    if (myClan.members.length < 5) { room.sendAnnouncement("❌ Clan cần >= 5 thành viên!", player.id, 0xFF4444); return false; }
-    if (getClanLevel(myClan) < 5) { room.sendAnnouncement("❌ Clan cần đạt Level 5 trở lên mới mở Áo đấu Clan!", player.id, 0xFF4444); return false; }
-    if (["off", "xoa", "clear", "none", "tat"].includes(stripClanDiacritics(param))) {
-      myClan.kit = null;
-      saveClans();
-      room.sendAnnouncement(`✅ Đã gỡ Áo đấu Clan [${myClanTag}].`, player.id, 0x00FF00, "bold", 1);
-      return false;
-    }
-    let tokens = param.trim().split(/\s+/).filter(Boolean);
-    if (tokens.length < 3 || tokens.length > 5) {
-      room.sendAnnouncement("❌ Cú pháp: !clan ao <góc 0-360> <màu_chữ HEX> <màu1 HEX> [màu2] [màu3] (VD: !clan ao 60 FFFFFF CC0000 111111) hoặc !clan ao xoa", player.id, 0xFF4444);
-      return false;
-    }
-    let angle = parseInt(tokens[0], 10);
-    if (isNaN(angle) || angle < 0 || angle > 360) {
-      room.sendAnnouncement("❌ Góc sọc phải là số nguyên từ 0 đến 360!", player.id, 0xFF4444);
-      return false;
-    }
-    let hexOk = tokens.slice(1).every(h => /^[0-9a-f]{6}$/i.test(h));
-    if (!hexOk) {
-      room.sendAnnouncement("❌ Mã màu phải đúng định dạng HEX 6 ký tự (VD: FFFFFF CC0000).", player.id, 0xFF4444);
-      return false;
-    }
-    myClan.kit = {
-      angle: angle,
-      textColor: parseInt(tokens[1], 16),
-      colors: tokens.slice(2).map(h => parseInt(h, 16))
-    };
-    saveClans();
-    room.sendAnnouncement(`👕 Đã lưu Áo đấu Clan [${myClanTag}] (góc ${angle}°). Tự động mặc khi >= 3 TV cùng ra sân map 5v5!`, null, 0x00FF00, "bold", 1);
-    return false;
-  }
-
-  if (cmd === "autorecruit") {
-    if (!hasPerm) { room.sendAnnouncement("❌ Chỉ Leader và Co-Leader mới có quyền chỉnh Tự tuyển!", player.id, 0xFF4444); return false; }
-    if (myClan.members.length < 5) { room.sendAnnouncement("❌ Clan cần >= 5 thành viên!", player.id, 0xFF4444); return false; }
-    if (getClanLevel(myClan) < 6) { room.sendAnnouncement("❌ Clan cần đạt Level 6 trở lên mới mở Tự duyệt tuyển theo sao!", player.id, 0xFF4444); return false; }
-    if (!param) {
-      room.sendAnnouncement("❌ Cú pháp: !clan tuyen <số sao tối thiểu 0-1000> hoặc !clan tuyen off", player.id, 0xFF4444);
-      return false;
-    }
-    if (["off", "tat", "xoa", "tay", "none"].includes(stripClanDiacritics(param))) {
-      myClan.autoAcceptStars = null;
-      saveClans();
-      room.sendAnnouncement(`✅ Clan [${myClanTag}] đã chuyển về duyệt đơn thủ công.`, player.id, 0x00FF00, "bold", 1);
-      return false;
-    }
-    let minStars = parseInt(param.trim(), 10);
-    if (isNaN(minStars) || minStars < 0 || minStars > 1000) {
-      room.sendAnnouncement("❌ Mốc sao phải từ 0 đến 1000!", player.id, 0xFF4444);
-      return false;
-    }
-    myClan.autoAcceptStars = minStars;
-    saveClans();
-    room.sendAnnouncement(`✅ Bật tự duyệt tuyển Clan [${myClanTag}]: người chơi đủ >= ${minStars}★ gõ !clan vao ${myClanTag} sẽ vào thẳng!`, null, 0x00FF00, "bold", 1);
-    return false;
-  }
-
-  if (cmd === "setframe") {
-    if (!isLeader) { room.sendAnnouncement("❌ Chỉ Leader mới có quyền đổi Khung Tag!", player.id, 0xFF4444); return false; }
-    if (myClan.members.length < 5) { room.sendAnnouncement("❌ Clan cần >= 5 thành viên!", player.id, 0xFF4444); return false; }
-    if (getClanLevel(myClan) < 7) { room.sendAnnouncement("❌ Clan cần đạt Level 7 trở lên mới mở Khung Tag đặc biệt!", player.id, 0xFF4444); return false; }
-    const frameMap = {
-      "1": "default", default: "default", macdinh: "default",
-      "2": "bold", bold: "bold", dam: "bold",
-      "3": "corner", corner: "corner", vuong: "corner",
-      "4": "angle", angle: "angle", nhon: "angle",
-      "5": "guillemet", guillemet: "guillemet", kep: "guillemet",
-    };
-    let picked = frameMap[stripClanDiacritics(param)];
-    if (!picked) {
-      room.sendAnnouncement("❌ Chọn khung: !clan khung <1-5>\n1: [TAG] | 2: 【TAG】 | 3: 『TAG』 | 4: ⟨TAG⟩ | 5: «TAG»", player.id, 0x00FFFF, "small-bold", 1);
-      return false;
-    }
-    myClan.frame = picked;
-    saveClans();
-    room.sendAnnouncement(`✨ Đã đổi khung Tag Clan [${myClanTag}] thành ${formatClanTagDisplay(myClanTag, myClan)}!`, null, 0xFFD700, "bold", 1);
-    return false;
-  }
-
-  if (cmd === "seteffect") {
-    if (!isLeader) { room.sendAnnouncement("❌ Chỉ Leader mới có quyền chỉnh Hiệu ứng bàn thắng Clan!", player.id, 0xFF4444); return false; }
-    if (myClan.members.length < 5) { room.sendAnnouncement("❌ Clan cần >= 5 thành viên!", player.id, 0xFF4444); return false; }
-    if (getClanLevel(myClan) < 8) { room.sendAnnouncement("❌ Clan cần đạt Level 8 trở lên mới mở Hiệu ứng bàn thắng Clan!", player.id, 0xFF4444); return false; }
-    let arg = stripClanDiacritics(param);
-    if (!arg) {
-      room.sendAnnouncement("❌ Cú pháp: !clan hieuung <ID 0-29 | random | off> (dùng trong trận Clan map 5v5).", player.id, 0xFF4444);
-      return false;
-    }
-    if (["off", "tat", "xoa", "none"].includes(arg)) {
-      myClan.clanEffect = null;
-      saveClans();
-      room.sendAnnouncement(`✅ Đã tắt hiệu ứng bàn thắng riêng của Clan [${myClanTag}] (dùng hiệu ứng cá nhân).`, player.id, 0x00FF00, "bold", 1);
-      return false;
-    }
-    if (arg === "random" || arg === "ngaunhien") {
-      myClan.clanEffect = -1;
-      saveClans();
-      room.sendAnnouncement(`🎆 Hiệu ứng Clan [${myClanTag}] đặt thành: Random (kích hoạt khi >= 3 TV ra sân map 5v5)!`, null, 0xFFD700, "bold", 1);
-      return false;
-    }
-    let fxId = parseInt(arg, 10);
-    if (isNaN(fxId) || fxId < 0 || fxId > 29) {
-      room.sendAnnouncement("❌ ID hiệu ứng phải từ 0 đến 29 (gõ !effects để xem ID)!", player.id, 0xFF4444);
-      return false;
-    }
-    myClan.clanEffect = fxId;
-    saveClans();
-    room.sendAnnouncement(`🎆 Đã cài Hiệu ứng bàn thắng Clan [${myClanTag}]: ID ${fxId} (tự kích hoạt khi >= 3 TV ra sân map 5v5)!`, null, 0xFFD700, "bold", 1);
-    return false;
-  }
-
-  if (["requests", "accept", "decline", "deny", "kick"].includes(cmd) && !hasPerm) {
-    room.sendAnnouncement("❌ Chỉ Leader và Co-Leader mới có quyền này!", player.id, 0xFF4444); return false;
-  }
-  if (["promote", "demote", "transfer"].includes(cmd) && !isLeader) {
-    room.sendAnnouncement("❌ Chỉ Leader mới có quyền sử dụng lệnh này!", player.id, 0xFF4444); return false;
-  }
-
-  if (cmd === "requests") {
-    let reqs = myClan.requests || [];
-    if (reqs.length === 0) { room.sendAnnouncement("Không có ai xin vào Clan lúc này.", player.id, 0xFFA500); return false; }
-
-    let { page, totalPages, slice } = paginateItems(reqs, param, 8);
-    let reqList = [];
-    let pList = room.getPlayerList();
-    for (let rAuth of slice) {
-      let p = pList.find(pl => getAuth(pl.id) === rAuth);
-      if (p) {
-        reqList.push(`🟢 ${(typeof getTag === "function") ? getTag(p.name) : `@${p.name.replace(/ /g, "_")}`}`);
-      } else {
-        let st = getStats(rAuth);
-        reqList.push(`⚪ @${st.name ? st.name.replace(/ /g, "_") : "Unknown"} (Offline)`);
-      }
-    }
-
-    let pageHint = totalPages > 1 ? ` | '!clan don <trang>' xem tiếp` : "";
-    sendSafeAnnouncement(`📝 YÊU CẦU GIA NHẬP (${reqs.length} người · Trang ${page}/${totalPages}):\n` + reqList.join("\n") + `\n👉 '!clan nhan @Tên' để nhận hoặc '!clan tuchoi @Tên' để từ chối${pageHint}`, player.id, 0x00FFFF, "small-bold", 1);
-    return false;
-  }
-
-  if (["accept", "decline", "deny", "kick", "promote", "demote", "transfer"].includes(cmd)) {
-    let rawTarget = param.replace(/^@/, "").trim();
-    if (!rawTarget) {
-      room.sendAnnouncement(`❌ Cú pháp sai! Vui lòng nhập tên. VD: !clan ${rawCmd} @Tên_Nguoi_Choi`, player.id, 0xFF4444);
-      return false;
-    }
-
-    let targetAuth = null;
-    let targetStats = null;
-    let actualName = rawTarget;
-
-    let targetNorm = rawTarget.toLowerCase();
-    let targetNormSpaced = targetNorm.replace(/_/g, " ");
-
-    // 1. TÌM KIẾM ONLINE (Quét người đang trong phòng)
-    let targetPlayer = room.getPlayerList().find(p => p.id !== 0 && (
-      p.name.toLowerCase() === targetNorm ||
-      p.name.toLowerCase() === targetNormSpaced ||
-      p.name.toLowerCase().replace(/ /g, "_") === targetNorm
-    ));
-
-    if (targetPlayer) {
-      targetAuth = getAuth(targetPlayer.id);
-      targetStats = getStats(targetAuth);
-      actualName = targetPlayer.name;
-    }
-    // 2. TÌM KIẾM OFFLINE (Lục tìm trong Database nếu họ không onl)
-    else {
-      let involvedAuths = [...myClan.members, ...myClan.requests];
-      for (let a of involvedAuths) {
-        let st = getStats(a);
-        if (st && st.name) {
-          let sName = st.name.toLowerCase();
-          if (sName === targetNorm || sName === targetNormSpaced || sName.replace(/ /g, "_") === targetNorm) {
-            targetAuth = a;
-            targetStats = st;
-            actualName = st.name;
-            break;
-          }
-        }
-      }
-    }
-
-    // 3. CHỐT KẾT QUẢ TÌM KIẾM
-    if (!targetAuth) {
-      room.sendAnnouncement(`❌ Không tìm thấy "${rawTarget}" trong danh sách chờ duyệt hoặc thành viên Clan!`, player.id, 0xFF4444);
-      return false;
-    }
-
-    if (cmd === "accept") {
-      if (!myClan.requests.includes(targetAuth)) { room.sendAnnouncement("❌ Người này chưa xin vào Clan!", player.id, 0xFF4444); return false; }
-      if (targetStats.clan) {
-        myClan.requests = myClan.requests.filter(a => a !== targetAuth);
-        saveClans();
-        room.sendAnnouncement("❌ Người này đã vào Clan khác rồi! Đã xóa khỏi danh sách chờ.", player.id, 0xFF4444);
-        return false;
-      }
-      let targetCooldown = getClanLeaveCooldownRemaining(targetStats);
-      if (targetCooldown > 0) {
-        room.sendAnnouncement(`⏳ ${actualName} mới rời Clan, cần đợi thêm ${formatDurationShort(targetCooldown)} mới vào Clan mới được.`, player.id, 0xFF4444);
-        return false;
-      }
-
-      let lvl = getClanLevel(myClan);
-      let maxMembers = getClanMaxMembers(lvl);
-      if (myClan.members.length >= maxMembers) {
-        room.sendAnnouncement(`❌ Clan đã đạt giới hạn thành viên tối đa (Lv.${lvl}: Tối đa ${maxMembers} TV)! Hãy cày EXP để nâng cấp Clan.`, player.id, 0xFF4444, "bold", 1);
-        return false;
-      }
-
-      myClan.requests = myClan.requests.filter(a => a !== targetAuth);
-      myClan.members.push(targetAuth);
-      targetStats.clan = myClanTag;
-
-      delete targetStats.auth;
-      localStorage.setItem(targetAuth, JSON.stringify(targetStats));
-
-      myClan.lastActive = Date.now();
-      saveClans();
-      room.sendAnnouncement(`⚔️ ${player.name} đã thu nạp ${actualName} vào Clan [${myClanTag}] (${myClan.members.length}/${maxMembers} TV)!`, null, 0x00FF00, "bold", 2);
-    }
-
-    else if (cmd === "decline" || cmd === "deny") {
-      if (!myClan.requests.includes(targetAuth)) { room.sendAnnouncement("❌ Người này không có trong danh sách chờ duyệt!", player.id, 0xFF4444); return false; }
-
-      myClan.requests = myClan.requests.filter(a => a !== targetAuth);
-      saveClans();
-      room.sendAnnouncement(`❌ Đã từ chối đơn gia nhập của ${actualName}.`, player.id, 0xFFA500, "bold", 1);
-    }
-
-    else if (cmd === "kick") {
-      if (targetAuth === auth) { room.sendAnnouncement("❌ Không thể tự kick chính mình!", player.id, 0xFF4444); return false; }
-      if (targetAuth === myClan.leader) { room.sendAnnouncement("❌ Không thể kick Leader!", player.id, 0xFF4444); return false; }
-      if (myClan.coleaders && myClan.coleaders.includes(targetAuth) && !isLeader) { room.sendAnnouncement("❌ Chỉ Leader mới kick được Co-Leader!", player.id, 0xFF4444); return false; }
-      if (!myClan.members.includes(targetAuth)) { room.sendAnnouncement("❌ Người này không ở trong Clan!", player.id, 0xFF4444); return false; }
-
-      myClan.members = myClan.members.filter(a => a !== targetAuth);
-      if (myClan.coleaders) myClan.coleaders = myClan.coleaders.filter(a => a !== targetAuth);
-      targetStats.clan = null;
-
-      delete targetStats.auth;
-      localStorage.setItem(targetAuth, JSON.stringify(targetStats));
-
-      myClan.lastActive = Date.now();
-      saveClans();
-      room.sendAnnouncement(`🥾 ${actualName} đã bị đuổi khỏi Clan [${myClanTag}].`, null, 0xFF4444, "bold", 1);
-    }
-
-    else if (cmd === "promote") {
-      if (targetAuth === myClan.leader) { room.sendAnnouncement("❌ Người này vốn đã là Leader!", player.id, 0xFF4444); return false; }
-      if (!myClan.members.includes(targetAuth)) { room.sendAnnouncement("❌ Người này không ở trong Clan!", player.id, 0xFF4444); return false; }
-      if (myClan.coleaders && myClan.coleaders.includes(targetAuth)) { room.sendAnnouncement("❌ Người này đã là Co-Leader rồi!", player.id, 0xFF4444); return false; }
-
-      myClan.coleaders = myClan.coleaders || [];
-      myClan.coleaders.push(targetAuth);
-      saveClans();
-      room.sendAnnouncement(`🔰 ${actualName} vừa được thăng chức làm Co-Leader Clan [${myClanTag}]!`, null, 0xFFD700, "bold", 2);
-    }
-
-    else if (cmd === "demote") {
-      if (!myClan.coleaders || !myClan.coleaders.includes(targetAuth)) { room.sendAnnouncement("❌ Người này không phải Co-Leader!", player.id, 0xFF4444); return false; }
-
-      myClan.coleaders = myClan.coleaders.filter(a => a !== targetAuth);
-      saveClans();
-      room.sendAnnouncement(`📉 ${actualName} đã bị tước quyền Co-Leader Clan [${myClanTag}].`, null, 0xFFA500, "bold", 1);
-    }
-
-    else if (cmd === "transfer") {
-      if (targetAuth === auth) { room.sendAnnouncement("❌ Bạn vốn đã là Leader rồi!", player.id, 0xFF4444); return false; }
-      if (!myClan.members.includes(targetAuth)) { room.sendAnnouncement("❌ Người này không ở trong Clan của bạn!", player.id, 0xFF4444); return false; }
-
-      if (myClan.coleaders && myClan.coleaders.includes(targetAuth)) {
-        myClan.coleaders = myClan.coleaders.filter(a => a !== targetAuth);
-      }
-
-      myClan.leader = targetAuth;
-      saveClans();
-
-      room.sendAnnouncement(`👑 ${player.name} đã chuyển quyền Leader [${myClanTag}] cho ${actualName}.`, null, 0xFFD700, "bold", 2);
-    }
-
-    return false;
-  }
-
-  room.sendAnnouncement("❌ Lệnh Clan không hợp lệ. Gõ !clan để xem danh sách lệnh.", player.id, 0xFF4444);
-  return false;
-}
-
-async function avatarEffect(playerId, avatars) {
-  for (const avatar of avatars) {
-    await room.setPlayerAvatar(playerId, avatar);
-    await new Promise(r => setTimeout(r, 500));
-  };
-  room.setPlayerAvatar(playerId, null);
-}
-
-function getPlayerGoalEffect(auth, isSuperAdmin = false) {
-  if (!auth) return null;
-  let stats = getStats(auth);
-  let points = stats.points || 0;
-  const fullUnlock = isSuperAdmin || (typeof SUPER_ADMIN_AUTHS !== "undefined" && SUPER_ADMIN_AUTHS.includes(auth));
-
-  if (!fullUnlock) {
-    // 1. DƯỚI 5 SAO: Chưa có hiệu ứng
-    if (points < STARTER_EFFECTS[0].minPoints) return null;
-
-    // 2. TỪ 5 ĐẾN 49 SAO: Mở khóa dần 4 hiệu ứng Tân Thủ siêu nhẹ (5★, 15★, 25★, 35★)
-    if (points < EFFECT_TIERS[0].minPoints) {
-      let starterId = STARTER_EFFECTS[0].id;
-      for (let i = 0; i < STARTER_EFFECTS.length; i++) {
-        if (points >= STARTER_EFFECTS[i].minPoints) starterId = STARTER_EFFECTS[i].id;
-      }
-      return starterId;
-    }
-  }
-
-  // 3. TỪ 50 SAO TRỞ LÊN (hoặc Super Admin): Lấy hiệu ứng đã chọn nếu đang nằm trong các bậc đã mở; ngược lại Random (-1)
-  let unlocked = getUnlockedEffectIds(points, fullUnlock);
-  if (
-    stats.effectId !== undefined &&
-    stats.effectId !== null &&
-    stats.effectId >= 0 &&
-    unlocked.includes(stats.effectId)
-  ) {
-    return stats.effectId;
-  }
-  return -1;
-}
-const EFFECT_DISC_START = 9;
-const EFFECT_DISC_COUNT = 30;
-let rainbowKitDirty = false;
-let giantEffectDirty = false;
-let ballColorRestore = null;
-
-const EFFECT_RAINBOW_PALETTES = [
-  [0xFF0033, 0xFF7A00, 0xFFE600, 0x00FF66, 0x00F5FF, 0x2979FF, 0xFF00FF],
-  [0xFF007F, 0x9D00FF, 0x00F5FF, 0xFF00E6, 0x2979FF, 0x00FF99],
-  [0xFF1493, 0xFF4500, 0xFF9900, 0xFFE600, 0xFF0055, 0xB026FF],
-  [0x00FFFF, 0x00C8FF, 0x2979FF, 0x651FFF, 0x00FFA3, 0xFFE600],
-  [0xFFD700, 0xFF4500, 0xFFFF00, 0xFF1744, 0xFF9100, 0xFFF200],
-  [0x00FF66, 0x39FF14, 0xCCFF00, 0x00E676, 0x00F5FF, 0x00B8FF],
-  [0xFF3DF5, 0xA855F7, 0x6D28D9, 0x00E5FF, 0xFF4DA6, 0xFF00FF],
-  [0xFF2E00, 0xFF9900, 0x00FFFF, 0x00BFFF, 0xFFE600, 0xFF00AA],
-  [0xFF2A85, 0xFF8C42, 0xFFE600, 0x00F5A0, 0x00D9F5, 0xC850FF]
-];
-
-function blendPaletteColor(colors, step, offset = 0) {
-  let st = step + offset;
-  let cIndex = Math.floor(st / 100) % colors.length;
-  let ncIndex = (cIndex + 1) % colors.length;
-  let pct = st % 100;
-  let c1 = colors[cIndex];
-  let c2 = colors[ncIndex];
-  let r1 = (c1 >> 16) & 0xff, g1 = (c1 >> 8) & 0xff, b1 = c1 & 0xff;
-  let r2 = (c2 >> 16) & 0xff, g2 = (c2 >> 8) & 0xff, b2 = c2 & 0xff;
-  let r = Math.round(r1 + (r2 - r1) * (pct / 100));
-  let g = Math.round(g1 + (g2 - g1) * (pct / 100));
-  let b = Math.round(b1 + (b2 - b1) * (pct / 100));
-  return (r << 16) | (g << 8) | b;
-}
-
-function safeSetAvatar(id, av) {
-  try {
-    if (room.getPlayer(id)) room.setPlayerAvatar(id, av);
-  } catch (e) { }
-}
-
-const EFFECT_KICK_GROUP = (typeof room !== "undefined" && room && room.CollisionFlags && room.CollisionFlags.kick) || 64;
-const EFFECT_KICK_INVMASS = 1.6;
-
-function safeSetEffectDisc(idx, props) {
-  if (idx < EFFECT_DISC_START || idx >= EFFECT_DISC_START + EFFECT_DISC_COUNT) return;
-  try { room.setDiscProperties(idx, props); } catch (e) { }
-}
-
-function safeSetKickableEffectDisc(idx, props) {
-  safeSetEffectDisc(idx, Object.assign({
-    invMass: EFFECT_KICK_INVMASS,
-    bCoef: 0,
-    cMask: 0,
-    cGroup: EFFECT_KICK_GROUP
-  }, props));
-}
-
-function clearAllEffectDiscs() {
-  for (let i = EFFECT_DISC_START; i < EFFECT_DISC_START + EFFECT_DISC_COUNT; i++) {
-    try {
-      room.setDiscProperties(i, {
-        x: 10000, y: 10000, vis: false,
-        xspeed: 0, yspeed: 0, radius: 4,
-        invMass: 0, bCoef: 0, damping: 0.99,
-        cMask: 0, cGroup: 0
-      });
-    } catch (e) { }
-  }
-}
-
-function getCurrentFieldBounds() {
-  const sName = (typeof stadium !== "undefined" && stadium && stadium.name) ? stadium.name : "";
-  if (sName === "5v5") return { x: 780, y: 330, goalX: 795 };
-  if (sName === "3v3") return { x: 680, y: 300, goalX: 695 };
-  if (sName === "1v1") return { x: 385, y: 185, goalX: 395 };
-  return { x: 140, y: 140, goalX: 140 };
-}
-
-function clampEffectPos(x, y, pad = 20) {
-  const b = getCurrentFieldBounds();
-  const maxX = Math.max(40, b.x - pad);
-  const maxY = Math.max(40, b.y - pad);
-  return {
-    x: Math.max(-maxX, Math.min(maxX, x)),
-    y: Math.max(-maxY, Math.min(maxY, y))
-  };
-}
-
-function getEffectGoalOrigin(team) {
-  const b = getCurrentFieldBounds();
-  try {
-    const ball = room.getDiscProperties(0);
-    if (ball && typeof ball.x === "number" && typeof ball.y === "number" && Math.abs(ball.x) < 1200) {
-      return clampEffectPos(ball.x, ball.y, 10);
-    }
-  } catch (e) { }
-  return { x: team === 1 ? b.goalX : -b.goalX, y: 0 };
-}
-
-function restoreTeamKits() {
-  if (!rainbowKitDirty) return;
-  rainbowKitDirty = false;
-  try {
-    const redKit = (typeof kits !== "undefined" && kits && kits.red) ? kits.red : [0, 0xFFFFFF, [0xE56E56]];
-    const blueKit = (typeof kits !== "undefined" && kits && kits.blue) ? kits.blue : [0, 0xFFFFFF, [0x5689E5]];
-    room.setTeamColors(1, ...redKit);
-    room.setTeamColors(2, ...blueKit);
-  } catch (e) { }
-}
-
-const EFFECT_PALETTES = {
-  fire: [0xFFF5B8, 0xFFD700, 0xFF8C00, 0xFF4500, 0xD72600],
-  ice: [0xFFFFFF, 0xD8F8FF, 0x7DF9FF, 0x38BDF8, 0x1D4ED8],
-  gold: [0xFFFFFF, 0xFFF2A6, 0xFFD700, 0xF59E0B, 0xD97706],
-  cosmic: [0xFFFFFF, 0xF5D0FE, 0xC084FC, 0x7C3AED, 0x4C1D95],
-  neon: [0x00F5FF, 0xFF1E8E, 0xFFE600, 0x39FF14, 0xFF6B00, 0xB026FF],
-  earth: [0xFFF3B0, 0xF59E0B, 0xD97706, 0x92400E, 0xEA580C],
-  team(team) {
-    return team === 1
-      ? [0xFFFFFF, 0xFCA5A5, 0xFF4D4D, 0xDC2626]
-      : [0xFFFFFF, 0xBAE6FD, 0x38BDF8, 0x2563EB];
-  }
-};
-
-function isWinningGoalState() {
-  try {
-    const scores = room.getScores();
-    if (!scores) return false;
-    const hitScoreLimit = scores.scoreLimit > 0 && Math.max(scores.red, scores.blue) >= scores.scoreLimit;
-    const hitGoldenGoal = scores.timeLimit > 0 && scores.time >= scores.timeLimit && scores.red !== scores.blue;
-    return hitScoreLimit || hitGoldenGoal;
-  } catch (e) {
-    return false;
-  }
-}
-
-function runLayeredFallEffect(player, avatar, colors, dirY, baseSpeed, swayAmp) {
-  let pProps = room.getPlayerDiscProperties(player.id) || { x: player.position.x, y: player.position.y };
-  safeSetAvatar(player.id, avatar);
-  const bounds = getCurrentFieldBounds();
-  const spreadX = Math.min(720, bounds.x * 1.45);
-  const spreadY = Math.min(440, bounds.y * 1.35);
-  const phases = new Array(EFFECT_DISC_COUNT);
-
-  for (let i = 0; i < EFFECT_DISC_COUNT; i++) {
-    let fg = i % 2 === 0;
-    let speed = (baseSpeed + Math.random() * 2.0) * (fg ? 1.15 : 0.72) * dirY;
-    phases[i] = { speed, phase: i * 0.65 };
-    safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-      x: pProps.x - spreadX * 0.5 + Math.random() * spreadX,
-      y: pProps.y + (-dirY) * (35 + Math.random() * spreadY),
-      xspeed: Math.sin(phases[i].phase) * swayAmp,
-      yspeed: speed,
-      vis: true,
-      color: colors[i % colors.length],
-      radius: fg ? (5.2 + Math.random() * 2.2) : (3.0 + Math.random() * 1.4),
-      damping: 1.0
-    });
-  }
-
-  let maxNaturalSpeed = baseSpeed * 1.15 + 2.5 + swayAmp + 1.5;
-  setSafeInterval(() => {
-    for (let i = 0; i < EFFECT_DISC_COUNT; i++) {
-      phases[i].phase += 0.35;
-      let cur = null;
-      try { cur = room.getDiscProperties(EFFECT_DISC_START + i); } catch (e) { }
-      if (!cur || cur.x > 9000) continue;
-      if (Math.hypot(cur.xspeed || 0, cur.yspeed || 0) > maxNaturalSpeed) continue;
-
-      const outOfBounds = (dirY > 0 && cur.y > bounds.y + 45) || (dirY < 0 && cur.y < -bounds.y - 45);
-      if (outOfBounds) {
-        safeSetEffectDisc(EFFECT_DISC_START + i, {
-          x: Math.max(-bounds.x + 20, Math.min(bounds.x - 20, pProps.x - spreadX * 0.5 + Math.random() * spreadX)),
-          y: -dirY * (bounds.y + 20 + Math.random() * 40),
-          xspeed: Math.sin(phases[i].phase) * swayAmp,
-          yspeed: phases[i].speed
-        });
-      } else {
-        safeSetEffectDisc(EFFECT_DISC_START + i, {
-          xspeed: Math.sin(phases[i].phase) * swayAmp,
-          yspeed: phases[i].speed
-        });
-      }
-    }
-  }, 120);
-}
-
-// Thêm forceEffectId = null vào tham số
-async function celebrationEffect(playerEventObj, hasScored, forceEffectId = null) {
-  // FIX LỖI: Lấy dữ liệu cầu thủ ĐẦY ĐỦ từ hệ thống để có tọa độ (.position)
-  let player = room.getPlayer(playerEventObj.id);
-
-  // Nếu cầu thủ không ở trên sân (đang ở Spectator) thì không chạy hiệu ứng
-  if (!player || !player.position) return;
-
-  let auth = getAuth(player.id);
-
-  // 👉 Lựa chọn hiệu ứng theo thứ tự ưu tiên: Lệnh test (forceEffectId) -> Hiệu ứng Clan (Lv.8+ 5v5) -> Mốc sao
-  let targetEffect;
-  if (forceEffectId !== null) {
-    targetEffect = forceEffectId;
-  } else {
-    let st = auth ? getStats(auth) : null;
-    let activeClanTag = (stadium && stadium.name === "5v5" && typeof activeMatchTeamClans !== "undefined") ? activeMatchTeamClans[player.team] : null;
-    let clanObj = (activeClanTag && st && st.clan === activeClanTag) ? clans[activeClanTag] : null;
-    if (clanObj && getClanLevel(clanObj) >= 8 && clanObj.clanEffect !== undefined && clanObj.clanEffect !== null) {
-      targetEffect = (clanObj.clanEffect === -1) ? getRandomInt(30) : clanObj.clanEffect;
-    } else {
-      let isSuperAdmin = isSuperAdminPlayer(player, auth);
-      let activeEffect = getPlayerGoalEffect(auth, isSuperAdmin);
-      if (activeEffect === null || activeEffect === undefined) return;
-      if (activeEffect === -1) {
-        let unlocked = getUnlockedEffectIds((st && st.points) || 0, isSuperAdmin);
-        if (unlocked.length === 0) return;
-        targetEffect = unlocked[getRandomInt(unlocked.length)];
-      } else {
-        targetEffect = activeEffect;
-      }
-    }
-  }
-
-  const isWinningGoal = isWinningGoalState();
-  const safetyCleanupMs = isWinningGoal ? 15000 : 5000;
-
-  // 4. Thực thi hiệu ứng
-  switch (targetEffect) {
-    case "starter_1": {
-      // --- TÂN THỦ 1 (5★): TIA SÁNG TÂN THỦ (10 tia vàng-trắng 2 lớp) ---
-      safeSetAvatar(player.id, "⚽");
-      const sparkColors = EFFECT_PALETTES.gold;
-      const origin = clampEffectPos(player.position.x, player.position.y, 20);
-      for (let i = 0; i < 10; i++) {
-        let angle = (i * Math.PI * 2) / 10;
-        let inner = i < 4;
-        let spd = inner ? 4.5 : 8.5;
-        safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-          x: origin.x, y: origin.y,
-          xspeed: Math.cos(angle) * spd, yspeed: Math.sin(angle) * spd,
-          vis: true, color: sparkColors[inner ? 0 : (1 + (i % 3))],
-          radius: inner ? 4.4 : 2.8, damping: 0.94
-        });
-      }
-      break;
-    }
-
-    case "starter_2": {
-      // --- TÂN THỦ 2 (15★): PHÁO GIẤY NHẸ (12 hạt màu sáng tung lên) ---
-      safeSetAvatar(player.id, "🎉");
-      const confettiColors = EFFECT_PALETTES.neon;
-      const origin = clampEffectPos(player.position.x, player.position.y, 20);
-      for (let i = 0; i < 12; i++) {
-        safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-          x: origin.x + (Math.random() * 18 - 9), y: origin.y,
-          xspeed: (Math.random() - 0.5) * 7, yspeed: -(4.5 + Math.random() * 4.5),
-          vis: true, color: confettiColors[i % confettiColors.length],
-          radius: 2.8 + (i % 2) * 1.4, damping: 0.94
-        });
-      }
-      break;
-    }
-
-    case "starter_3": {
-      // --- TÂN THỦ 3 (25★): NHẢY MỪNG MINI (Phóng to 1.35x + 12 tia băng xanh) ---
-      let pInit = room.getPlayerDiscProperties(player.id);
-      if (!pInit) return;
-      let originalRadius = pInit.radius;
-      giantEffectDirty = true;
-      safeSetAvatar(player.id, "⚡");
-      try { room.setPlayerDiscProperties(player.id, { radius: originalRadius * 1.35 }); } catch (e) { }
-      const origin = clampEffectPos(pInit.x, pInit.y, 20);
-      for (let i = 0; i < 12; i++) {
-        let angle = (i * Math.PI * 2) / 12;
-        let fast = i % 2 === 0;
-        safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-          x: origin.x, y: origin.y,
-          xspeed: Math.cos(angle) * (fast ? 8.5 : 5.0), yspeed: Math.sin(angle) * (fast ? 8.5 : 5.0),
-          vis: true, color: EFFECT_PALETTES.ice[fast ? 2 : 0], radius: fast ? 3.0 : 4.2,
-          damping: 0.94
-        });
-      }
-      setSafeTimeout(() => {
-        if (room.getPlayerDiscProperties(player.id)) {
-          try { room.setPlayerDiscProperties(player.id, { radius: originalRadius }); } catch (e) { }
-        }
-        giantEffectDirty = false;
-      }, 650);
-      break;
-    }
-
-    case "starter_4": {
-      // --- TÂN THỦ 4 (35★): VÒNG SÁNG ĐỘI BÓNG (2 vòng đồng tâm màu đội + trắng) ---
-      safeSetAvatar(player.id, "✨");
-      const teamPal = EFFECT_PALETTES.team(player.team);
-      const origin = clampEffectPos(player.position.x, player.position.y, 20);
-      for (let i = 0; i < 18; i++) {
-        let outer = i >= 8;
-        let count = outer ? 10 : 8;
-        let idx = outer ? i - 8 : i;
-        let angle = (idx * Math.PI * 2) / count + (outer ? 0.15 : 0);
-        let spd = outer ? 9.0 : 5.2;
-        safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-          x: origin.x, y: origin.y,
-          xspeed: Math.cos(angle) * spd, yspeed: Math.sin(angle) * spd,
-          vis: true, color: outer ? teamPal[2] : teamPal[0],
-          radius: outer ? 4.2 : 3.2, damping: 0.94
-        });
-      }
-      break;
-    }
-
-    case 0: {
-      // --- HIỆU ỨNG 0: SUPER SAIYAN (Vòng aura 60Hz + Cột lửa vàng-trắng bốc lên) ---
-      let pInit = room.getPlayerDiscProperties(player.id);
-      if (!pInit) return;
-      let originalRadius = pInit.radius;
-      giantEffectDirty = true;
-      safeSetAvatar(player.id, "🔥");
-      let ssjStep = 0;
-
-      let ssjInterval = setSafeInterval(() => {
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (!pProps) return;
-        ssjStep++;
-
-        let pulseR = originalRadius * (1.28 + Math.sin(ssjStep * 1.1) * 0.14);
-        try { room.setPlayerDiscProperties(player.id, { radius: pulseR }); } catch (e) { }
-
-        let baseAng = ssjStep * 0.45;
-        let nextAng = (ssjStep + 1) * 0.45;
-        for (let i = 0; i < 12; i++) {
-          let a1 = baseAng + (i * Math.PI * 2) / 12;
-          let a2 = nextAng + (i * Math.PI * 2) / 12;
-          let cx = pProps.x + Math.cos(a1) * 30;
-          let cy = pProps.y + Math.sin(a1) * 30;
-          let nx = pProps.x + Math.cos(a2) * 30;
-          let ny = pProps.y + Math.sin(a2) * 30;
-          safeSetEffectDisc(EFFECT_DISC_START + i, {
-            x: cx, y: cy, xspeed: (nx - cx) / 4.8, yspeed: (ny - cy) / 4.8,
-            vis: true, color: EFFECT_PALETTES.gold[i % 3], radius: (i % 2 === 0) ? 4.8 : 3.4,
-            invMass: 0, bCoef: 0, damping: 1.0, cMask: 0, cGroup: 0
-          });
-        }
-
-        for (let i = 12; i < 24; i++) {
-          safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-            x: pProps.x + (Math.random() * 34 - 17),
-            y: pProps.y + 12,
-            xspeed: (Math.random() - 0.5) * 2.2,
-            yspeed: -(4.5 + Math.random() * 4.5),
-            vis: true, color: EFFECT_PALETTES.fire[i % 4], radius: 3.0 + Math.random() * 2.5,
-            damping: 0.96
-          });
-        }
-      }, 80);
-      break;
-    }
-
-    case 1: {
-      // --- HIỆU ỨNG 1: ĐỘNG ĐẤT (Nảy sân + Sóng địa chấn đất-lửa 2 tầng) ---
-      let pInit = room.getPlayerDiscProperties(player.id);
-      if (!pInit) return;
-      let originalRadius = pInit.radius;
-      giantEffectDirty = true;
-      try { room.setPlayerDiscProperties(player.id, { radius: originalRadius * 2.3 }); } catch (e) { }
-      safeSetAvatar(player.id, "🦍");
-
-      const emitQuakeWave = () => {
-        let cur = room.getPlayerDiscProperties(player.id);
-        if (!cur) return;
-        for (let i = 0; i < 30; i++) {
-          let outer = i >= 12;
-          let count = outer ? 18 : 12;
-          let idx = outer ? i - 12 : i;
-          let ang = (idx * Math.PI * 2) / count;
-          let spd = outer ? 17 : 10;
-          safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-            x: cur.x + Math.cos(ang) * 14, y: cur.y + Math.sin(ang) * 14,
-            xspeed: Math.cos(ang) * spd, yspeed: Math.sin(ang) * spd,
-            vis: true, color: EFFECT_PALETTES.earth[i % EFFECT_PALETTES.earth.length],
-            radius: outer ? 4.5 : 6.0, damping: 0.93
-          });
-        }
-      };
-
-      emitQuakeWave();
-      let quakeTick = 0;
-      let quakeInterval = setSafeInterval(() => {
-        quakeTick++;
-        for (let p of room.getPlayerList()) {
-          if (p.team === 0 || p.id === player.id || !p.position) continue;
-          try { room.setPlayerDiscProperties(p.id, { yspeed: -7 + Math.random() * 14, xspeed: -3 + Math.random() * 6 }); } catch (e) { }
-          safeSetAvatar(p.id, "😵");
-        }
-        if (quakeTick % 2 === 0) emitQuakeWave();
-      }, 320);
-      break;
-    }
-
-    case 2: {
-      // --- HIỆU ỨNG 2: VŨ ĐIỆU CHIẾN THẮNG (Xoay đồng đội + Vòng spotlight vàng-trắng 60Hz) ---
-      if (!player.position) return;
-      safeSetAvatar(player.id, "🕺");
-      let orbitAngle = 0;
-
-      let danceInterval = setSafeInterval(() => {
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (!pProps) return;
-        let nextOrbit = orbitAngle + 0.25;
-
-        for (let i = 0; i < 16; i++) {
-          let a1 = orbitAngle + (i * Math.PI * 2) / 16;
-          let a2 = nextOrbit + (i * Math.PI * 2) / 16;
-          let cx = pProps.x + Math.cos(a1) * 76;
-          let cy = pProps.y + Math.sin(a1) * 76;
-          let nx = pProps.x + Math.cos(a2) * 76;
-          let ny = pProps.y + Math.sin(a2) * 76;
-          safeSetEffectDisc(EFFECT_DISC_START + i, {
-            x: cx, y: cy, xspeed: (nx - cx) / 4.8, yspeed: (ny - cy) / 4.8,
-            vis: true, color: EFFECT_PALETTES.gold[i % 3], radius: (i % 2 === 0) ? 4.5 : 3.0,
-            invMass: 0, bCoef: 0, damping: 1.0, cMask: 0, cGroup: 0
-          });
-        }
-
-        let teammates = room.getPlayerList().filter(p => p.team === player.team && p.id !== player.id && p.position);
-        if (teammates.length > 0) {
-          let angleStep = (Math.PI * 2) / teammates.length;
-          for (let i = 0; i < teammates.length; i++) {
-            let tProps = room.getPlayerDiscProperties(teammates[i].id);
-            if (!tProps) continue;
-            let targetX = pProps.x + Math.cos(orbitAngle + i * angleStep) * 58;
-            let targetY = pProps.y + Math.sin(orbitAngle + i * angleStep) * 58;
-            try {
-              room.setPlayerDiscProperties(teammates[i].id, {
-                xspeed: (targetX - tProps.x) / 4.5,
-                yspeed: (targetY - tProps.y) / 4.5
-              });
-            } catch (e) { }
-            safeSetAvatar(teammates[i].id, "🎉");
-          }
-        }
-        orbitAngle = nextOrbit;
-      }, 80);
-      break;
-    }
-
-    case 3: {
-      // --- HIỆU ỨNG 3: QUẢ CẦU DISCO (Bóng blend màu neon + 4 chùm tia chong chóng xoay) ---
-      let ball = room.getDiscProperties(0);
-      if (!ball) return;
-      let originalColor = ball.color;
-      ballColorRestore = originalColor;
-      const discoPal = EFFECT_PALETTES.neon;
-      let step = 0;
-      let discIndex = EFFECT_DISC_START;
-
-      let discoInterval = setSafeInterval(() => {
-        let currentBall = room.getDiscProperties(0);
-        if (!currentBall) return;
-        try { room.setDiscProperties(0, { color: blendPaletteColor(discoPal, step * 25, 0) }); } catch (e) { }
-
-        let baseAngle = step * 0.35;
-        for (let arm = 0; arm < 4; arm++) {
-          let angle = baseAngle + arm * (Math.PI / 2);
-          safeSetKickableEffectDisc(discIndex, {
-            x: currentBall.x, y: currentBall.y,
-            xspeed: Math.cos(angle) * 11, yspeed: Math.sin(angle) * 11,
-            vis: true, color: discoPal[(step + arm) % discoPal.length], radius: (arm % 2 === 0) ? 4.8 : 3.4,
-            damping: 0.96
-          });
-          discIndex++;
-          if (discIndex >= EFFECT_DISC_START + EFFECT_DISC_COUNT) discIndex = EFFECT_DISC_START;
-        }
-        step++;
-      }, 80);
-      break;
-    }
-
-    case 4: {
-      // --- HIỆU ỨNG 4: THẦN LA THIÊN CHINH (Tụ khí 240ms -> Bùng nổ 2 tầng đẩy đối thủ) ---
-      if (!player.position) return;
-      safeSetAvatar(player.id, "💢");
-      let chargeStep = 0;
-
-      let chargeInterval = setSafeInterval(() => {
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (!pProps) return;
-        chargeStep++;
-        let r = Math.max(12, 85 - chargeStep * 24);
-        for (let i = 0; i < 16; i++) {
-          let ang = (i * Math.PI * 2) / 16 + chargeStep * 0.3;
-          safeSetEffectDisc(EFFECT_DISC_START + i, {
-            x: pProps.x + Math.cos(ang) * r, y: pProps.y + Math.sin(ang) * r,
-            xspeed: -Math.cos(ang) * 5, yspeed: -Math.sin(ang) * 5,
-            vis: true, color: EFFECT_PALETTES.ice[i % 3], radius: 3.5,
-            invMass: 0, bCoef: 0, damping: 1.0, cMask: 0, cGroup: 0
-          });
-        }
-        if (chargeStep >= 3) {
-          clearInterval(chargeInterval);
-          for (let p of room.getPlayerList()) {
-            if (p.team === 0 || p.id === player.id || p.team === player.team || !p.position) continue;
-            let dx = p.position.x - pProps.x;
-            let dy = p.position.y - pProps.y;
-            let dist = Math.hypot(dx, dy) || 1;
-            if (dist < 360) {
-              try { room.setPlayerDiscProperties(p.id, { xspeed: (dx / dist) * 22, yspeed: (dy / dist) * 22 }); } catch (e) { }
-              safeSetAvatar(p.id, "💨");
-            }
-          }
-          for (let i = 0; i < 30; i++) {
-            let outer = i < 18;
-            let count = outer ? 18 : 12;
-            let idx = outer ? i : i - 18;
-            let ang = (idx * Math.PI * 2) / count + (outer ? 0 : 0.15);
-            let spd = outer ? 24 : 15;
-            safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-              x: pProps.x, y: pProps.y,
-              xspeed: Math.cos(ang) * spd, yspeed: Math.sin(ang) * spd,
-              vis: true, color: outer ? 0xFFFFFF : EFFECT_PALETTES.ice[2],
-              radius: outer ? 4.8 : 3.2, damping: 0.94
-            });
-          }
-        }
-      }, 80);
-      break;
-    }
-
-    case 5: {
-      // --- HIỆU ỨNG 5: KHUNG THÀNH BÙNG NỔ (3 tầng lửa trắng-vàng-cam-đỏ) ---
-      if (!player.position) return;
-      let goalX = (player.team == 1) ? stadium.goalLine.x : -stadium.goalLine.x;
-      let dir = (player.team == 1 ? -1 : 1);
-
-      for (let p of room.getPlayerList()) {
-        if (p.team === 0 || !p.position) continue;
-        if (Math.abs(p.position.x - goalX) < 250) {
-          try {
-            room.setPlayerDiscProperties(p.id, { xspeed: dir * 15, yspeed: (p.position.y > 0 ? 5 : -5) });
-          } catch (e) { }
-          safeSetAvatar(p.id, "😱");
-        }
-      }
-
-      for (let i = 0; i < 30; i++) {
-        let tier = i < 6 ? 0 : (i < 18 ? 1 : 2);
-        let speed = (tier === 0 ? 8 : (tier === 1 ? 15 : 22)) + Math.random() * 5;
-        let spreadAng = (Math.random() - 0.5) * 0.95;
-        safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-          x: goalX,
-          y: (Math.random() * 90) - 45,
-          xspeed: dir * Math.cos(spreadAng) * speed,
-          yspeed: Math.sin(spreadAng) * speed,
-          vis: true,
-          color: EFFECT_PALETTES.fire[tier === 0 ? 0 : (tier === 1 ? 1 + (i % 2) : 3 + (i % 2))],
-          radius: tier === 0 ? 7.2 : (tier === 1 ? 5.0 : 3.2),
-          damping: 0.94
-        });
-      }
-      break;
-    }
-
-    case 6: {
-      // --- HIỆU ỨNG 6: MẢNH VỠ HỖN ĐỘN (Palette neon phân lớp + đá văng) ---
-      let ball = room.getDiscProperties(0);
-      if (!ball) return;
-      let count = 30;
-
-      for (let i = 0; i < count; i++) {
-        let angle = (Math.PI * 2 * i) / count;
-        let big = i % 3 === 0;
-        let blastSpeed = (big ? 7 : 12) + Math.random() * 4;
-        safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-          x: ball.x, y: ball.y,
-          xspeed: Math.cos(angle) * blastSpeed,
-          yspeed: Math.sin(angle) * blastSpeed,
-          vis: true, color: EFFECT_PALETTES.neon[i % EFFECT_PALETTES.neon.length],
-          radius: big ? 5.8 : 3.4,
-          bCoef: 0.5,
-          damping: 0.91
-        });
-      }
-
-      let scatterInterval = setSafeInterval(() => {
-        let activePlayers = [];
-        for (let p of room.getPlayerList()) {
-          if (p.team !== 0 && p.position) {
-            let props = room.getPlayerDiscProperties(p.id);
-            if (props) activePlayers.push(props);
-          }
-        }
-        if (activePlayers.length === 0) return;
-
-        for (let i = 0; i < count; i++) {
-          let piece = null;
-          try { piece = room.getDiscProperties(EFFECT_DISC_START + i); } catch (e) { }
-          if (!piece || piece.x > 9000) continue;
-
-          for (let pProps of activePlayers) {
-            let dx = piece.x - pProps.x;
-            let dy = piece.y - pProps.y;
-            if (dx * dx + dy * dy < 420) {
-              let angle = Math.atan2(dy, dx);
-              let scatterForce = (Math.hypot(pProps.xspeed, pProps.yspeed) || 0) + 4.5;
-              safeSetEffectDisc(EFFECT_DISC_START + i, {
-                xspeed: piece.xspeed + Math.cos(angle) * scatterForce,
-                yspeed: piece.yspeed + Math.sin(angle) * scatterForce
-              });
-            }
-          }
-        }
-      }, 150);
-      break;
-    }
-
-    case 7: {
-      // --- HIỆU ỨNG 7: PHÁO SÁNG DI ĐỘNG (Đuôi sao vàng-lửa bám sau lưng mượt) ---
-      if (!player.position) return;
-      let discIndex = EFFECT_DISC_START;
-      let lastAngle = (player.team === 1) ? 0 : Math.PI;
-      safeSetAvatar(player.id, "🎆");
-
-      let sparklerInterval = setSafeInterval(() => {
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (!pProps) return;
-        if (pProps.xspeed * pProps.xspeed + pProps.yspeed * pProps.yspeed > 0.5) {
-          lastAngle = Math.atan2(pProps.yspeed, pProps.xspeed);
-        }
-
-        let spawnX = pProps.x - Math.cos(lastAngle) * 14;
-        let spawnY = pProps.y - Math.sin(lastAngle) * 14;
-        let backAng = lastAngle + Math.PI;
-
-        for (let i = 0; i < 5; i++) {
-          let angle = backAng + (i - 2) * 0.28 + (Math.random() - 0.5) * 0.15;
-          let speed = 5 + Math.random() * 7;
-          safeSetKickableEffectDisc(discIndex, {
-            x: spawnX, y: spawnY,
-            xspeed: Math.cos(angle) * speed, yspeed: Math.sin(angle) * speed,
-            vis: true, color: EFFECT_PALETTES.fire[i % EFFECT_PALETTES.fire.length],
-            radius: i === 2 ? 5.0 : 3.0 + Math.random() * 1.4,
-            damping: 0.93
-          });
-          discIndex++;
-          if (discIndex >= EFFECT_DISC_START + EFFECT_DISC_COUNT) discIndex = EFFECT_DISC_START;
-        }
-      }, 160);
-      break;
-    }
-
-    case 8: {
-      // --- HIỆU ỨNG 8: CƠN MƯA ĐẠN PLASMA (Tia năng lượng theo màu đội + lõi trắng) ---
-      if (!player.position) return;
-      let discIndex = EFFECT_DISC_START;
-      let lastAngle = (player.team === 1) ? 0 : Math.PI;
-      let shotCount = 0;
-      const teamPal = EFFECT_PALETTES.team(player.team);
-      safeSetAvatar(player.id, "🔫");
-
-      let machineGunInterval = setSafeInterval(() => {
-        let discProps = room.getPlayerDiscProperties(player.id);
-        if (!discProps) return;
-        if (discProps.xspeed * discProps.xspeed + discProps.yspeed * discProps.yspeed > 0.5) {
-          lastAngle = Math.atan2(discProps.yspeed, discProps.xspeed);
-        }
-
-        let isCore = (shotCount % 3 === 0);
-        let spread = (shotCount % 2 === 0 ? 1 : -1) * 0.06;
-        let ang = lastAngle + spread;
-        let spawnX = discProps.x + Math.cos(lastAngle) * 10;
-        let spawnY = discProps.y + Math.sin(lastAngle) * 10;
-
-        safeSetKickableEffectDisc(discIndex, {
-          x: spawnX, y: spawnY,
-          xspeed: Math.cos(ang) * 14 + discProps.xspeed * 0.65,
-          yspeed: Math.sin(ang) * 14 + discProps.yspeed * 0.65,
-          vis: true, color: isCore ? 0xFFFFFF : teamPal[2], radius: isCore ? 4.6 : 3.2,
-          damping: 0.97
-        });
-        shotCount++;
-        discIndex++;
-        if (discIndex >= EFFECT_DISC_START + EFFECT_DISC_COUNT) discIndex = EFFECT_DISC_START;
-      }, 80);
-      break;
-    }
-
-    case 9: {
-      // --- HIỆU ỨNG 9: SIÊU HỐ ĐEN VŨ TRỤ (Xoắn ốc tím-trắng 60Hz mượt + bùng cuối) ---
-      if (!player.position) return;
-      safeSetAvatar(player.id, "🌌");
-      let bhAngle = 0;
-
-      let blackHoleInterval = setSafeInterval(() => {
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (!pProps) return;
-        let nextBh = bhAngle + 0.28;
-
-        for (let i = 0; i < 30; i++) {
-          let rCurr = 128 - ((bhAngle * 14 + i * 6) % 128);
-          let rNext = 128 - ((nextBh * 14 + i * 6) % 128);
-          let aCurr = bhAngle + (i * (Math.PI * 2) / 30);
-          let aNext = nextBh + (i * (Math.PI * 2) / 30);
-          let cx = pProps.x + Math.cos(aCurr) * rCurr;
-          let cy = pProps.y + Math.sin(aCurr) * rCurr;
-          let nx = pProps.x + Math.cos(aNext) * rNext;
-          let ny = pProps.y + Math.sin(aNext) * rNext;
-          let vx = (Math.abs(rNext - rCurr) < 40) ? (nx - cx) / 4.8 : 0;
-          let vy = (Math.abs(rNext - rCurr) < 40) ? (ny - cy) / 4.8 : 0;
-
-          safeSetEffectDisc(EFFECT_DISC_START + i, {
-            x: cx, y: cy, xspeed: vx, yspeed: vy,
-            vis: true,
-            color: rCurr < 32 ? 0xFFFFFF : EFFECT_PALETTES.cosmic[1 + (i % 4)],
-            radius: 2.6 + (rCurr / 28),
-            invMass: 0, bCoef: 0, damping: 1.0, cMask: 0, cGroup: 0
-          });
-        }
-        bhAngle = nextBh;
-
-        for (let p of room.getPlayerList()) {
-          if (p.team === 0 || p.id === player.id || !p.position) continue;
-          let p2Props = room.getPlayerDiscProperties(p.id);
-          if (!p2Props) continue;
-          let dx = pProps.x - p2Props.x;
-          let dy = pProps.y - p2Props.y;
-          let dist = Math.hypot(dx, dy) || 1;
-          if (dist > 55) {
-            try { room.setPlayerDiscProperties(p.id, { xspeed: (dx / dist) * 7, yspeed: (dy / dist) * 7 }); } catch (e) { }
-            safeSetAvatar(p.id, "😵");
-          } else {
-            try { room.setPlayerDiscProperties(p.id, { xspeed: (-dy / dist) * 4.5, yspeed: (dx / dist) * 4.5 }); } catch (e) { }
-            safeSetAvatar(p.id, "💫");
-          }
-        }
-      }, 80);
-
-      setSafeTimeout(() => {
-        clearInterval(blackHoleInterval);
-        safeSetAvatar(player.id, "💥");
-        let currentPlayers = room.getPlayerList();
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (pProps) {
-          for (let i = 0; i < 30; i++) {
-            let a = (i * Math.PI * 2) / 30;
-            safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-              x: pProps.x, y: pProps.y, xspeed: Math.cos(a) * 14, yspeed: Math.sin(a) * 14,
-              vis: true, color: EFFECT_PALETTES.cosmic[i % 3], radius: 4.5,
-              damping: 0.93
-            });
-          }
-          for (let p of currentPlayers) {
-            if (p.team === 0 || p.id === player.id) continue;
-            let p2Props = room.getPlayerDiscProperties(p.id);
-            if (p2Props) {
-              let dx = p2Props.x - pProps.x;
-              let dy = p2Props.y - pProps.y;
-              let dist = Math.hypot(dx, dy) || 1;
-              try { room.setPlayerDiscProperties(p.id, { xspeed: (dx / dist) * 10, yspeed: (dy / dist) * 10 }); } catch (e) { }
-            }
-          }
-        }
-      }, isWinningGoal ? 3600 : 2100);
-      break;
-    }
-
-    case 10: {
-      // --- HIỆU ỨNG 10: DẢI NGÂN HÀ HOÀNG KIM (3 vòng quỹ đạo 60Hz, vòng giữa quay ngược) ---
-      if (!player.position) return;
-      safeSetAvatar(player.id, "👑");
-      let angle = 0;
-
-      let auraInterval = setSafeInterval(() => {
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (!pProps) return;
-        let nextAngle = angle + 0.18;
-        const colors = [0xFFFFFF, 0xFFD700, 0x38BDF8];
-
-        for (let i = 0; i < 30; i++) {
-          let layer = Math.floor(i / 10);
-          let orbitRadius = 24 + (layer * 17);
-          let dirMult = layer === 1 ? -2.2 : (3 - layer * 0.8);
-          let a1 = (angle * dirMult) + ((i % 10) * (Math.PI * 2 / 10));
-          let a2 = (nextAngle * dirMult) + ((i % 10) * (Math.PI * 2 / 10));
-          let cx = pProps.x + Math.cos(a1) * orbitRadius;
-          let cy = pProps.y + Math.sin(a1) * orbitRadius;
-          let nx = pProps.x + Math.cos(a2) * orbitRadius;
-          let ny = pProps.y + Math.sin(a2) * orbitRadius;
-
-          safeSetEffectDisc(EFFECT_DISC_START + i, {
-            x: cx, y: cy, xspeed: (nx - cx) / 4.8, yspeed: (ny - cy) / 4.8,
-            vis: true, color: colors[layer], radius: 4.8 - (layer * 0.6),
-            invMass: 0, bCoef: 0, damping: 1.0, cMask: 0, cGroup: 0
-          });
-        }
-        angle = nextAngle;
-      }, 80);
-      break;
-    }
-
-    case 11: {
-      // --- HIỆU ỨNG 11: PHI LÔI THẦN THUẬT (Dịch chuyển + Vệt sét vàng-trắng nối liền) ---
-      if (!player.position) return;
-      safeSetAvatar(player.id, "⚡");
-      let prevPos = { x: player.position.x, y: player.position.y };
-      let slot = 0;
-
-      let blinkInterval = setSafeInterval(() => {
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (!pProps) return;
-        for (let i = 0; i < 6; i++) {
-          let t = i / 5;
-          let idx = EFFECT_DISC_START + ((slot * 6 + i) % EFFECT_DISC_COUNT);
-          safeSetKickableEffectDisc(idx, {
-            x: prevPos.x + (pProps.x - prevPos.x) * t + (Math.random() * 8 - 4),
-            y: prevPos.y + (pProps.y - prevPos.y) * t + (Math.random() * 8 - 4),
-            xspeed: 0, yspeed: 0, vis: true,
-            color: i % 2 === 0 ? 0xFFFFFF : 0xFFD700, radius: i === 5 ? 4.5 : 3.2,
-            damping: 0.99
-          });
-        }
-        slot = (slot + 1) % 5;
-        prevPos = { x: pProps.x, y: pProps.y };
-        try {
-          room.setPlayerDiscProperties(player.id, {
-            xspeed: Math.random() * 38 - 19,
-            yspeed: Math.random() * 38 - 19
-          });
-        } catch (e) { }
-      }, 180);
-      break;
-    }
-
-    case 12: {
-      // --- HIỆU ỨNG 12: BOM HẠT NHÂN (Vòng siết chuyển sắc Vàng -> Cam -> Đỏ + Nổ 2 tầng) ---
-      if (!player.position) return;
-      let bombTimer = 3;
-      safeSetAvatar(player.id, "☢️");
-      let dangerRadius = 145;
-      const warnColors = [0xFF0000, 0xFF8C00, 0xFFD700];
-
-      let countdown = setSafeInterval(() => {
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (!pProps) return;
-        bombTimer--;
-        if (bombTimer > 0) {
-          safeSetAvatar(player.id, bombTimer.toString());
-          dangerRadius -= 42;
-          let wColor = warnColors[bombTimer] || 0xFF0000;
-          for (let i = 0; i < 30; i++) {
-            let angle = i * (Math.PI * 2 / 30);
-            safeSetEffectDisc(EFFECT_DISC_START + i, {
-              x: pProps.x + Math.cos(angle) * dangerRadius,
-              y: pProps.y + Math.sin(angle) * dangerRadius,
-              xspeed: 0, yspeed: 0, vis: true, color: wColor, radius: 3.8,
-              invMass: 0, bCoef: 0, damping: 1.0, cMask: 0, cGroup: 0
-            });
-          }
-        }
-      }, 450);
-
-      setSafeTimeout(() => {
-        clearInterval(countdown);
-        safeSetAvatar(player.id, "💥");
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (!pProps) return;
-
-        for (let p of room.getPlayerList()) {
-          if (p.team === 0 || p.id === player.id) continue;
-          let p2Props = room.getPlayerDiscProperties(p.id);
-          if (!p2Props) continue;
-          let dx = p2Props.x - pProps.x;
-          let dy = p2Props.y - pProps.y;
-          let dist = Math.hypot(dx, dy) || 1;
-          try { room.setPlayerDiscProperties(p.id, { xspeed: (dx / dist) * 25, yspeed: (dy / dist) * 25 }); } catch (e) { }
-          safeSetAvatar(p.id, "🚀");
-        }
-
-        for (let i = 0; i < 30; i++) {
-          let outer = i < 18;
-          let count = outer ? 18 : 12;
-          let idx = outer ? i : i - 18;
-          let angle = idx * (Math.PI * 2 / count) + (outer ? 0 : 0.17);
-          let spd = outer ? 24 : 13;
-          safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-            x: pProps.x, y: pProps.y,
-            xspeed: Math.cos(angle) * spd, yspeed: Math.sin(angle) * spd,
-            vis: true, color: outer ? EFFECT_PALETTES.fire[2 + (i % 2)] : 0xFFF5B8,
-            radius: outer ? 6.5 : 8.5, damping: 0.94
-          });
-        }
-      }, 1350);
-      break;
-    }
-
-    case 13: {
-      // --- HIỆU ỨNG 13: MƯA SAO BĂNG CHÓI LÒA (Đầu sao trắng-vàng + 2 hạt đuôi lửa) ---
-      if (!player.position) return;
-      safeSetAvatar(player.id, "☄️");
-      let slot = 0;
-      const bounds = getCurrentFieldBounds();
-      const spreadX = Math.min(760, bounds.x * 1.5);
-      const startY = -bounds.y - 20;
-
-      let meteorInterval = setSafeInterval(() => {
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (!pProps) return;
-        for (let m = 0; m < 2; m++) {
-          let randomX = pProps.x - spreadX * 0.55 + Math.random() * spreadX;
-          let vx = 4.5 + Math.random() * 3.5;
-          let vy = 12 + Math.random() * 5;
-          for (let tail = 0; tail < 3; tail++) {
-            let idx = EFFECT_DISC_START + ((slot * 3 + tail) % EFFECT_DISC_COUNT);
-            safeSetKickableEffectDisc(idx, {
-              x: randomX - vx * tail * 0.85,
-              y: startY - vy * tail * 0.85,
-              xspeed: vx, yspeed: vy,
-              vis: true,
-              color: tail === 0 ? 0xFFFFFF : (tail === 1 ? 0xFFD700 : 0xFF4500),
-              radius: tail === 0 ? 5.8 : (tail === 1 ? 4.0 : 2.5),
-              damping: 1.0
-            });
-          }
-          slot = (slot + 1) % 10;
-        }
-      }, 160);
-      break;
-    }
-
-    case 14: {
-      // --- HIỆU ỨNG 14: BÃO CUỒNG PHONG (Phễu lốc xoáy băng-trắng 60Hz siêu mượt) ---
-      if (!player.position) return;
-      safeSetAvatar(player.id, "🌪️");
-      let tornadoAngle = 0;
-
-      let tornadoInterval = setSafeInterval(() => {
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (!pProps) return;
-        let nextAngle = tornadoAngle + 0.48;
-
-        for (let i = 0; i < 30; i++) {
-          let layer = Math.floor(i / 10);
-          let layerRadius = 18 + (layer * 18);
-          let a1 = tornadoAngle + ((i % 10) * (Math.PI * 2 / 10)) + (layer * 0.6);
-          let a2 = nextAngle + ((i % 10) * (Math.PI * 2 / 10)) + (layer * 0.6);
-          let cx = pProps.x + Math.cos(a1) * layerRadius;
-          let cy = pProps.y + Math.sin(a1) * layerRadius;
-          let nx = pProps.x + Math.cos(a2) * layerRadius;
-          let ny = pProps.y + Math.sin(a2) * layerRadius;
-
-          safeSetEffectDisc(EFFECT_DISC_START + i, {
-            x: cx, y: cy, xspeed: (nx - cx) / 4.8, yspeed: (ny - cy) / 4.8,
-            vis: true, color: EFFECT_PALETTES.ice[layer], radius: 3.4 + layer * 0.9,
-            invMass: 0, bCoef: 0, damping: 1.0, cMask: 0, cGroup: 0
-          });
-        }
-        tornadoAngle = nextAngle;
-
-        for (let p of room.getPlayerList()) {
-          if (p.team === 0 || p.id === player.id || !p.position) continue;
-          let p2Props = room.getPlayerDiscProperties(p.id);
-          if (!p2Props) continue;
-          let dx = pProps.x - p2Props.x;
-          let dy = pProps.y - p2Props.y;
-          let distSq = dx * dx + dy * dy;
-          if (distSq < 40000) {
-            let dist = Math.hypot(dx, dy) || 1;
-            try {
-              room.setPlayerDiscProperties(p.id, {
-                xspeed: p2Props.xspeed * 0.7 + (dx / dist) * 3 + (-dy / dist) * 4,
-                yspeed: p2Props.yspeed * 0.7 + (dy / dist) * 3 + (dx / dist) * 4
-              });
-            } catch (e) { }
-            safeSetAvatar(p.id, "😵‍💫");
-          }
-        }
-      }, 80);
-      break;
-    }
-
-    case 15: {
-      // --- HIỆU ỨNG 15: RAINBOW KIT (Áo cầu vồng + 2 vòng hào quang 60Hz ngược chiều) ---
-      const palette = EFFECT_RAINBOW_PALETTES[getRandomInt(EFFECT_RAINBOW_PALETTES.length)];
-      rainbowKitDirty = true;
-      let step = 0;
-      let auraAngle = 0;
-      const targetTeam = player.team;
-
-      let rainbowInterval = setSafeInterval(() => {
-        if (room.getScores() === null) {
-          clearInterval(rainbowInterval);
-          restoreTeamKits();
-          clearAllEffectDiscs();
-          return;
-        }
-        let color1 = blendPaletteColor(palette, step, 0);
-        let color2 = blendPaletteColor(palette, step, 40);
-        room.setTeamColors(targetTeam, (step * 2) % 360, 0xFFFFFF, [color1, color2, color1]);
-
-        let pProps = null;
-        try { pProps = room.getPlayerDiscProperties(player.id); } catch (e) { }
-        if (pProps) {
-          let nextAura = auraAngle + 0.18;
-          for (let i = 0; i < 16; i++) {
-            let outer = i >= 8;
-            let idx = outer ? i - 8 : i;
-            let rad = outer ? 44 : 27;
-            let dir = outer ? -1 : 1.3;
-            let a1 = auraAngle * dir + (idx * Math.PI * 2) / 8;
-            let a2 = nextAura * dir + (idx * Math.PI * 2) / 8;
-            let cx = pProps.x + Math.cos(a1) * rad;
-            let cy = pProps.y + Math.sin(a1) * rad;
-            let nx = pProps.x + Math.cos(a2) * rad;
-            let ny = pProps.y + Math.sin(a2) * rad;
-            safeSetEffectDisc(EFFECT_DISC_START + i, {
-              x: cx, y: cy, xspeed: (nx - cx) / 4.8, yspeed: (ny - cy) / 4.8,
-              vis: true, color: blendPaletteColor(palette, step, idx * 25 + (outer ? 40 : 0)),
-              radius: outer ? 4.2 : 5.4, invMass: 0, bCoef: 0, damping: 1.0, cMask: 0, cGroup: 0
-            });
-          }
-          auraAngle = nextAura;
-        }
-        step += 10;
-      }, 80);
-      break;
-    }
-
-    case 16: {
-      // --- HIỆU ỨNG 16: NGƯỜI KHỔNG LỒ ĐỒNG LOẠT + VÒNG HÀO QUANG VÀNG ---
-      giantEffectDirty = true;
-      for (let p of room.getPlayerList()) {
-        if (p.team !== 0) {
-          try { room.setPlayerDiscProperties(p.id, { radius: 24 }); } catch (e) { }
-        }
-      }
-      const origin = clampEffectPos(player.position.x, player.position.y, 20);
-      for (let i = 0; i < 16; i++) {
-        let ang = (i * Math.PI * 2) / 16;
-        safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-          x: origin.x + Math.cos(ang) * 20, y: origin.y + Math.sin(ang) * 20,
-          xspeed: Math.cos(ang) * 5.5, yspeed: Math.sin(ang) * 5.5,
-          vis: true, color: EFFECT_PALETTES.gold[i % 3], radius: 4.5,
-          damping: 0.94
-        });
-      }
-      break;
-    }
-
-    case 17: {
-      // --- HIỆU ỨNG 17: AVATAR VUI NHỘN + PHÁO GIẤY MỪNG ---
-      const coolAvatars = ["😎", "👑", "💎", "💸", "🔥", "⚡", "😈"];
-      const noobAvatars = ["🤡", "💩", "😭", "🤕", "👎", "🐔", "🐷"];
-      const scorerTeam = player.team;
-      const origin = clampEffectPos(player.position.x, player.position.y, 20);
-      for (let i = 0; i < 14; i++) {
-        let ang = (i * Math.PI * 2) / 14;
-        safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-          x: origin.x, y: origin.y,
-          xspeed: Math.cos(ang) * (5 + (i % 3) * 2.5), yspeed: Math.sin(ang) * (5 + (i % 3) * 2.5),
-          vis: true, color: EFFECT_PALETTES.neon[i % EFFECT_PALETTES.neon.length],
-          radius: 3.8, damping: 0.94
-        });
-      }
-
-      let avatarInterval = setSafeInterval(() => {
-        for (let p of room.getPlayerList()) {
-          if (p.team === 0) continue;
-          const pool = (p.team === scorerTeam) ? coolAvatars : noobAvatars;
-          safeSetAvatar(p.id, pool[getRandomInt(pool.length)]);
-        }
-      }, 200);
-      break;
-    }
-
-    case 18: {
-      // --- HIỆU ỨNG 18: SÀN TRƯỢT BĂNG NGHỆ THUẬT + TUYẾT BĂNG RƠI ---
-      for (let p of room.getPlayerList()) {
-        if (p.team === 0 || !p.position) continue;
-        safeSetAvatar(p.id, "⛸️");
-        try {
-          room.setPlayerDiscProperties(p.id, {
-            xspeed: Math.random() * 20 - 10,
-            yspeed: Math.random() * 20 - 10
-          });
-        } catch (e) { }
-      }
-      const bounds = getCurrentFieldBounds();
-      for (let i = 0; i < 18; i++) {
-        safeSetKickableEffectDisc(EFFECT_DISC_START + i, {
-          x: (Math.random() - 0.5) * Math.min(900, bounds.x * 1.4),
-          y: -bounds.y * 0.8 + Math.random() * (bounds.y * 1.3),
-          xspeed: (Math.random() - 0.5) * 1.8, yspeed: 1.5 + Math.random() * 1.8,
-          vis: true, color: EFFECT_PALETTES.ice[i % 3], radius: (i % 2 === 0) ? 4.2 : 2.6,
-          damping: 0.99
-        });
-      }
-      break;
-    }
-
-    case 19: {
-      // --- HIỆU ỨNG 19: TRÁI TIM LÃNG MẠN (Nhịp đập 60Hz + Tim nhỏ bay lên) ---
-      let pProps = room.getPlayerDiscProperties(player.id);
-      if (!pProps) return;
-      safeSetAvatar(player.id, "❤️");
-      const heartColors = [0xFFFFFF, 0xFF69B4, 0xFF1493, 0xFF0044];
-      const origin = clampEffectPos(pProps.x, pProps.y, 45);
-      const heartPts = 22;
-      const bounds = getCurrentFieldBounds();
-      const baseScale = bounds.x >= 600 ? 2.9 : 2.0;
-      let step = 0;
-      let trailIdx = EFFECT_DISC_START + heartPts;
-
-      let heartInterval = setSafeInterval(() => {
-        let pulse1 = baseScale * (1 + Math.sin(step * 0.55) * 0.12);
-        let pulse2 = baseScale * (1 + Math.sin((step + 1) * 0.55) * 0.12);
-        let rise1 = Math.min(step * 1.2, 36) + Math.sin(step * 0.14) * 5;
-        let rise2 = Math.min((step + 1) * 1.2, 36) + Math.sin((step + 1) * 0.14) * 5;
-
-        for (let i = 0; i < heartPts; i++) {
-          let t = (i / heartPts) * Math.PI * 2;
-          let dx = 16 * Math.pow(Math.sin(t), 3);
-          let dy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-          let cx = origin.x + dx * pulse1;
-          let cy = origin.y + dy * pulse1 - rise1;
-          let nx = origin.x + dx * pulse2;
-          let ny = origin.y + dy * pulse2 - rise2;
-          safeSetEffectDisc(EFFECT_DISC_START + i, {
-            x: cx, y: cy, xspeed: (nx - cx) / 4.8, yspeed: (ny - cy) / 4.8,
-            vis: true, color: heartColors[i % heartColors.length],
-            radius: i % 4 === 0 ? 5.2 : 4.0, invMass: 0, damping: 1.0, bCoef: 0, cMask: 0, cGroup: 0
-          });
-        }
-
-        let curProps = room.getPlayerDiscProperties(player.id);
-        if (curProps) {
-          let curOrigin = clampEffectPos(curProps.x, curProps.y, 20);
-          safeSetKickableEffectDisc(trailIdx, {
-            x: curOrigin.x + (Math.random() * 24 - 12),
-            y: curOrigin.y + (Math.random() * 14 - 7),
-            xspeed: (Math.random() - 0.5) * 1.4,
-            yspeed: -3.2 - Math.random() * 1.6,
-            vis: true, color: heartColors[step % heartColors.length],
-            radius: 3.4, damping: 0.98
-          });
-          trailIdx++;
-          if (trailIdx >= EFFECT_DISC_START + EFFECT_DISC_COUNT) trailIdx = EFFECT_DISC_START + heartPts;
-        }
-        step++;
-      }, 80);
-      break;
-    }
-
-    case 20: {
-      // --- HIỆU ỨNG 20: KHẮC CHỮ EZ SIÊU NGẦU (Chữ màu đội + Tia quét sáng trắng) ---
-      let pProps = room.getPlayerDiscProperties(player.id);
-      if (!pProps) return;
-      safeSetAvatar(player.id, "😎");
-      const E_coords = [
-        [0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [0, 2], [1, 2], [2, 2], [0, 3], [0, 4], [1, 4], [2, 4], [3, 4]
-      ];
-      const Z_coords = [
-        [0, 0], [1, 0], [2, 0], [3, 0], [2, 1], [1, 2], [0, 3], [0, 4], [1, 4], [2, 4], [3, 4]
-      ];
-      const origin = clampEffectPos(pProps.x, pProps.y, 65);
-      const teamColor = player.team === 1 ? 0xFF3B3B : 0x38BDF8;
-      const spacing = 12;
-      const allPts = [
-        ...E_coords.map(c => ({ x: origin.x - 42 + c[0] * spacing, y: origin.y - 28 + c[1] * spacing, col: c[0] })),
-        ...Z_coords.map(c => ({ x: origin.x + 18 + c[0] * spacing, y: origin.y - 28 + c[1] * spacing, col: c[0] + 5 }))
-      ];
-      let step = 0;
-
-      let ezInterval = setSafeInterval(() => {
-        let waveCol = step % 10;
-        let lift = Math.min(step * 1.1, 28);
-        let liftVel = (step * 1.1 < 28) ? -0.25 : 0;
-        for (let i = 0; i < allPts.length; i++) {
-          let pt = allPts[i];
-          let isLit = Math.abs(pt.col - waveCol) <= 1;
-          safeSetEffectDisc(EFFECT_DISC_START + i, {
-            x: pt.x, y: pt.y - lift,
-            xspeed: 0, yspeed: liftVel, vis: true,
-            color: isLit ? 0xFFFFFF : teamColor,
-            radius: isLit ? 5.6 : 4.4, invMass: 0, damping: 1.0, bCoef: 0, cMask: 0, cGroup: 0
-          });
-        }
-        for (let k = allPts.length; k < EFFECT_DISC_COUNT; k++) {
-          let ang = step * 0.25 + k;
-          safeSetEffectDisc(EFFECT_DISC_START + k, {
-            x: origin.x + Math.cos(ang) * 72, y: origin.y + Math.sin(ang) * 42 - lift,
-            xspeed: 0, yspeed: liftVel, vis: true, color: 0xFFD700, radius: 2.8,
-            invMass: 0, damping: 1.0, bCoef: 0, cMask: 0, cGroup: 0
-          });
-        }
-        step++;
-      }, 80);
-      break;
-    }
-
-    case 21: {
-      // --- HIỆU ỨNG 21: PHÁO HOA ĐỒNG ĐỘI (Lõi trắng + tia màu đội 2 tốc độ) ---
-      const colors = EFFECT_PALETTES.team(player.team);
-      const teamPlayers = room.getPlayerList().filter(p => p.team === player.team && p.position);
-      if (teamPlayers.length === 0) return;
-      const discsPerPlayer = Math.max(1, Math.floor(EFFECT_DISC_COUNT / teamPlayers.length));
-      let discIdx = EFFECT_DISC_START;
-
-      for (let p of teamPlayers) {
-        let ptProps = room.getPlayerDiscProperties(p.id);
-        if (!ptProps) continue;
-        let origin = clampEffectPos(ptProps.x, ptProps.y, 20);
-        for (let i = 0; i < discsPerPlayer && discIdx < EFFECT_DISC_START + EFFECT_DISC_COUNT; i++) {
-          let angle = (i * Math.PI * 2) / discsPerPlayer;
-          let outer = i % 2 === 0;
-          let blastSpeed = outer ? (10 + Math.random() * 4) : (5 + Math.random() * 2);
-          safeSetKickableEffectDisc(discIdx++, {
-            x: origin.x, y: origin.y,
-            xspeed: Math.cos(angle) * blastSpeed, yspeed: Math.sin(angle) * blastSpeed,
-            vis: true, color: outer ? colors[1 + (i % (colors.length - 1))] : 0xFFFFFF,
-            radius: outer ? 4.4 : 2.8, damping: 0.95
-          });
-        }
-      }
-      break;
-    }
-
-    case 22: {
-      // --- HIỆU ỨNG 22: SIÊU TÂN TINH (Tụ khí xoáy 60Hz -> Nổ 3 lớp + Fade-out) ---
-      const goalOrigin = getEffectGoalOrigin(player.team);
-      const novaColors = [0xFFFFFF, 0x00E5FF, 0xFF1493, 0xFFD700, 0xFF4500, 0x9D4EDD];
-      safeSetAvatar(player.id, "🌌");
-      let step = 0;
-
-      let novaInterval = setSafeInterval(() => {
-        step++;
-        if (step <= 8) {
-          let r1 = Math.max(16, 165 - step * 18);
-          let r2 = Math.max(10, 165 - (step + 1) * 18);
-          for (let i = 0; i < 16; i++) {
-            let a1 = (i * Math.PI * 2) / 16 + step * 0.25;
-            let a2 = (i * Math.PI * 2) / 16 + (step + 1) * 0.25;
-            let cx = goalOrigin.x + Math.cos(a1) * r1;
-            let cy = goalOrigin.y + Math.sin(a1) * r1;
-            let nx = goalOrigin.x + Math.cos(a2) * r2;
-            let ny = goalOrigin.y + Math.sin(a2) * r2;
-            safeSetEffectDisc(EFFECT_DISC_START + i, {
-              x: cx, y: cy, xspeed: (nx - cx) / 4.8, yspeed: (ny - cy) / 4.8,
-              vis: true, color: novaColors[i % novaColors.length],
-              radius: 4.2, invMass: 0, damping: 1.0, bCoef: 0, cMask: 0, cGroup: 0
-            });
-          }
-          for (let p of room.getPlayerList()) {
-            if (p.team === 0 || !p.position) continue;
-            let pProps = room.getPlayerDiscProperties(p.id);
-            if (!pProps) continue;
-            let dx = goalOrigin.x - pProps.x;
-            let dy = goalOrigin.y - pProps.y;
-            let dist = Math.hypot(dx, dy) || 1;
-            try {
-              room.setPlayerDiscProperties(p.id, {
-                xspeed: pProps.xspeed * 0.4 + (dx / dist) * 8,
-                yspeed: pProps.yspeed * 0.4 + (dy / dist) * 8
-              });
-            } catch (e) { }
-            if (p.id !== player.id) safeSetAvatar(p.id, "😱");
-          }
-        } else if (step === 9) {
-          safeSetAvatar(player.id, "💥");
-          let discIdx = EFFECT_DISC_START;
-          const layers = [
-            { count: 12, speed: 24, r: 5.5, offset: 0 },
-            { count: 10, speed: 15, r: 7.2, offset: 1 },
-            { count: 8, speed: 30, r: 3.6, offset: 0 }
-          ];
-          for (let layer of layers) {
-            for (let i = 0; i < layer.count && discIdx < EFFECT_DISC_START + EFFECT_DISC_COUNT; i++) {
-              let angle = (i * Math.PI * 2) / layer.count + (layer.offset * Math.PI / layer.count);
-              safeSetKickableEffectDisc(discIdx++, {
-                x: goalOrigin.x, y: goalOrigin.y,
-                xspeed: Math.cos(angle) * layer.speed, yspeed: Math.sin(angle) * layer.speed,
-                vis: true, color: novaColors[(i + layer.offset) % novaColors.length],
-                radius: layer.r, damping: 0.94
-              });
-            }
-          }
-          for (let p of room.getPlayerList()) {
-            if (p.team === 0 || !p.position) continue;
-            let pProps = room.getPlayerDiscProperties(p.id);
-            if (!pProps) continue;
-            let dx = pProps.x - goalOrigin.x;
-            let dy = pProps.y - goalOrigin.y;
-            let dist = Math.hypot(dx, dy) || 1;
-            try {
-              room.setPlayerDiscProperties(p.id, { xspeed: (dx / dist) * 26, yspeed: (dy / dist) * 26 });
-            } catch (e) { }
-            if (p.id !== player.id) safeSetAvatar(p.id, "🚀");
-          }
-        } else if (step >= 16) {
-          safeSetAvatar(player.id, "👑");
-          clearInterval(novaInterval);
-        }
-      }, 80);
-      break;
-    }
-
-    case 23: {
-      // --- HIỆU ỨNG 23: LONG THẦN GIÁNG THẾ (30 Đốt Slither.io mượt 60Hz) ---
-      const goalOrigin = getEffectGoalOrigin(player.team);
-      const bounds = getCurrentFieldBounds();
-      safeSetAvatar(player.id, "🐉");
-
-      const dragonColors = [0xFFFFFF, 0xFFD700, 0xFFA500, 0xFF4500, 0xDC143C, 0x8B0000];
-      const baseAngle = goalOrigin.x > 0 ? Math.PI : 0;
-      const crawlSpeed = bounds.x >= 600 ? 14.5 : 9.0;
-      const discSpacing = 9.0;
-
-      const initialBias = (Math.random() - 0.5) * 0.7;
-      const w1 = 0.16 + Math.random() * 0.10;
-      const w2 = 0.05 + Math.random() * 0.05;
-      const w3 = 0.28 + Math.random() * 0.12;
-      const a1 = 0.42 + Math.random() * 0.30;
-      const a2 = 0.35 + Math.random() * 0.28;
-      const a3 = 0.12 + Math.random() * 0.10;
-      const p1 = Math.random() * Math.PI * 2;
-      const p2 = Math.random() * Math.PI * 2;
-      const p3 = Math.random() * Math.PI * 2;
-      const drift = (Math.random() - 0.5) * 0.02;
-
-      const pathPoints = [{ x: goalOrigin.x, y: goalOrigin.y, angle: baseAngle, dist: 0 }];
-      let curX = goalOrigin.x;
-      let curY = goalOrigin.y;
-      let cumDist = 0;
-
-      for (let t = 0; t <= 95; t++) {
-        let rawTurn = initialBias
-          + Math.sin(t * w1 + p1) * a1
-          + Math.sin(t * w2 + p2) * a2
-          + Math.sin(t * w3 + p3) * a3
-          + drift * t;
-        let clampedTurn = Math.max(-1.36, Math.min(1.36, rawTurn));
-        let a = baseAngle + clampedTurn;
-        curX += Math.cos(a) * crawlSpeed;
-        curY += Math.sin(a) * crawlSpeed;
-        cumDist += crawlSpeed;
-        pathPoints.push({ x: curX, y: curY, angle: a, dist: cumDist });
-      }
-
-      const getPointOnPath = (targetDist) => {
-        if (targetDist <= 0) return { x: goalOrigin.x, y: goalOrigin.y, angle: baseAngle, vis: false };
-        let idx = Math.floor(targetDist / crawlSpeed);
-        if (idx >= pathPoints.length - 1) {
-          let last = pathPoints[pathPoints.length - 1];
-          return { x: last.x, y: last.y, angle: last.angle, vis: true };
-        }
-        let pt1 = pathPoints[idx];
-        let pt2 = pathPoints[idx + 1];
-        let frac = (targetDist - pt1.dist) / (pt2.dist - pt1.dist || 1);
-        return {
-          x: pt1.x + (pt2.x - pt1.x) * frac,
-          y: pt1.y + (pt2.y - pt1.y) * frac,
-          angle: pt1.angle + (pt2.angle - pt1.angle) * frac,
-          vis: true
-        };
-      };
-
-      const getDragonDisc = (s, index) => {
-        let isHead = index < 5;
-        let uHead = s * crawlSpeed;
-        let u = isHead ? uHead : (uHead - (index - 4) * discSpacing);
-        let pt = getPointOnPath(u);
-        let x = pt.x, y = pt.y;
-        let isSpike = false;
-        let progress = isHead ? 0 : Math.min(1.0, (index - 5) / 24.0);
-
-        let tx = Math.cos(pt.angle), ty = Math.sin(pt.angle);
-        let nx = -ty, ny = tx;
-
-        if (isHead) {
-          if (index === 1) { x += tx * 13; y += ty * 13; }
-          else if (index === 2) { x += tx * -2 + nx * 11; y += ty * -2 + ny * 11; }
-          else if (index === 3) { x += tx * -2 - nx * 11; y += ty * -2 - ny * 11; }
-          else if (index === 4) { x += tx * 20; y += ty * 20; }
-        } else if ((index - 5) % 4 === 0 && index > 6 && index < 28) {
-          let side = ((index - 5) / 4) % 2 === 0 ? 1 : -1;
-          x += nx * side * 14 - tx * 3;
-          y += ny * side * 14 - ty * 3;
-          isSpike = true;
-        }
-
-        return { x, y, vis: pt.vis, isHead, progress, isSpike };
-      };
-
-      let step = 0;
-      let dragonInterval = setSafeInterval(() => {
-        step++;
-        for (let i = 0; i < EFFECT_DISC_COUNT; i++) {
-          const curr = getDragonDisc(step, i);
-          const next = getDragonDisc(step + 1, i);
-          const vx = (next.x - curr.x) / 4.8;
-          const vy = (next.y - curr.y) / 4.8;
-
-          let discSize = 10;
-          let color = 0xFFFFFF;
-          if (curr.isHead) {
-            if (i === 0) { discSize = 15; color = 0xFFFFFF; }
-            else if (i === 1) { discSize = 11; color = 0xFFD700; }
-            else if (i === 2 || i === 3) { discSize = 6; color = 0xDC143C; }
-            else { discSize = 4; color = 0xFFFF00; }
-          } else {
-            discSize = Math.max(3.8, 12 - curr.progress * 8.2);
-            color = dragonColors[Math.floor(curr.progress * (dragonColors.length - 1))];
-            if (curr.isSpike) { discSize = 5; color = 0xFFFF00; }
-          }
-
-          safeSetEffectDisc(EFFECT_DISC_START + i, {
-            x: curr.x, y: curr.y, xspeed: vx, yspeed: vy,
-            vis: curr.vis, color: color, radius: discSize,
-            invMass: 0, bCoef: 0, damping: 1.0, cMask: 0, cGroup: 0
-          });
-        }
-
-        if (step === 12 || step === 24 || step === 40 || step === 54) {
-          let head = getDragonDisc(step, 0);
-          if (head.vis) {
-            for (let p of room.getPlayerList()) {
-              if (p.team === 0 || p.id === player.id || !p.position) continue;
-              let ptProps = room.getPlayerDiscProperties(p.id);
-              if (!ptProps) continue;
-              let dx = ptProps.x - head.x;
-              let dy = ptProps.y - head.y;
-              if (dx * dx + dy * dy < 90000) {
-                let dist = Math.hypot(dx, dy) || 1;
-                try {
-                  room.setPlayerDiscProperties(p.id, {
-                    xspeed: ptProps.xspeed * 0.5 + (dx / dist) * 16.0,
-                    yspeed: ptProps.yspeed * 0.5 + (dy / dist) * 16.0
-                  });
-                } catch (e) { }
-              }
-            }
-          }
-        }
-
-        if (step === 6) safeSetAvatar(player.id, "🐲");
-        if (step === 16) safeSetAvatar(player.id, "🔥");
-        if (step === 26) safeSetAvatar(player.id, "👑");
-
-        if (step >= 92) {
-          clearInterval(dragonInterval);
-        }
-      }, 80);
-      break;
-    }
-
-    case 24: {
-      // --- HIỆU ỨNG 24: MƯA BONG BÓNG BAY (2 lớp xa gần + lắc ngang nhẹ) ---
-      runLayeredFallEffect(player, "🫧", [0xFFFFFF, 0xA5F3FC, 0xFBCFE8, 0xBAE6FD, 0xDDD6FE], -1, 3.6, 1.4);
-      break;
-    }
-
-    case 25: {
-      // --- HIỆU ỨNG 25: CƠN MƯA TIỀN VÀNG (2 lớp xa gần + lắc nhẹ) ---
-      runLayeredFallEffect(player, "💰", EFFECT_PALETTES.gold, 1, 5.4, 0.8);
-      break;
-    }
-
-    case 26: {
-      // --- HIỆU ỨNG 26: SÓNG ÂM LAN TỎA (3 đợt sóng trắng -> màu đội lệch nhịp) ---
-      let pProps = room.getPlayerDiscProperties(player.id) || { x: player.position.x, y: player.position.y };
-      safeSetAvatar(player.id, "🔊");
-      const origin = clampEffectPos(pProps.x, pProps.y, 20);
-      const teamPal = EFFECT_PALETTES.team(player.team);
-      const waveCount = 10;
-
-      for (let w = 0; w < 3; w++) {
-        setSafeTimeout(() => {
-          let col = w === 0 ? teamPal[0] : (w === 1 ? teamPal[1] : teamPal[2]);
-          let spd = 15 - w * 2.5;
-          for (let i = 0; i < waveCount; i++) {
-            let angle = (i * Math.PI * 2) / waveCount + w * 0.2;
-            safeSetKickableEffectDisc(EFFECT_DISC_START + w * waveCount + i, {
-              x: origin.x + Math.cos(angle) * 6,
-              y: origin.y + Math.sin(angle) * 6,
-              xspeed: Math.cos(angle) * spd, yspeed: Math.sin(angle) * spd,
-              vis: true, color: col, radius: 5.0 - w * 0.6, damping: 0.94
-            });
-          }
-        }, w * 220);
-      }
-      break;
-    }
-
-    case 27: {
-      // --- HIỆU ỨNG 27: LÁ RƠI MÙA THU (2 lớp xa gần + gió lắc) ---
-      runLayeredFallEffect(player, "🍁", EFFECT_PALETTES.earth, 1, 3.2, 2.2);
-      break;
-    }
-
-    case 28: {
-      // --- HIỆU ỨNG 28: KHIÊN BẢO VỆ NĂNG LƯỢNG ĐÔI (24 đĩa 2 tầng xoay ngược 60Hz) ---
-      safeSetAvatar(player.id, "🛡️");
-      let angle = 0;
-
-      let shieldInterval = setSafeInterval(() => {
-        let pProps = room.getPlayerDiscProperties(player.id);
-        if (!pProps) return;
-        let origin = clampEffectPos(pProps.x, pProps.y, 20);
-        let nextAngle = angle + 0.16;
-
-        for (let i = 0; i < 10; i++) {
-          let a1 = angle + (i * Math.PI * 2) / 10;
-          let a2 = nextAngle + (i * Math.PI * 2) / 10;
-          let cx = origin.x + Math.cos(a1) * 26;
-          let cy = origin.y + Math.sin(a1) * 26;
-          let nx = origin.x + Math.cos(a2) * 26;
-          let ny = origin.y + Math.sin(a2) * 26;
-          safeSetEffectDisc(EFFECT_DISC_START + i, {
-            x: cx, y: cy, xspeed: (nx - cx) / 4.8, yspeed: (ny - cy) / 4.8,
-            vis: true, color: (i % 2 === 0) ? 0xFFFFFF : 0x38BDF8,
-            radius: 4.2, invMass: 0, bCoef: 0, damping: 1.0, cMask: 0, cGroup: 0
-          });
-        }
-        for (let j = 0; j < 14; j++) {
-          let a1 = -angle * 1.25 + (j * Math.PI * 2) / 14;
-          let a2 = -nextAngle * 1.25 + (j * Math.PI * 2) / 14;
-          let cx = origin.x + Math.cos(a1) * 44;
-          let cy = origin.y + Math.sin(a1) * 44;
-          let nx = origin.x + Math.cos(a2) * 44;
-          let ny = origin.y + Math.sin(a2) * 44;
-          safeSetEffectDisc(EFFECT_DISC_START + 10 + j, {
-            x: cx, y: cy, xspeed: (nx - cx) / 4.8, yspeed: (ny - cy) / 4.8,
-            vis: true, color: (j % 3 === 0) ? 0x7DF9FF : 0x2563EB,
-            radius: 3.4, invMass: 0, bCoef: 0, damping: 1.0, cMask: 0, cGroup: 0
-          });
-        }
-        angle = nextAngle;
-      }, 80);
-      break;
-    }
-
-    case 29: {
-      // --- HIỆU ỨNG 29: NGÔI SAO MA THUẬT (30 Đĩa ngũ giác mượt 60Hz + Fade-out) ---
-      const bounds = getCurrentFieldBounds();
-      const origin = player.position ? clampEffectPos(player.position.x, player.position.y, 40) : getEffectGoalOrigin(player.team);
-      safeSetAvatar(player.id, "⭐");
-
-      const starPts = [0, 2, 4, 1, 3, 0].map(i => {
-        let angle = -Math.PI / 2 + i * (Math.PI * 2 / 5);
-        return { x: Math.cos(angle), y: Math.sin(angle) };
-      });
-      const maxRadius = Math.min(260, bounds.y * 0.85);
-      let step = 0;
-
-      let starInterval = setSafeInterval(() => {
-        step++;
-        let t1 = Math.min(step / 28, 1.0);
-        let t2 = Math.min((step + 1) / 28, 1.0);
-        let r1 = 10 + (1 - Math.pow(1 - t1, 3)) * maxRadius;
-        let r2 = 10 + (1 - Math.pow(1 - t2, 3)) * maxRadius;
-        let spin1 = step * 0.1;
-        let spin2 = (step + 1) * 0.1;
-
-        for (let i = 0; i < EFFECT_DISC_COUNT; i++) {
-          let segment = Math.floor(i / 6);
-          let progress = (i % 6) / 6.0;
-          let startPt = starPts[segment];
-          let endPt = starPts[segment + 1];
-          let localX = startPt.x + (endPt.x - startPt.x) * progress;
-          let localY = startPt.y + (endPt.y - startPt.y) * progress;
-
-          let currX = origin.x + (localX * Math.cos(spin1) - localY * Math.sin(spin1)) * r1;
-          let currY = origin.y + (localX * Math.sin(spin1) + localY * Math.cos(spin1)) * r1;
-          let nextX = origin.x + (localX * Math.cos(spin2) - localY * Math.sin(spin2)) * r2;
-          let nextY = origin.y + (localX * Math.sin(spin2) + localY * Math.cos(spin2)) * r2;
-
-          let color = (i % 6 === 0) ? 0xFFFFFF : ((i % 2 === 0) ? 0xFFD700 : 0xFF8C00);
-          safeSetEffectDisc(EFFECT_DISC_START + i, {
-            x: currX, y: currY,
-            xspeed: (nextX - currX) / 4.8,
-            yspeed: (nextY - currY) / 4.8,
-            vis: true, color: color, radius: (i % 6 === 0) ? 6.6 : 4.8,
-            invMass: 0, bCoef: 0, damping: 1.0, cMask: 0, cGroup: 0
-          });
-        }
-
-        if (step === 12 || step === 22) {
-          for (let p of room.getPlayerList()) {
-            if (p.team === 0 || p.id === player.id || !p.position) continue;
-            let ptProps = room.getPlayerDiscProperties(p.id);
-            if (!ptProps) continue;
-            let dx = ptProps.x - origin.x;
-            let dy = ptProps.y - origin.y;
-            if (dx * dx + dy * dy < 120000) {
-              let dist = Math.hypot(dx, dy) || 1;
-              try {
-                room.setPlayerDiscProperties(p.id, {
-                  xspeed: ptProps.xspeed * 0.5 + (dx / dist) * 18.0,
-                  yspeed: ptProps.yspeed * 0.5 + (dy / dist) * 18.0
-                });
-              } catch (e) { }
-            }
-          }
-        }
-
-        if (step === 10) safeSetAvatar(player.id, "🌟");
-        if (step === 20) safeSetAvatar(player.id, "✨");
-      }, 80);
-      break;
-    }
-  };
-
-  setSafeTimeout(() => {
-    cleanupEffectDiscs();
-  }, safetyCleanupMs);
-}
-
-// === BỘ QUẢN LÝ TIẾN TRÌNH HIỆU ỨNG (CHỐNG RÒ RỈ RAM) ===
-let activeEffectIntervals = [];
-let activeEffectTimeouts = [];
-
-// Hàm bao bọc an toàn để ghi nhớ tiến trình
-function setSafeInterval(callback, ms) {
-  let id = setInterval(callback, Math.max(ms, 80));
-  activeEffectIntervals.push(id);
-  return id;
-}
-
-function setSafeTimeout(callback, ms) {
-  let id = setTimeout(callback, ms);
-  activeEffectTimeouts.push(id);
-  return id;
-}
-
-function cleanupEffectDiscs() {
-  // Thêm ngoặc đơn () quanh cụm check stadium để logic AND/OR chạy chuẩn xác
-  if ((stadium && stadium.name === "penalty") || isTakingPenalty) return;
-
-  // 1. DẬP TẮT TOÀN BỘ ĐỒNG HỒ NGẦM ĐANG CHẠY (Chống tràn RAM cực mạnh)
-  if (typeof activeEffectIntervals !== 'undefined') {
-    activeEffectIntervals.forEach(clearInterval);
-    activeEffectIntervals = [];
-  }
-  if (typeof activeEffectTimeouts !== 'undefined') {
-    activeEffectTimeouts.forEach(clearTimeout);
-    activeEffectTimeouts = [];
-  }
-
-  // 2. 🎯 Dọn 30 đĩa hiệu ứng rác (Từ ID 9 đến 38) & Chống Crash (khôi phục physics mặc định)
-  clearAllEffectDiscs();
-
-  // 3. Xóa mọi Emoji (Avatar) bị kẹt do hiệu ứng ngắt giữa chừng
-  let players = room.getPlayerList();
-  for (let i = 0; i < players.length; i++) {
-    if (players[i].team !== 0) safeSetAvatar(players[i].id, null);
-  }
-
-  // 4. Khôi phục màu bóng, màu áo đội & kích thước cầu thủ nếu hiệu ứng bị ngắt ngang
-  if (typeof ballColorRestore !== "undefined" && ballColorRestore !== null) {
-    try { room.setDiscProperties(0, { color: ballColorRestore }); } catch (e) { }
-    ballColorRestore = null;
-  }
-  if (typeof restoreTeamKits === "function") restoreTeamKits();
-  if (typeof giantEffectDirty !== "undefined" && giantEffectDirty) {
-    if (room.getScores() !== null && typeof resizePlayers === "function") {
-      try { resizePlayers(); } catch (e) { }
-    }
-    giantEffectDirty = false;
-  }
+  const map = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
+  return val.replace(/[0-9-]/g, (ch) => map[ch] || ch);
 }
 
 function showSpecTable() {
@@ -5239,29 +1653,23 @@ function showSpecTable() {
   let playerList = getSpectators().map((player, index) => {
     let auth = getAuth(player.id);
     let clanPrefix = "";
-    let points = 0; // Khởi tạo biến lưu số Sao
+    let elo = DEFAULT_ELO;
 
     if (auth) {
       let stats = getStats(auth);
-      if (stats) {
-        // Lấy số sao hiện có (nếu chưa có thì mặc định là 0)
-        points = stats.points || 0;
-
-        // Kiểm tra Clan
-        if (stats.clan && clans[stats.clan]) {
-          let icon = clans[stats.clan].icon || "";
-          clanPrefix = `[${icon}${stats.clan}] `;
-        }
+      elo = getPlayerElo(stats);
+      const wpSpec = webProfileByAuth.get(auth);
+      if (wpSpec && wpSpec.cosmetics && wpSpec.cosmetics.clanTag) {
+        clanPrefix = `${formatFutsalClanTag(wpSpec.cosmetics.clanTag, wpSpec.cosmetics.clanTagFrame, wpSpec.cosmetics.clanTagEmblem)} `;
       }
     }
 
-    // Ghép số sao (★) vào trước số thứ tự (#)
-    return `[#${index + 1}] ${clanPrefix}${player.name} (${points}★)`;
+    return `[#${index + 1}] ${clanPrefix}${player.name}${formatEloSup(elo)}`;
   });
 
   let table = " ".repeat(85) + "DANH SÁCH DỰ BỊ\n" + "_".repeat(150) + "\n" + playerList.join("  •  ") + "\n" + "_".repeat(150);
   room.sendAnnouncement(table, captains[pickTurn], BLUE, "small-bold", 2);
-  room.sendAnnouncement("Gõ số hoặc @tên để chọn (gõ 0 để tự chọn người điểm cao nhất).", captains[pickTurn], YELLOW, "small", 0);
+  room.sendAnnouncement("Gõ số hoặc @tên để chọn (gõ 0 để tự chọn người ELO cao nhất).", captains[pickTurn], YELLOW, "small", 0);
 }
 
 const AUTO_BAN_DIRECT_COMPACT = [
@@ -5791,17 +2199,17 @@ const COMMAND_DESCRIPTIONS = {
   stat: "!stat [@tên] — Xem thống kê toàn thời gian & tháng hiện tại",
   rankcard: "!rankcard [@tên] (hoặc !rc) — Xem Rank Card chỉ số cá nhân (OVR & 6 chỉ số)",
   rank: "!rank [all] — Xem BXH tháng này (mặc định) hoặc toàn thời gian (!rank all)",
-  top: "!top — Xem Bảng Vàng Đua Top trong ngày",
-  role: "!role — Tùy chỉnh màu/kiểu chữ/tên Role (từ 150★)",
-  seteffect: "!seteffect <ID|random> — Chọn hiệu ứng ghi bàn (từ 50★, mở dần theo bậc)",
-  effects: "!effects — Xem lộ trình & danh sách hiệu ứng ghi bàn theo bậc sao",
-  clan: `!clan — Quản lý Clan (hỗ trợ tiếng Việt & tiếng Anh; đủ ${STAR_CONFIG.CLAN_AUTO_CREATE_MIN_STARS}★ tự tạo ngay qua !clan tao)`,
-  huongdan: "!huongdan — Xem link cẩm nang hệ thống Clan",
-  web: "!web — Lấy link Web xem BXH, Rank Card, Hiệu ứng & tạo lệnh Clan",
+  top: "!top — Lấy link Vinh Danh Tuần & Tháng 5v5 trên Web HAXLOR",
+  kit: "!kit (kt) — Đổi áo đấu (Kit) đã trang bị từ Shop Web HAXLOR",
+  kt: "!kt — Viết tắt của !kit (đổi áo đấu từ Shop Web HAXLOR)",
+
+  web: "!web — Lấy link Web HAXLOR xem BXH, Rank Card, Shop, Replay & Clan",
+  link: "!link <mã 6 số> — Liên kết tài khoản Web HAXLOR (chỉ cần link 1 lần cho cả 6v6 & 5v5)",
   t: "!t <nội dung> — Chat riêng với đồng đội cùng team (Đỏ / Xanh / Khán giả)",
   discord: "!discord — Lấy link Discord của phòng",
   report: "!report <mô tả> — Báo cáo lỗi room cho Admin",
-  bye: "!bye — Rời phòng nhanh",
+  bye: "!bb — Rời phòng nhanh",
+  bb: "!bb — Rời phòng nhanh",
   login: "!login <mật khẩu> — Đăng nhập quyền Admin phòng",
   yellow: "!yellow @tên [lý do] — Phạt thẻ vàng (2 thẻ = ban)",
   clearyellow: "!clearyellow @tên — Xóa thẻ vàng",
@@ -5815,9 +2223,6 @@ const COMMAND_DESCRIPTIONS = {
   lock: "!lock — Khóa khung chat",
   unlock: "!unlock — Mở khóa khung chat",
   assigncap: "!assigncap @tên — Chỉ định đội trưởng",
-  buff: "!buff @tên <số sao> — Cộng/trừ sao (Super Admin)",
-  resetday: "!resetday — Reset dữ liệu Đua Top ngày (Super Admin)",
-  testdiscord: "!testdiscord [month|thang] — Test gửi bảng vinh danh ngày hoặc tổng kết tháng Discord (Super Admin)",
 };
 
 function helpFunc(value, player) {
@@ -5835,9 +2240,9 @@ function helpFunc(value, player) {
 
   const groups = [
     ["⚽ Thi đấu", ["afk", "afks", "spec", "kickafk", "predict", "captains", "surrender", "leavecap", "adjustsize"]],
-    ["📊 Cá nhân & Clan", ["stat", "rank", "top", "role", "seteffect", "effects", "clan", "huongdan"]],
-    ["💬 Khác", ["t", "web", "help", "discord", "report", "bye", "login"]],
-    ["🛡️ Quản trị", ["yellow", "clearyellow", "mute", "unmute", "clearmutes", "ban", "bans", "unban", "clearbans", "lock", "unlock", "assigncap", "buff", "resetday", "testdiscord"]],
+    ["📊 Cá nhân", ["stat", "rankcard", "rc", "rank", "top", "kit", "kt", "link"]],
+    ["💬 Khác", ["t", "web", "help", "discord", "report", "bb", "login"]],
+    ["🛡️ Quản trị", ["yellow", "clearyellow", "mute", "unmute", "clearmutes", "ban", "bans", "unban", "clearbans", "lock", "unlock", "assigncap"]],
   ];
 
   let used = new Set();
@@ -5932,126 +2337,129 @@ function reportFunc(value, player) {
   return true;
 }
 
-function roleFunc(value, player) {
-  let auth = getAuth(player.id);
-  if (!auth) return false;
+function applyResolvedKit(targetTeam, kitItem) {
+  if (!rsKitEffect || !rsGameState) return null;
+  const opponentKit = targetTeam === 1 ? rsGameState.currentBlueKit : rsGameState.currentRedKit;
+  const resolved = rsKitEffect.resolveSingleTeamKit(kitItem, targetTeam, opponentKit);
+  const defaultStyle =
+    kitItem.rarity === "Legendary" ? "royal_legend"
+    : kitItem.rarity === "Epic" ? "flash_invert"
+    : kitItem.rarity === "Rare" ? "sweep"
+    : "pulse";
+  const effectStyle = (kitItem.kitEffect && kitItem.kitEffect.style) || defaultStyle;
+  const hasDisc = Boolean(kitItem.kitEffect && kitItem.kitEffect.hasDisc);
 
-  let stats = getStats(auth);
-  let points = stats.points || 0;
+  const nextKit = {
+    name: resolved.displayName,
+    angle: resolved.kit.angle,
+    textColor: resolved.kit.textColor,
+    colors: resolved.kit.colors,
+    isCustom: true,
+    clanId: null,
+    rarity: kitItem.rarity,
+    effectStyle,
+    hasDisc,
+  };
+  const nextGk = {
+    name: "GK " + resolved.displayName,
+    angle: resolved.gkKit.angle,
+    textColor: resolved.gkKit.textColor,
+    colors: resolved.gkKit.colors,
+  };
 
-  // CHẶN HOÀN TOÀN DƯỚI 150 SAO
-  if (points < 150) {
-    room.sendAnnouncement(`❌ Cần 150★ (Superstar) để tùy chỉnh Role (hiện có: ${points}★).`, player.id, 0xFF4444, "bold", 1);
-    return false;
-  }
-
-  // HƯỚNG DẪN KHI GÕ THIẾU THAM SỐ
-  if (!value || value.trim() === "") {
-    let guideMsg = "💡 HƯỚNG DẪN TẠO ROLE TÙY CHỈNH:\n";
-    guideMsg += "- 💎 150★ (Superstar): !role <MãMàuHEX> hoặc !role random\n";
-    guideMsg += "- 🌟 300★ (Master): Mở khóa lệnh !role style <bold | italic | small | small-bold | small-italic | normal>\n";
-    guideMsg += "- 🏆 500★ (Champion): Đổi Tên (10 ký tự). VD: !role FF0000 <Tên>\n";
-    guideMsg += "- 👑 1000★ (Legend): Đổi Tên dài hơn (15 ký tự).\n";
-    guideMsg += "- 🗑️ Xóa cài đặt: !role clear [name / color / style / all]";
-    room.sendAnnouncement(guideMsg, player.id, 0x00FFFF, "bold", 1);
-    return false;
-  }
-
-  let parts = value.trim().split(" ");
-  let firstWord = parts[0].toLowerCase();
-
-  // XỬ LÝ LỆNH XÓA (CLEAR)
-  if (firstWord === "clear" || firstWord === "xoa") {
-    let target = (parts[1] || "all").toLowerCase();
-    if (target === "name" || target === "ten") {
-      stats.customRole = null;
-      room.sendAnnouncement("✅ Đã gỡ bỏ Tên Custom Role.", player.id, 0x00FF00, "bold", 2);
-    } else if (target === "color" || target === "mau") {
-      stats.customColor = null;
-      room.sendAnnouncement("✅ Đã gỡ bỏ Màu Custom.", player.id, 0x00FF00, "bold", 2);
-    } else if (target === "style" || target === "kieu") {
-      stats.customFontStyle = null;
-      room.sendAnnouncement("✅ Đã gỡ bỏ Kiểu chữ Custom, trở về mặc định.", player.id, 0x00FF00, "bold", 2);
-    } else {
-      stats.customRole = null;
-      stats.customColor = null;
-      stats.customFontStyle = null;
-      room.sendAnnouncement("✅ Đã gỡ bỏ toàn bộ Tên, Màu và Kiểu Chữ Custom Role.", player.id, 0x00FF00, "bold", 2);
-    }
-    delete stats.auth;
-    localStorage.setItem(auth, JSON.stringify(stats));
-    return false;
-  }
-
-  // XỬ LÝ LỆNH STYLE (ĐỔI KIỂU CHỮ CHO >= 300 SAO)
-  if (firstWord === "style" || firstWord === "kieu") {
-    if (points < 300) {
-      room.sendAnnouncement("❌ Cần 300★ (Master) để đổi kiểu chữ.", player.id, 0xFF4444, "bold", 1);
-      return false;
-    }
-    let chosenStyle = parts[1] ? parts[1].toLowerCase() : "";
-    let validStyles = ["bold", "italic", "small", "small-bold", "small-italic", "normal"];
-
-    if (!validStyles.includes(chosenStyle)) {
-      room.sendAnnouncement("❌ Kiểu chữ không hợp lệ! Vui lòng chọn 1 trong các kiểu sau:\n👉 bold, italic, small, small-bold, small-italic, normal.", player.id, 0xFF4444, "bold", 1);
-      return false;
-    }
-
-    stats.customFontStyle = chosenStyle;
-    delete stats.auth;
-    localStorage.setItem(auth, JSON.stringify(stats));
-    room.sendAnnouncement(`✅ Đã đổi kiểu chữ thành: ${chosenStyle}.`, player.id, 0x00FF00, chosenStyle, 2);
-    return false;
-  }
-
-  let roleName = "";
-  let isTryingToChangeColor = false;
-  let newColorVal = null;
-
-  if (firstWord === "random") {
-    isTryingToChangeColor = true;
-    newColorVal = Math.floor(Math.random() * 16777215);
-    parts.shift();
-    roleName = parts.join(" ").trim();
-  } else if (/^[0-9a-f]{6}$/i.test(firstWord)) {
-    isTryingToChangeColor = true;
-    newColorVal = parseInt(firstWord, 16);
-    parts.shift();
-    roleName = parts.join(" ").trim();
+  if (targetTeam === 1) {
+    rsGameState.currentRedKit = nextKit;
+    rsGameState.currentRedGkKit = nextGk;
   } else {
-    roleName = value.trim();
+    rsGameState.currentBlueKit = nextKit;
+    rsGameState.currentBlueGkKit = nextGk;
   }
 
-  // KIỂM TRA ĐIỀU KIỆN ĐỔI TÊN (PHẢI TỪ 500 SAO TRỞ LÊN)
-  if (roleName !== "") {
-    if (points < 500) {
-      room.sendAnnouncement("❌ Cần 500★ (Champion) để đổi tên Role.", player.id, 0xFF4444, "bold", 1);
-      return false;
+  rsKitEffect.cancelTeamKitEffect(targetTeam);
+  room.setTeamColors(targetTeam, resolved.kit.angle, resolved.kit.textColor, resolved.kit.colors);
+  return { resolved, hasDisc };
+}
+
+function kitFunc(value, player) {
+  const auth = getAuth(player.id);
+  if (!auth) return false;
+  if (player.team !== 1 && player.team !== 2) {
+    room.sendAnnouncement("❌ Hãy vào đội Đỏ hoặc đội Xanh trước khi dùng !kit để đổi áo cho đội mình.", player.id, RED, "small-bold", 0);
+    return false;
+  }
+
+  (async () => {
+    try {
+      let wp = webProfileByAuth.get(auth);
+      if (!wp || !wp._fetchedAt || Date.now() - wp._fetchedAt > 15000) {
+        const refreshed = await fetchWebProfile(auth, null);
+        if (refreshed) wp = refreshed;
+      }
+      if (!room.getPlayer(player.id)) return;
+      if (!wp || !wp.linked) {
+        room.sendAnnouncement("Bạn cần liên kết tài khoản Web (!link <mã 6 số>) để sử dụng trang phục (Kit).", player.id, YELLOW, "small-bold", 0);
+        return;
+      }
+      const kitItem = wp.cosmetics && wp.cosmetics.kit ? wp.cosmetics.kit : null;
+      if (!kitItem || !kitItem.kitData) {
+        room.sendAnnouncement("Bạn chưa trang bị bộ Kit nào từ Kho đồ Web HAXLOR.", player.id, YELLOW, "small-bold", 0);
+        return;
+      }
+
+      const curP = room.getPlayer(player.id);
+      if (!curP || (curP.team !== 1 && curP.team !== 2)) {
+        room.sendAnnouncement("❌ Hãy vào đội Đỏ hoặc đội Xanh trước khi dùng !kit để đổi áo cho đội mình.", player.id, RED, "small-bold", 0);
+        return;
+      }
+      const activeTeam = curP.team;
+      const activeLabel = activeTeam === 1 ? "ĐỎ" : "XANH";
+      const scores = room.getScores();
+      const inMatch = scores !== null && (!stadium || stadium.name !== "training");
+      if (isTakingPenalty) {
+        room.sendAnnouncement("❌ Không thể đổi Kit trong loạt sút luân lưu (Penalty).", player.id, RED, "small-bold", 0);
+        return;
+      }
+      if (inMatch) {
+        if (kitLockedByTeam[activeTeam]) {
+          room.sendAnnouncement(`❌ Màu áo đội ${activeLabel} đã được chọn trong trận này rồi.`, player.id, RED, "small-bold", 0);
+          return;
+        }
+        const inPlay = isPlaying && !isPaused;
+        if (scores.time > RS_KIT_EARLY_WINDOW_SECONDS && inPlay) {
+          room.sendAnnouncement("❌ Chỉ được đổi Kit trong 30 giây đầu trận hoặc khi bóng chết (vừa ghi bàn / tạm dừng).", player.id, RED, "small-bold", 0);
+          return;
+        }
+      } else {
+        const remMs = RS_KIT_PREMATCH_COOLDOWN_MS - (Date.now() - lastPreMatchKitTimeByTeam[activeTeam]);
+        if (remMs > 0) {
+          room.sendAnnouncement(`⏳ Đợi ${Math.ceil(remMs / 1000)}s nữa trước khi đổi lại áo đội ${activeLabel}.`, player.id, YELLOW, "small-bold", 0);
+          return;
+        }
+      }
+
+      const applied = applyResolvedKit(activeTeam, kitItem);
+      if (!applied) {
+        room.sendAnnouncement("❌ Lỗi khi thay đổi màu áo.", player.id, RED, "small-bold", 0);
+        return;
+      }
+      if (inMatch) kitLockedByTeam[activeTeam] = true;
+      else lastPreMatchKitTimeByTeam[activeTeam] = Date.now();
+
+      const clashNote =
+        applied.resolved.reason === "alternate" ? " (tự đổi bản phụ chống trùng màu đối thủ)"
+        : applied.resolved.reason === "fallback" ? " (tự đổi màu tương phản chống trùng màu đối thủ)"
+        : "";
+      const discNote = applied.hasDisc ? " • ✦ Kit + Disc" : "";
+      room.sendAnnouncement(
+        `👕 ${curP.name} đã đổi áo đội ${activeLabel} thành [${applied.resolved.displayName}]${clashNote} • GK Pen đã cập nhật${discNote}!`,
+        null, 0xD6CEDB, "small", 0
+      );
+    } catch (e) {
+      if (room.getPlayer(player.id)) {
+        room.sendAnnouncement("❌ Lỗi khi thay đổi màu áo.", player.id, RED, "small-bold", 0);
+      }
     }
-    let maxLength = points >= 1000 ? 15 : 10; // Cấp càng cao tên càng dài
-    if (roleName.length > maxLength) {
-      room.sendAnnouncement(`❌ Tên Role quá dài! Giới hạn hiện tại của bạn là ${maxLength} ký tự.`, player.id, 0xFF4444, "bold", 1);
-      return false;
-    }
-    stats.customRole = roleName;
-  }
-
-  // CẬP NHẬT MÀU MỚI
-  if (isTryingToChangeColor) {
-    stats.customColor = newColorVal;
-  }
-
-  delete stats.auth;
-  localStorage.setItem(auth, JSON.stringify(stats));
-  invalidatePlayerStatsCache();
-
-  // RENDER THÔNG BÁO CHO NGƯỜI DÙNG
-  let finalRoleStr = (points >= 500 && stats.customRole) ? stats.customRole : getFootballRole(points).roleName;
-  let finalColor = (stats.customColor !== null && stats.customColor !== undefined) ? stats.customColor : getFootballRole(points).color;
-  let hexColorStr = "#" + finalColor.toString(16).padStart(6, '0').toUpperCase();
-  let finalStyle = (points >= 300 && stats.customFontStyle) ? stats.customFontStyle : "bold";
-
-  room.sendAnnouncement(`✅ Đã cập nhật Role: [${finalRoleStr}] (${hexColorStr}).`, player.id, finalColor, finalStyle, 2);
+  })();
 
   return false;
 }
@@ -6074,18 +2482,11 @@ function showStatsFunc(value, player) {
   };
   let targetAuth = getAuth(showPlayer.id);
   let item = getStats(targetAuth);
-  let monthlyDb = getMonthlyStatsDb();
-  let m = monthlyDb[targetAuth] || { points: 0, games: 0, goals: 0, assists: 0 };
-  let monthLabel = formatMonthLabel(getCurrentVNMonthKey());
-  let mPtsStr = (m.points > 0 ? "+" : "") + m.points;
-  let trophiesLine = (Array.isArray(item.trophies) && item.trophies.length > 0)
-    ? `\n│🏅 ${item.trophies.slice(-3).join(" • ")}`
-    : "";
 
-  room.sendAnnouncement(`📊 ${showPlayer.name} — ${item.points}★`, player.id, BLUE, "bold", 0);
+  room.sendAnnouncement(`📊 ${showPlayer.name} — ${getPlayerElo(item)} ELO (${getEloRank(getPlayerElo(item)).label})`, player.id, BLUE, "bold", 0);
   room.sendAnnouncement(`│⚽ ${item.goals}  🤝 ${item.assists}  OG ${item.ownGoals}  🧤 ${item.cleansheets}  🏅 ${item.motms}
-│Trận: ${item.games}  |  Thắng: ${item.getWinRate()}%
-│T${monthLabel}: ${mPtsStr}★ | ${m.games} trận | ${m.goals}⚽ ${m.assists}👟${trophiesLine}`, player.id, BLUE, "small-bold", 0);
+│Trận: ${item.games}  |  Thắng: ${item.getWinRate()}%  |  Đỉnh: ${item.peakElo || getPlayerElo(item)} ELO
+│Vinh danh Tuần/Tháng: ${WEB_SITE_URL}/hall-of-fame?mode=futsal`, player.id, BLUE, "small-bold", 0);
   return false;
 }
 
@@ -6104,10 +2505,10 @@ function rankCardFunc(value, player) {
   let item = getStats(targetAuth);
   let card = computeCardSnapshot(item);
   let avgRating = item.ratingGames > 0 ? (item.ratingSum / item.ratingGames).toFixed(1) : "6.0";
-  let webHint = WEB_API_URL ? `\nXem thẻ: ${WEB_API_URL}/cards` : "";
+  let webHint = WEB_API_URL ? `\nXem thẻ: ${WEB_SITE_URL}/stats/cards?mode=futsal` : "";
 
   room.sendAnnouncement(
-    `Rank Card ${item.name || showPlayer.name}: OVR ${card.ovr} [${card.primaryPos} - ${card.topStyle}] | ${item.points || 0}★ | TB ${avgRating}/10\n` +
+    `Rank Card ${item.name || showPlayer.name}: OVR ${card.ovr} [${card.primaryPos} - ${card.topStyle}] | ${getPlayerElo(item)} ELO | TB ${avgRating}/10\n` +
     `SHO ${card.stats.SHO}  PAS ${card.stats.PAS}  DEF ${card.stats.DEF}  IMP ${card.stats.IMP}  ACT ${card.stats.ACT}  CLU ${card.stats.CLU}${webHint}`,
     player.id,
     BLUE,
@@ -6118,32 +2519,9 @@ function rankCardFunc(value, player) {
 }
 
 function showRankingsFunc(value, player) {
-  let arg = (value || "").trim().toLowerCase();
-  let isAllTime = ["all", "tong", "alltime", "all-time", "full"].includes(arg);
-  let playerList;
-  let titleSuffix;
-  let footerHint;
-
-  if (isAllTime) {
-    playerList = getPlayerStats();
-    titleSuffix = "ALL-TIME";
-    footerHint = "!rank = tháng";
-  } else {
-    let monthlyDb = getMonthlyStatsDb();
-    let monthLabel = formatMonthLabel(getCurrentVNMonthKey());
-    playerList = Object.keys(monthlyDb).map(auth => ({
-      auth,
-      name: monthlyDb[auth].name || "Ẩn danh",
-      points: monthlyDb[auth].points || 0,
-      goals: monthlyDb[auth].goals || 0,
-      assists: monthlyDb[auth].assists || 0,
-    }));
-    titleSuffix = `T${monthLabel}`;
-    footerHint = "!rank all = tổng";
-  }
-
+  let playerList = getPlayerStats();
   if (playerList.length == 0) {
-    room.sendAnnouncement(isAllTime ? "Chưa có dữ liệu." : "Tháng này chưa có trận (gõ !rank all).", player.id, RED);
+    room.sendAnnouncement("Chưa có dữ liệu.", player.id, RED);
     return false;
   };
 
@@ -6153,14 +2531,18 @@ function showRankingsFunc(value, player) {
     return idx >= 0 ? `#${idx + 1}` : "-";
   };
 
-  playerList.sort((a, b) => (a.points == b.points) ? (b.goals + b.assists - a.goals - a.assists) : (b.points - a.points));
-  let msg = `⭐ SAO (${titleSuffix}): ${playerList.slice(0, 5).map((p, i) => `${i + 1}.${p.name} (${p.points}★)`).join(" • ")} [${myRankText(playerList)}]`;
+  playerList.sort((a, b) => {
+    const ea = getPlayerElo(a);
+    const eb = getPlayerElo(b);
+    return ea == eb ? (b.goals + b.assists - a.goals - a.assists) : (eb - ea);
+  });
+  let msg = `🏆 ELO (5v5 FUTSAL): ${playerList.slice(0, 5).map((p, i) => `${i + 1}.${p.name} (${getPlayerElo(p)})`).join(" • ")} [${myRankText(playerList)}]`;
 
   playerList.sort((a, b) => (a.goals == b.goals) ? (b.assists - a.assists) : (b.goals - a.goals));
   msg += `\n⚽ BÀN: ${playerList.slice(0, 5).map((p, i) => `${i + 1}.${p.name} (${p.goals})`).join(" • ")} [${myRankText(playerList)}]`;
 
   playerList.sort((a, b) => (a.assists == b.assists) ? (b.goals - a.goals) : (b.assists - a.assists));
-  msg += `\n👟 KIẾN TẠO: ${playerList.slice(0, 5).map((p, i) => `${i + 1}.${p.name} (${p.assists})`).join(" • ")} [${myRankText(playerList)}] | ${footerHint}`;
+  msg += `\n👟 KIẾN TẠO: ${playerList.slice(0, 5).map((p, i) => `${i + 1}.${p.name} (${p.assists})`).join(" • ")} [${myRankText(playerList)}] | Vinh danh Tuần/Tháng: ${WEB_SITE_URL}/hall-of-fame?mode=futsal`;
 
   room.sendAnnouncement(msg, player.id, YELLOW, "small-italic", 0);
   return false;
@@ -6316,20 +2698,6 @@ function surrenderFunc(value, player) {
   return false;
 }
 
-function setMsgColorFunc(value, player) {
-  if (value != "normal") {
-    if (!/^[0-9A-F]{6}$/i.test(value)) {
-      room.sendAnnouncement('Vui lòng nhập một mã màu hợp lệ hoặc dùng "normal" để đặt lại về mặc định (VD: !msgcolor 00FFFF hoặc !msgcolor normal)', player.id, RED);
-      return false;
-    };
-    value = `0x${value}`;
-  };
-  let setting = getSetting(player.id);
-  setting.msgColor = value;
-  saveSetting(player.id, setting);
-  return false;
-}
-
 function adjustSizeFunc(value, player) {
   if (!value || isNaN(value)) {
     room.sendAnnouncement("Vui lòng cung cấp số đơn vị muốn thay đổi, dùng 0 để chỉnh lại về bình thường (VD: !adjustsize -2)", player.id, RED);
@@ -6383,47 +2751,6 @@ function assignCaptainFunc(value, player) {
   return true;
 }
 
-function buffStarFunc(value, player) {
-  if (!value) {
-    room.sendAnnouncement("Sử dụng: !buff @tên số_sao (VD: !buff @32MBVRAM 50 hoặc !buff 32 -10)", player.id, RED);
-    return false;
-  }
-
-  // Tách tham số: phần cuối cùng là số sao, phần trước đó là tên người chơi
-  let args = value.split(" ");
-  let amount = parseInt(args.pop());
-  let name = args.join(" ");
-
-  if (isNaN(amount)) {
-    room.sendAnnouncement("Lỗi: Số lượng sao phải là một con số.", player.id, RED);
-    return false;
-  }
-
-  let targetPlayer = getPlayerByName(name);
-  if (!targetPlayer) {
-    room.sendAnnouncement(`Lỗi: Không tìm thấy người chơi "${name}" trong phòng.`, player.id, RED);
-    return false;
-  }
-
-  // Lấy dữ liệu thống kê hiện tại của người chơi
-  let auth = getAuth(targetPlayer.id);
-  let stats = getStats(auth);
-
-  // FIX: Cộng (hoặc trừ) sao, nhưng chốt chặn ở mức 0 để không bao giờ bị âm
-  stats.points = Math.max(0, stats.points + amount);
-
-  // Lưu lại vào localStorage (giữ nguyên logic gốc của file)
-  delete stats.auth;
-  localStorage.setItem(auth, JSON.stringify(stats));
-  invalidatePlayerStatsCache();
-
-  // Gửi thông báo tàng hình (chỉ người gõ lệnh mới nhìn thấy)
-  // Tự động đổi chữ "thêm" thành "trừ" nếu số nhập vào là số âm cho xuôi tai
-  let actionText = amount >= 0 ? "thêm" : "trừ";
-  room.sendAnnouncement(`[BÍ MẬT] Đã ${actionText} ${Math.abs(amount)} sao cho ${targetPlayer.name}. Tổng sao hiện tại: ${stats.points}★`, player.id, GREEN, "bold");
-
-  return false;
-}
 function leaveCaptainFunc(value, player) {
   if (isPicking) {
     room.sendAnnouncement("⚠️ Lệnh bị từ chối: Không thể đổi băng Đội trưởng khi đang chọn người!", player.id, RED, "bold");
@@ -6692,9 +3019,16 @@ function showBansFunc(value, player) {
     }
   }
 
+  const stripDiacritics = (s) =>
+    String(s || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/gi, "d")
+      .toLowerCase();
+
   let typeFilter = null;
   if (tokens.length > 0) {
-    let head = stripClanDiacritics(tokens[0]);
+    let head = stripDiacritics(tokens[0]);
     if (head === "vv" || head === "vinhvien" || head === "perm") {
       typeFilter = "perm";
       tokens.shift();
@@ -6705,13 +3039,13 @@ function showBansFunc(value, player) {
   }
 
   let rawQuery = tokens.join(" ").replace(/^@/, "").trim();
-  let normQuery = stripClanDiacritics(rawQuery).replace(/_/g, " ").trim();
+  let normQuery = stripDiacritics(rawQuery).replace(/_/g, " ").trim();
 
   let filtered = entries.filter(e => {
     if (typeFilter === "perm" && e.isTemp) return false;
     if (typeFilter === "temp" && !e.isTemp) return false;
     if (normQuery) {
-      let normName = stripClanDiacritics(e.name).replace(/_/g, " ");
+      let normName = stripDiacritics(e.name).replace(/_/g, " ");
       let rawName = String(e.name || "").toLowerCase();
       if (!normName.includes(normQuery) && !rawName.includes(rawQuery.toLowerCase())) return false;
     }
@@ -7074,7 +3408,15 @@ function updateGoalStats(team) {
   let shooterStats = getGameStatsByAuth(team, shot.auth, shot.player.name);
   let comment = SCORER_COMMENTARIES[shooterStats.goals] || `Thật điên rồ, bàn thắng thứ ${shooterStats.goals} trong trận đấu này của`;
   comment = comment.concat(" ", getTag(shot.player.name));
-  celebrationEffect(shot.player, shooterStats.goals);
+  syncRsPenaltyFlag();
+  if (rsGoalEffect && typeof rsGoalEffect.playGoalEffectDirect === "function") {
+    const scorerWp = shot.auth ? webProfileByAuth.get(shot.auth) : null;
+    const effId = scorerWp && scorerWp.cosmetics ? scorerWp.cosmetics.goalEffectId : null;
+    const effCfg = scorerWp && scorerWp.cosmetics ? scorerWp.cosmetics.goalEffectConfig : undefined;
+    if (typeof effId === "number" && effId >= 0) {
+      rsGoalEffect.playGoalEffectDirect(shot.player, effId, effCfg, ballPosition, game);
+    }
+  }
   if (assist !== null) {
     let assisterStats = getGameStatsByAuth(assist.team, assist.auth, assist.player.name);
     if (assisterStats.assists != 1) {
@@ -7087,6 +3429,14 @@ function updateGoalStats(team) {
 
   let speed = convertToMeters(getDistance(shot.properties.xspeed, shot.properties.yspeed) * 60);
   let distance = convertToMeters(getDistance(shot.properties.x - ballPosition.x, shot.properties.y - ballPosition.y));
+  const sNum = Number(speed) || 0;
+  const dNum = Number(distance) || 0;
+  if (sNum > matchFastestShot) matchFastestShot = sNum;
+  if (dNum > matchLongestGoal) matchLongestGoal = dNum;
+  if (shot.auth) {
+    if (sNum > (playerFastestShotByAuth[shot.auth] || 0)) playerFastestShotByAuth[shot.auth] = sNum;
+    if (dNum > (playerLongestGoalByAuth[shot.auth] || 0)) playerLongestGoalByAuth[shot.auth] = dNum;
+  }
   room.sendAnnouncement(`Khoảng cách: ${distance || "dưới 1"}m | Lực sút: ${speed} (m/s)`, null, 0x00FF00, "small", 0);
 }
 
@@ -7105,7 +3455,7 @@ function evaluateMatch(matchTime) {
     let losingTeam = prevWinner === 1 ? 2 : 1;
     for (const auth in game.teams[losingTeam].players) {
       let st = getStats(auth);
-      if ((st.winstreak || 0) >= STAR_CONFIG.BOUNTY_MIN_STREAK) {
+      if ((st.winstreak || 0) >= BOUNTY_MIN_STREAK) {
         bountyClaimed = true;
         bountyVictimNames.push(st.name || game.teams[losingTeam].players[auth].name);
       }
@@ -7117,8 +3467,9 @@ function evaluateMatch(matchTime) {
   for (let i = 1; i <= 2; i++) {
     let clanCounts = {};
     for (let a of Object.keys(game.teams[i].players)) {
-      let st = getStats(a);
-      if (st.clan) clanCounts[st.clan] = (clanCounts[st.clan] || 0) + 1;
+      const wpC = webProfileByAuth.get(a);
+      const tag = wpC && wpC.cosmetics ? wpC.cosmetics.clanTag : null;
+      if (tag) clanCounts[tag] = (clanCounts[tag] || 0) + 1;
     }
     for (let ct in clanCounts) {
       if (clanCounts[ct] >= 3) {
@@ -7127,25 +3478,25 @@ function evaluateMatch(matchTime) {
       }
     }
   }
-
-  let isClanWar = false;
-  if (teamClans[1] && teamClans[2] && teamClans[1] !== teamClans[2]) {
-    let c1 = clans[teamClans[1]];
-    let c2 = clans[teamClans[2]];
-    isClanWar = !!(c1 && c2 && c1.members.length >= 5 && c2.members.length >= 5);
-  } else if (teamClans[1] && clanCountsObj[1] >= 5 && !teamClans[2]) {
-    let c1 = clans[teamClans[1]];
-    isClanWar = !!(c1 && c1.members.length >= 5);
-  } else if (teamClans[2] && clanCountsObj[2] >= 5 && !teamClans[1]) {
-    let c2 = clans[teamClans[2]];
-    isClanWar = !!(c2 && c2.members.length >= 5);
-  }
+  let isClanWar = Boolean(teamClans[1] && teamClans[2] && teamClans[1] !== teamClans[2]);
 
   let players = {};
   let gkAuths = { 1: null, 2: null };
+  let cbAuths = { 1: null, 2: null };
+  const isRankedStadium = Boolean(stadium && (stadium.name === "5v5" || stadium.name === "penalty"));
+  const teamAvgElo = { 1: DEFAULT_ELO, 2: DEFAULT_ELO };
+  for (let t = 1; t <= 2; t++) {
+    const entries = Object.keys(game.teams[t].players);
+    if (entries.length > 0) {
+      teamAvgElo[t] = entries.reduce((sum, a) => sum + getPlayerElo(getStats(a)), 0) / entries.length;
+    }
+  }
 
   for (let teamId = 1; teamId <= 2; teamId++) {
     let opponentScore = (teamId === 1) ? blueGoals : redGoals;
+    let oppAvgElo = teamAvgElo[teamId === 1 ? 2 : 1];
+    let myAvgElo = teamAvgElo[teamId];
+    let expectedScore = 1 / (1 + Math.pow(10, (oppAvgElo - myAvgElo) / 400));
     let teamEntries = Object.entries(game.teams[teamId].players);
     let gkAuth = null;
     let cbAuth = null;
@@ -7157,6 +3508,7 @@ function evaluateMatch(matchTime) {
       cbAuth = sortedDef.length > 1 ? sortedDef[1][0] : null;
     }
     gkAuths[teamId] = gkAuth;
+    cbAuths[teamId] = cbAuth;
 
     let ratingsByAuth = {};
     for (const [auth, report] of teamEntries) {
@@ -7165,107 +3517,74 @@ function evaluateMatch(matchTime) {
 
     for (const [auth, report] of teamEntries) {
       let item = getStats(auth);
-      let prevPoints = item.points || 0;
+      let eloBefore = getPlayerElo(item);
       let prevStreak = item.winstreak || 0;
       let matchRating = ratingsByAuth[auth].rating;
       let bonusLabel = ratingsByAuth[auth].bonusLabel;
       let timePlayed = matchTime - (matchSubInTimes[auth] || 0);
       let isLateSub = (timePlayed < 60 && matchTime >= 120);
       let hasDirectImpact = (report.goals > 0 || report.assists > 0 || report.stoppedShots > 0);
-      let isEligible = (stadium.name !== "5v5" && stadium.name !== "penalty") || !isLateSub || hasDirectImpact || (report.touches >= 3);
+      let isEligible = !isRankedStadium || !isLateSub || hasDirectImpact || (report.touches >= 3);
 
-      let pointsEarned = 0;
+      let eloDelta = 0;
       let nextWinstreak = prevStreak;
       let performanceMsg = "";
       let msgColor = 0xFFFF00;
       let icons = "";
+      let isWin = teamId == prevWinner;
 
-      if (teamId == prevWinner) {
-        if (!isEligible) {
-          pointsEarned = 0;
-          performanceMsg = "Vào muộn (0★)";
-          msgColor = 0xAAAAAA;
-        } else {
+      if (!isRankedStadium || prevWinner === 0) {
+        eloDelta = 0;
+        performanceMsg = "Giao hữu / Hòa (0 ELO)";
+        msgColor = 0xAAAAAA;
+      } else if (!isEligible) {
+        eloDelta = 0;
+        performanceMsg = "Vào muộn (0 ELO)";
+        msgColor = 0xAAAAAA;
+      } else {
+        const isSurrenderLoser = surrenderedTeam === teamId && !isWin;
+        const timeRatio = (!isSurrenderLoser && matchTime > 0 && timePlayed < matchTime)
+          ? Math.max(0.1, Math.min(1.0, timePlayed / matchTime))
+          : 1.0;
+        let rawDelta = Math.round(ELO_K * ((isWin ? 1 : 0) - expectedScore) * timeRatio);
+
+        if (isWin) {
           nextWinstreak = prevStreak + 1;
-          let baseWin = matchRating >= STAR_CONFIG.WIN_EXCELLENT_RATING ? 2 : 1;
-          if (surrenderedTeam !== 0) {
-            performanceMsg = `Thắng đầu hàng (+${baseWin}★)`;
-            msgColor = baseWin === 2 ? 0x00FF00 : 0x5DB899;
-          } else if (baseWin === 2) {
-            performanceMsg = "Xuất sắc (+2★)";
-            msgColor = 0x00FF00;
-          } else {
-            performanceMsg = "Thắng (+1★)";
-            msgColor = 0x5DB899;
-          }
-
-          let rawEarned = baseWin;
-          let isMyClanWar = !!(isClanWar && item.clan === teamClans[teamId]);
-          if (isMyClanWar) {
-            rawEarned += 1;
-            icons += " ⚔️";
-            performanceMsg += " ⚔️ +1★";
-          }
-          if (auth === motmAuth) {
-            rawEarned += 1;
-            icons += " 🏅";
-            performanceMsg += " 🏅 +1★";
-          }
-          if (nextWinstreak >= STAR_CONFIG.STREAK_MILESTONE && nextWinstreak % STAR_CONFIG.STREAK_MILESTONE === 0) {
-            rawEarned += 1;
+          performanceMsg = surrenderedTeam !== 0 ? `Thắng đầu hàng (+${rawDelta} ELO)` : `Thắng (+${rawDelta} ELO)`;
+          msgColor = 0x00FF00;
+          if (auth === motmAuth) { icons += " 🏅"; performanceMsg += " 🏅"; }
+          const wpClan = webProfileByAuth.get(auth);
+          const myClanTag = wpClan && wpClan.cosmetics ? wpClan.cosmetics.clanTag : null;
+          if (isClanWar && myClanTag && myClanTag === teamClans[teamId]) { icons += " ⚔️"; performanceMsg += " ⚔️"; }
+          if (nextWinstreak >= STREAK_MILESTONE && nextWinstreak % STREAK_MILESTONE === 0) {
             icons += " 🔥";
             performanceMsg += ` 🔥 x${nextWinstreak}`;
           }
-          if (bountyClaimed) {
-            rawEarned += 1;
-            icons += " 🎯";
-            performanceMsg += " 🎯 +1★";
-          }
-
-          let cap = isMyClanWar ? STAR_CONFIG.MAX_CLAN_WAR_STARS : STAR_CONFIG.MAX_WIN_STARS;
-          pointsEarned = Math.min(rawEarned, cap);
-          if (rawEarned > cap) performanceMsg += ` (max +${cap}★)`;
-        }
-      } else {
-        if (!isLateSub && prevWinner !== 0) nextWinstreak = 0;
-        let penalty = 0;
-        if (surrenderedTeam !== 0) {
-          if (surrenderByCaptain === teamId && auth === getAuth(captains[teamId])) {
-            penalty = 3;
-            performanceMsg = "C tự đầu hàng (-3★)";
-            msgColor = 0xFF0000;
-          } else if (surrenderByCaptain === teamId) {
-            penalty = 1;
-            performanceMsg = "C đầu hàng (-1★)";
-            msgColor = 0xF1CC81;
-          } else {
-            penalty = 2;
-            performanceMsg = "Vote đầu hàng (-2★)";
-            msgColor = 0xFF4444;
-          }
-        } else if (isLateSub) {
-          penalty = 0;
-          performanceMsg = "Vào muộn (0★)";
-          msgColor = 0xAAAAAA;
-        } else if (auth === motmAuth) {
-          penalty = 0;
-          performanceMsg = "MOTM đội thua (0★) 🏅";
-          msgColor = 0x00FFFF;
-        } else if (matchRating >= STAR_CONFIG.LOSS_OK_RATING) {
-          penalty = 1;
-          performanceMsg = "Thua (-1★)";
-          msgColor = 0xF1CC81;
+          if (bountyClaimed) { icons += " 🎯"; performanceMsg += " 🎯"; }
         } else {
-          penalty = 2;
-          performanceMsg = "Thua (-2★)";
-          msgColor = 0xFF4444;
+          if (!isLateSub) nextWinstreak = 0;
+          if (auth === motmAuth && surrenderedTeam === 0) {
+            rawDelta = Math.round(rawDelta * 0.5);
+            icons += " 🏅";
+            performanceMsg = `MOTM đội thua (${rawDelta} ELO · giảm 50%)`;
+            msgColor = 0x00FFFF;
+          } else if (surrenderByCaptain === teamId && auth === getAuth(captains[teamId])) {
+            rawDelta -= 5;
+            performanceMsg = `C tự đầu hàng (${rawDelta} ELO)`;
+            msgColor = 0xFF0000;
+          } else if (surrenderedTeam !== 0) {
+            performanceMsg = `Đầu hàng (${rawDelta} ELO)`;
+            msgColor = 0xFF4444;
+          } else {
+            performanceMsg = `Thua (${rawDelta} ELO)`;
+            msgColor = 0xF1CC81;
+          }
         }
-        pointsEarned = -Math.min(penalty, prevPoints);
-        if (auth === motmAuth && surrenderedTeam !== 0) {
-          icons += " 🏅";
-          performanceMsg += " 🏅";
-        }
+        eloDelta = rawDelta;
       }
+
+      let eloAfter = Math.max(0, eloBefore + eloDelta);
+      eloDelta = eloAfter - eloBefore;
 
       players[auth] = {
         teamId,
@@ -7274,8 +3593,11 @@ function evaluateMatch(matchTime) {
         bonusLabel,
         isLateSub,
         isEligible,
-        pointsEarned,
-        finalPoints: prevPoints + pointsEarned,
+        eloBefore,
+        eloDelta,
+        eloAfter,
+        pointsEarned: eloDelta,
+        finalPoints: eloAfter,
         performanceMsg,
         msgColor,
         icons,
@@ -7295,15 +3617,14 @@ function evaluateMatch(matchTime) {
     teamClans,
     isClanWar,
     gkAuths,
+    cbAuths,
     players,
   };
 }
 
 function saveStats(matchEval, matchTimeArg = null) {
   let evalData = matchEval || evaluateMatch(room.getScores() ? room.getScores().time : 0);
-  let { redGoals, blueGoals, motmAuth, bountyClaimed, bountyVictimNames, teamClans, isClanWar, gkAuths, players } = evalData;
-  let dailyDb = JSON.parse(localStorage.getItem("daily_stats")) || {};
-  let monthlyDb = getMonthlyStatsDb();
+  let { redGoals, blueGoals, motmAuth, bountyClaimed, bountyVictimNames, teamClans, isClanWar, gkAuths, cbAuths, players } = evalData;
 
   for (let teamId = 1; teamId < 3; teamId++) {
     let opponentScore = (teamId === 1) ? blueGoals : redGoals;
@@ -7315,234 +3636,64 @@ function saveStats(matchEval, matchTimeArg = null) {
       item.goals += report.goals;
       item.assists += report.assists;
       item.ownGoals += report.ownGoals;
+      item.passes = (item.passes || 0) + (report.passes || 0);
+      item.shotsOnTarget = (item.shotsOnTarget || 0) + (report.shotsOnTarget || 0);
+      item.saves = (item.saves || 0) + (report.stoppedShots || 0);
+      item.clearances = (item.clearances || 0) + (report.clearances || 0);
+      item.touches = (item.touches || 0) + (report.touches || 0);
       item.games++;
       if (teamId == prevWinner && ev.isEligible) item.wins++;
       item.winstreak = ev.nextWinstreak;
-      item.points = ev.finalPoints;
+      item.maxWinstreak = Math.max(item.maxWinstreak || 0, ev.nextWinstreak || 0);
+      let matchPos = inferPosFromDepth(report.meanPosition, teamId);
+      if (!item.posCounts || typeof item.posCounts !== "object") item.posCounts = {};
+      item.posCounts[matchPos] = (item.posCounts[matchPos] || 0) + 1;
+      item.lastPos = matchPos;
+      item.elo = ev.eloAfter;
+      item.peakElo = Math.max(item.peakElo || DEFAULT_ELO, ev.eloAfter);
+      item.points = Math.max(0, (item.points || 0) + (ev.eloDelta > 0 ? 1 : 0));
       item.ratingSum = +((item.ratingSum || 0) + ev.matchRating).toFixed(2);
       item.ratingGames = (item.ratingGames || 0) + 1;
       if (auth === motmAuth) item.motms++;
 
-      let playerInRoom = room.getPlayerList().find(p => p.id !== 0 && getAuth(p.id) === auth);
-      if (playerInRoom) {
-        room.sendAnnouncement(`📊 Phong độ: ${ev.matchRating.toFixed(1)}/10${ev.bonusLabel} | ${ev.performanceMsg} | Tổng: ${item.points}★`, playerInRoom.id, ev.msgColor, "bold", 1);
+      if (!WEB_API_URL || !SYNC_API_KEY) {
+        let playerInRoom = room.getPlayerList().find(p => p.id !== 0 && getAuth(p.id) === auth);
+        if (playerInRoom) {
+          room.sendAnnouncement(`📊 ${ev.matchRating.toFixed(1)}/10${ev.bonusLabel} | ${ev.performanceMsg} | ${item.elo} ELO`, playerInRoom.id, ev.msgColor, "bold", 1);
+        }
       }
 
       delete item.auth;
       localStorage.setItem(auth, JSON.stringify(item));
-
-      if (!dailyDb[auth]) dailyDb[auth] = { name: report.name, goals: 0, assists: 0, motms: 0, points: 0, cleansheets: 0, games: 0 };
-      dailyDb[auth].name = report.name;
-      dailyDb[auth].goals += report.goals;
-      dailyDb[auth].assists += report.assists;
-      dailyDb[auth].games++;
-      dailyDb[auth].points += ev.pointsEarned;
-      if (auth === motmAuth) dailyDb[auth].motms++;
-
-      if (!monthlyDb[auth]) monthlyDb[auth] = { name: report.name, goals: 0, assists: 0, ownGoals: 0, motms: 0, points: 0, cleansheets: 0, games: 0, wins: 0 };
-      monthlyDb[auth].name = report.name;
-      monthlyDb[auth].goals += report.goals;
-      monthlyDb[auth].assists += report.assists;
-      monthlyDb[auth].ownGoals = (monthlyDb[auth].ownGoals || 0) + report.ownGoals;
-      monthlyDb[auth].games++;
-      if (teamId == prevWinner && ev.isEligible) monthlyDb[auth].wins = (monthlyDb[auth].wins || 0) + 1;
-      monthlyDb[auth].points += ev.pointsEarned;
-      if (auth === motmAuth) monthlyDb[auth].motms++;
     }
 
-    let gkAuth = gkAuths[teamId];
-    if (gkAuth !== null && opponentScore === 0) {
-      let stats = getStats(gkAuth);
-      stats.cleansheets++;
-      delete stats.auth;
-      localStorage.setItem(gkAuth, JSON.stringify(stats));
-      if (dailyDb[gkAuth]) dailyDb[gkAuth].cleansheets = (dailyDb[gkAuth].cleansheets || 0) + 1;
-      if (monthlyDb[gkAuth]) monthlyDb[gkAuth].cleansheets = (monthlyDb[gkAuth].cleansheets || 0) + 1;
+    if (opponentScore === 0) {
+      let csAuths = [gkAuths[teamId], cbAuths && cbAuths[teamId]].filter((a, i, arr) => a !== null && a !== undefined && arr.indexOf(a) === i);
+      for (const csAuth of csAuths) {
+        let stats = getStats(csAuth);
+        stats.cleansheets++;
+        delete stats.auth;
+        localStorage.setItem(csAuth, JSON.stringify(stats));
+      }
     }
   }
 
   if (bountyClaimed) {
-    room.sendAnnouncement(`🎯 Phá chuỗi ${bountyVictimNames.join(", ")}! Đội ${TEAM_NAMES[prevWinner]} +1★.`, null, 0xFFD700, "bold", 2);
+    room.sendAnnouncement(`🎯 Phá chuỗi ${bountyVictimNames.join(", ")}! Đội ${TEAM_NAMES[prevWinner]} thắng trận!`, null, 0xFFD700, "bold", 2);
   }
 
   let newBounties = [];
   for (const auth in game.teams[prevWinner].players) {
     let st = getStats(auth);
-    if (st.winstreak === STAR_CONFIG.BOUNTY_MIN_STREAK) {
+    if (st.winstreak === BOUNTY_MIN_STREAK) {
       newBounties.push(st.name || game.teams[prevWinner].players[auth].name);
     }
   }
   if (newBounties.length > 0) {
-    room.sendAnnouncement(`🔥 ${newBounties.join(", ")} đạt chuỗi ${STAR_CONFIG.BOUNTY_MIN_STREAK} thắng — đội hạ họ nhận +1★.`, null, 0xFF4444, "bold", 2);
+    room.sendAnnouncement(`🔥 ${newBounties.join(", ")} đạt chuỗi ${BOUNTY_MIN_STREAK} thắng liên tiếp!`, null, 0xFF4444, "bold", 2);
   }
 
-  const updateClanExp = (clanTag, earnedExp) => {
-    let c = clans[clanTag];
-    if (!c) return;
-
-    c.exp = c.exp || 0;
-    c.level = Math.max(c.level || 1, getClanLevelByExp(c.exp));
-    c.exp += earnedExp;
-    c.lastActive = Date.now();
-
-    let newLevel = getClanLevelByExp(c.exp);
-    if (newLevel > c.level) {
-      c.level = newLevel;
-      let unlockText = (newLevel <= CLAN_LEVELS.length) ? CLAN_LEVELS[newLevel - 1].unlock : "Cấp Huyền Thoại vô hạn";
-      room.sendAnnouncement(`🎉 Clan ${formatClanTagDisplay(clanTag, c)} lên Level ${newLevel}! Mở khóa: ${unlockText}`, null, 0xFFD700, "bold", 2);
-    }
-  };
-
-  for (let teamId = 1; teamId <= 2; teamId++) {
-    let isWin = (teamId == prevWinner);
-    let clanMembersCount = {};
-
-    for (const auth in game.teams[teamId].players) {
-      let st = getStats(auth);
-      if (st && st.clan && clans[st.clan]) {
-        clanMembersCount[st.clan] = (clanMembersCount[st.clan] || 0) + 1;
-      }
-    }
-
-    for (const auth in game.teams[teamId].players) {
-      let st = getStats(auth);
-      if (!st || !st.clan || !clans[st.clan]) continue;
-      let clanTag = st.clan;
-      let count = clanMembersCount[clanTag] || 1;
-      let memberExp = (isWin ? 10 : 5) + (count >= 2 ? 5 : 0) + (teamClans[teamId] === clanTag ? (isWin ? 15 : 5) : 0);
-      let c = clans[clanTag];
-      c.contrib = c.contrib || {};
-      if (!c.contrib[auth]) c.contrib[auth] = { exp: 0, games: 0, wins: 0, goals: 0 };
-      let cb = c.contrib[auth];
-      cb.exp = (cb.exp || 0) + memberExp;
-      cb.games = (cb.games || 0) + 1;
-      if (isWin && players[auth] && players[auth].isEligible) cb.wins = (cb.wins || 0) + 1;
-      cb.goals = (cb.goals || 0) + ((game.teams[teamId].players[auth] && game.teams[teamId].players[auth].goals) || 0);
-    }
-
-    for (let clanTag in clanMembersCount) {
-      let count = clanMembersCount[clanTag];
-      let baseExp = count * (isWin ? 10 : 5);
-      updateClanExp(clanTag, baseExp);
-
-      if (count >= 2) {
-        let partyBonus = count * 5;
-        updateClanExp(clanTag, partyBonus);
-      }
-    }
-  }
-
-  if (teamClans[1]) {
-    let bonusExp = 15;
-    if (prevWinner === 1) bonusExp += 20;
-    if (isClanWar) bonusExp += 30;
-    updateClanExp(teamClans[1], bonusExp);
-  }
-  if (teamClans[2]) {
-    let bonusExp = 15;
-    if (prevWinner === 2) bonusExp += 20;
-    if (isClanWar) bonusExp += 30;
-    updateClanExp(teamClans[2], bonusExp);
-  }
-
-  let clan1 = teamClans[1];
-  let clan2 = teamClans[2];
-
-  if (clan1 && clans[clan1]) {
-    clans[clan1].stats = clans[clan1].stats || { games: 0, wins: 0, goals: 0 };
-    clans[clan1].stats.games++;
-    clans[clan1].stats.goals += redGoals;
-    if (prevWinner === 1) clans[clan1].stats.wins++;
-  }
-  if (clan2 && clans[clan2]) {
-    clans[clan2].stats = clans[clan2].stats || { games: 0, wins: 0, goals: 0 };
-    clans[clan2].stats.games++;
-    clans[clan2].stats.goals += blueGoals;
-    if (prevWinner === 2) clans[clan2].stats.wins++;
-  }
-
-  // 🎯 TÍNH ELO: Hỗ trợ Đội Mix với mốc 1200 Elo
-  if (isClanWar) {
-    // 1. Xác định Elo hiện tại (Đội Mix mặc định lấy 1200)
-    let elo1 = (clan1 && clans[clan1]) ? (clans[clan1].elo || CLAN_DEFAULT_ELO) : CLAN_DEFAULT_ELO;
-    let elo2 = (clan2 && clans[clan2]) ? (clans[clan2].elo || CLAN_DEFAULT_ELO) : CLAN_DEFAULT_ELO;
-
-    // 2. Kẻ thù truyền kiếp (Chỉ xét khi cả 2 bên đều là Clan hợp lệ)
-    let isRivalry = false;
-    if (clan1 && clan2 && clans[clan1] && clans[clan2]) {
-      isRivalry = (clans[clan1].rivals && clans[clan1].rivals.includes(clan2));
-    }
-    let K = isRivalry ? 64 : 32;
-
-    // 3. Công thức tính xác suất Elo
-    let ea = 1 / (1 + Math.pow(10, (elo2 - elo1) / 400));
-    let eb = 1 / (1 + Math.pow(10, (elo1 - elo2) / 400));
-
-    let sa = prevWinner === 1 ? 1 : 0;
-    let sb = prevWinner === 2 ? 1 : 0;
-
-    let newElo1 = Math.round(elo1 + K * (sa - ea));
-    let newElo2 = Math.round(elo2 + K * (sb - eb));
-
-    let diff1 = newElo1 - elo1;
-    let diff2 = newElo2 - elo2;
-
-    room.sendAnnouncement(`⚔️ KẾT QUẢ CLAN WAR (TÍNH ELO) ⚔️`, null, 0xFFD700, "bold", 2);
-
-    // 4. In thông báo hiển thị (Thay 'null' bằng chữ 'Đội MIX' cho đẹp)
-    let name1 = clan1 ? clan1 : "Đội MIX";
-    let name2 = clan2 ? clan2 : "Đội MIX";
-
-    let msgTeam1 = `[${name1}] ${newElo1} Elo (${diff1 > 0 ? '+' + diff1 : diff1})`;
-    let msgTeam2 = `[${name2}] ${newElo2} Elo (${diff2 > 0 ? '+' + diff2 : diff2})`;
-    room.sendAnnouncement(`${msgTeam1}  🆚  ${msgTeam2}`, null, 0xFFFFFF, "bold", 1);
-
-    // 5. Cập nhật lại Elo, H2H & chuỗi thắng Clan War
-    if (clan1 && clans[clan1]) clans[clan1].elo = newElo1;
-    if (clan2 && clans[clan2]) clans[clan2].elo = newElo2;
-
-    if (clan1 && clan2 && clan1 !== clan2 && clans[clan1] && clans[clan2]) {
-      clans[clan1].h2h = clans[clan1].h2h || {};
-      clans[clan2].h2h = clans[clan2].h2h || {};
-      if (!clans[clan1].h2h[clan2]) clans[clan1].h2h[clan2] = { wins: 0, losses: 0, goalsFor: 0, goalsAgainst: 0 };
-      if (!clans[clan2].h2h[clan1]) clans[clan2].h2h[clan1] = { wins: 0, losses: 0, goalsFor: 0, goalsAgainst: 0 };
-      clans[clan1].h2h[clan2].goalsFor += redGoals;
-      clans[clan1].h2h[clan2].goalsAgainst += blueGoals;
-      clans[clan2].h2h[clan1].goalsFor += blueGoals;
-      clans[clan2].h2h[clan1].goalsAgainst += redGoals;
-      if (prevWinner === 1) {
-        clans[clan1].h2h[clan2].wins++;
-        clans[clan2].h2h[clan1].losses++;
-      } else {
-        clans[clan2].h2h[clan1].wins++;
-        clans[clan1].h2h[clan2].losses++;
-      }
-      room.sendAnnouncement(
-        `📊 Đối đầu [${clan1}] ${clans[clan1].h2h[clan2].wins} - ${clans[clan1].h2h[clan2].losses} [${clan2}]`,
-        null, 0x00FFFF, "small-bold", 0
-      );
-    }
-
-    let winClan = (prevWinner === 1) ? clan1 : clan2;
-    let loseClan = (prevWinner === 1) ? clan2 : clan1;
-    if (winClan && clans[winClan]) {
-      clans[winClan].warStreak = (clans[winClan].warStreak || 0) + 1;
-      clans[winClan].bestWarStreak = Math.max(clans[winClan].bestWarStreak || 0, clans[winClan].warStreak);
-      if (clans[winClan].warStreak >= 2) {
-        room.sendAnnouncement(`🔥 [${winClan}] nối dài chuỗi ${clans[winClan].warStreak} trận thắng Clan War!`, null, 0xFFA500, "bold", 1);
-      }
-    }
-    if (loseClan && clans[loseClan]) {
-      clans[loseClan].warStreak = 0;
-    }
-  }
-
-  saveClans();
-  localStorage.setItem("daily_stats", JSON.stringify(dailyDb));
-  localStorage.setItem("monthly_stats", JSON.stringify(monthlyDb));
-  if (!localStorage.getItem("current_month_key")) {
-    localStorage.setItem("current_month_key", getCurrentVNMonthKey());
-  }
+  // Local Clan & Daily/Monthly stats removed; managed centrally on Web HAXLOR.
   invalidatePlayerStatsCache();
   if (typeof syncMatchToWeb === "function") {
     let resolvedTime = matchTimeArg !== null ? matchTimeArg : ((typeof game !== "undefined" && game && game.matchDuration) || (room.getScores() ? room.getScores().time : 0));
@@ -7551,6 +3702,11 @@ function saveStats(matchEval, matchTimeArg = null) {
 }
 
 let isRecordingActive = false;
+let pendingMatchReplay = null;
+let matchFastestShot = 0;
+let matchLongestGoal = 0;
+let playerFastestShotByAuth = {};
+let playerLongestGoalByAuth = {};
 function stopRecordingIfActive() {
   if (!isRecordingActive) return null;
   isRecordingActive = false;
@@ -7571,10 +3727,8 @@ function reportStats(matchEval) {
     scoreline += ` (Luân lưu: ${game.penalty.results.map(results => results.filter(Boolean).length).join("-")})`;
     time = 60 * TIME_LIMIT + MAX_ADDED_TIME;
   } else {
-    time = room.getScores().time;
+    time = (room.getScores() && room.getScores().time) || 0;
   };
-  let minutes = Math.floor(time / 60);
-  let elapsedTime = `${minutes}:${Math.round(time - minutes * 60).toString().padStart(2, "0")}`;
   room.sendAnnouncement(scoreline, null, YELLOW, "bold", 0);
 
   let stats = game.getStats();
@@ -7582,52 +3736,18 @@ function reportStats(matchEval) {
   let motm = evalData.motmName;
 
   let inGameContributions = [[], []];
-  let discordContributions = [[], []];
-
-  let playerStats = [["Người chơi                       ", "Đội ", "Bàn", "Kiến tạo", "Phản lưới", "Đường chuyền", "Sút trúng đích", "Chặn cú sút", "Nỗ lực tạo ra bàn thắng phản lưới", "Sai lầm dẫn đến bàn thua", "Penalty thành công", "Penalty không thành công", "Chạm bóng"]];
-  playerStats.push(["-".repeat(playerStats[0].reduce((length, name) => length + name.length + 3, 0) - 3)]);
 
   for (let i = 0; i < 2; i++) {
     let teamId = i + 1;
     for (const [auth, player] of Object.entries(game.teams[teamId].players)) {
-      playerStats.push([
-        player.name.padEnd(33 + player.name.length - getDisplayLength(player.name), " "),
-        TEAM_NAMES[teamId].padEnd(4, " "),
-        player.goals.toString().padEnd(playerStats[0][2].length, " "),
-        player.assists.toString().padEnd(playerStats[0][3].length, " "),
-        player.ownGoals.toString().padEnd(playerStats[0][4].length, " "),
-        player.passes.toString().padEnd(playerStats[0][5].length, " "),
-        player.shotsOnTarget.toString().padEnd(playerStats[0][6].length, " "),
-        player.stoppedShots.toString().padEnd(playerStats[0][7].length, " "),
-        player.attemptsLeadingToOG.toString().padEnd(playerStats[0][8].length, " "),
-        player.errorsLeadingToGoal.toString().padEnd(playerStats[0][9].length, " "),
-        player.penaltiesScored.toString().padEnd(playerStats[0][10].length, " "),
-        player.penaltiesMissed.toString().padEnd(playerStats[0][11].length, " "),
-        player.touches.toString().padEnd(playerStats[0][12].length, " ")
-      ]);
-
-      let ev = evalData.players[auth];
-      let signStr = ev.pointsEarned > 0
-        ? `+${ev.pointsEarned}★${ev.icons}`
-        : ev.pointsEarned < 0
-          ? `${ev.pointsEarned}★`
-          : ev.isEligible ? `Miễn trừ${ev.icons}` : "Vào muộn";
-
       let statsStr = "";
       if (player.goals == 1) statsStr += "⚽"; else if (player.goals > 1) statsStr += `${player.goals}⚽`;
       if (player.assists == 1) statsStr += "👟"; else if (player.assists > 1) statsStr += `${player.assists}👟`;
       if (player.ownGoals == 1) statsStr += "🥅"; else if (player.ownGoals > 1) statsStr += `${player.ownGoals}🥅`;
 
       if (statsStr !== "") inGameContributions[i].push(`${player.name} (${statsStr})`);
-
-      let discordPlayerStr = player.name;
-      if (statsStr !== "") discordPlayerStr += ` (${statsStr})`;
-
-      discordPlayerStr += ` [Rating: ${ev.matchRating.toFixed(1)}/10${ev.bonusLabel} | ${signStr} | Tổng: ${ev.finalPoints}★]`;
-      discordContributions[i].push(discordPlayerStr);
     };
   };
-  playerStats.push([""], [`Man of the Match: ${motm}`]);
 
   let statsMsg = `Kiểm soát: 🔴 ${stats.possession.map(p => p + "%").join(" - ")} 🔵 | xG: ${stats.xg.map(v => v.toFixed(2)).join(" - ")} | Sút: ${stats.shotsOnTarget.join(" - ")} | Chuyền: ${stats.passes.join(" - ")}`;
 
@@ -7643,888 +3763,11 @@ function reportStats(matchEval) {
 
   room.sendAnnouncement(statsMsg, null, 0xFFFFFF, "small-bold", 0);
 
-  let capRed = room.getPlayer(captains[1]) ? room.getPlayer(captains[1]).name : "Ẩn danh";
-  let capBlue = room.getPlayer(captains[2]) ? room.getPlayer(captains[2]).name : "Ẩn danh";
-
-  let discordMsg = `**RED (captain: ${capRed})**\n\`\`\`ansi\n\x1b[1;31m${discordContributions[0].join("\n")}\`\`\`\n**BLUE (captain: ${capBlue})**\n\`\`\`ansi\n\x1b[1;34m${discordContributions[1].join("\n")}\`\`\``;
-
-  let discordFields = [
-    { name: "Chỉ số", value: "**Kiểm soát**\n**xG**\n**Sút trúng**\n**Chuyền**", inline: true },
-    { name: "🔴 **RED**", value: `${stats.possession[0]}%\n${stats.xg[0].toFixed(2)}\n${stats.shotsOnTarget[0]}\n${stats.passes[0]}`, inline: true },
-    { name: "🔵 **BLUE**", value: `${stats.possession[1]}%\n${stats.xg[1].toFixed(2)}\n${stats.shotsOnTarget[1]}\n${stats.passes[1]}`, inline: true },
-    { name: "📺 Replay", value: `MOTM: ${motmLine} | ${elapsedTime} | Chuỗi: ${winningStreak}\nKéo file \`.hbr2\` vào [Haxball Replay Analyzer](https://haxball-replay-analyzer.github.io/)`, inline: false }
-  ];
-
-  if (typeof sendWebhook === "function" && recordData) {
-    sendWebhook(`🌟 ${scoreline}`, discordMsg, discordFields, [[new Date().toString().slice(0, 21).replace(":", "h") + ".hbr2", recordData], ["players_report.txt", playerStats.map(arr => arr.join(" | ")).join("\n")]]);
-  }
-
-  if (DISCORD_WEBHOOK && recordData) {
-    room.sendAnnouncement("📺 Replay đã lưu trên Discord (gõ !discord để xem).", null, 0x00FFFF, "small", 0);
-  }
+  pendingMatchReplay = recordData || pendingMatchReplay || null;
 }
-// =========================================================================
-// 📅 HỆ THỐNG THỐNG KÊ THÁNG (TÁCH BIỆT VỚI TOÀN THỜI GIAN — GIỮ NGUYÊN SAO & ELO CLAN)
-// =========================================================================
-function getCurrentVNMonthKey() {
-  let vnTime = new Date(Date.now() + (7 * 60 * 60 * 1000));
-  let y = vnTime.getUTCFullYear();
-  let m = String(vnTime.getUTCMonth() + 1).padStart(2, "0");
-  return `${y}-${m}`;
-}
-
-function formatMonthLabel(monthKey) {
-  if (!monthKey || typeof monthKey !== "string" || !monthKey.includes("-")) return monthKey || "";
-  let [y, m] = monthKey.split("-");
-  return `${m}/${y}`;
-}
-
-function syncAllTimeToDec2026IfNeeded() {
-  if (getCurrentVNMonthKey() !== "2026-12") return;
-  if (localStorage.getItem("monthly_seeded_2026_12") === "1") return;
-  const seeded = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (!key || key.length !== 43) continue;
-    try {
-      const data = JSON.parse(localStorage.getItem(key));
-      if (!data || typeof data !== "object" || !data.name) continue;
-      const games = data.games || 0;
-      const points = data.points || 0;
-      if (games === 0 && points === 0 && !(data.goals || 0) && !(data.assists || 0)) continue;
-      seeded[key] = {
-        name: data.name,
-        goals: data.goals || 0,
-        assists: data.assists || 0,
-        ownGoals: data.ownGoals || 0,
-        motms: data.motms || 0,
-        points,
-        cleansheets: data.cleansheets || 0,
-        games,
-        wins: data.wins || 0,
-      };
-    } catch (e) { }
-  }
-  localStorage.setItem("monthly_stats", JSON.stringify(seeded));
-  localStorage.setItem("current_month_key", "2026-12");
-  localStorage.setItem("monthly_seeded_2026_12", "1");
-  console.log(`Đã đồng bộ ${Object.keys(seeded).length} hồ sơ All-Time sang BXH tháng 12/2026.`);
-}
-
-function getMonthlyStatsDb() {
-  try {
-    let raw = localStorage.getItem("monthly_stats");
-    if (!raw) return {};
-    let parsed = JSON.parse(raw);
-    return (parsed && typeof parsed === "object") ? parsed : {};
-  } catch (e) {
-    return {};
-  }
-}
-
-function buildMonthlyReportText(monthlyDb, monthKey, updateLastRanks = false) {
-  let monthLabel = formatMonthLabel(monthKey);
-  let allMonthly = Object.keys(monthlyDb).map(auth => ({ auth, ...monthlyDb[auth] }));
-  if (allMonthly.length === 0) return null;
-
-  let lastRanks = {};
-  if (updateLastRanks) {
-    try {
-      let rawRanks = localStorage.getItem("last_monthly_ranks");
-      if (rawRanks) lastRanks = JSON.parse(rawRanks) || {};
-    } catch (e) { }
-  }
-  let currentRanks = {};
-  const getRankChangeStr = (auth, currentRank, category) => {
-    if (!updateLastRanks) return `#${String(currentRank).padStart(3, " ")}`;
-    if (!lastRanks[auth] || lastRanks[auth][category] === undefined) return "🆕 Mới   ";
-    let diff = lastRanks[auth][category] - currentRank;
-    if (diff > 0) return `⬆️ (+${diff})`.padEnd(8, " ");
-    if (diff < 0) return `⬇️ (${diff})`.padEnd(8, " ");
-    return "➖      ";
-  };
-
-  let sortByPoints = [...allMonthly].sort((a, b) => (b.points || 0) - (a.points || 0)).slice(0, 100);
-  let sortByGoals = [...allMonthly].sort((a, b) => (b.goals || 0) - (a.goals || 0)).slice(0, 100);
-  let sortByAssists = [...allMonthly].sort((a, b) => (b.assists || 0) - (a.assists || 0)).slice(0, 100);
-  let sortByMotm = [...allMonthly].sort((a, b) => (b.motms || 0) - (a.motms || 0)).slice(0, 100);
-  let sortByGK = [...allMonthly].sort((a, b) => (b.cleansheets || 0) - (a.cleansheets || 0)).slice(0, 100);
-  let sortByOG = [...allMonthly].sort((a, b) => (b.ownGoals || 0) - (a.ownGoals || 0)).slice(0, 100);
-
-  if (updateLastRanks) {
-    sortByPoints.forEach((p, i) => { (currentRanks[p.auth] ||= {}).points = i + 1; });
-    sortByGoals.forEach((p, i) => { (currentRanks[p.auth] ||= {}).goals = i + 1; });
-    sortByAssists.forEach((p, i) => { (currentRanks[p.auth] ||= {}).assists = i + 1; });
-    sortByMotm.forEach((p, i) => { (currentRanks[p.auth] ||= {}).motm = i + 1; });
-    sortByGK.forEach((p, i) => { (currentRanks[p.auth] ||= {}).gk = i + 1; });
-    sortByOG.forEach((p, i) => { (currentRanks[p.auth] ||= {}).og = i + 1; });
-    localStorage.setItem("last_monthly_ranks", JSON.stringify(currentRanks));
-  }
-
-  let eligiblePlayers = allMonthly.filter(p => (p.games || 0) >= STAR_CONFIG.MONTHLY_MIN_GAMES_FOR_MVP);
-  if (eligiblePlayers.length === 0) eligiblePlayers = allMonthly;
-  const getFairRank = (list, key, value) => list.findIndex(x => (x[key] || 0) === (value || 0)) + 1;
-  let rGoals = [...eligiblePlayers].sort((a, b) => (b.goals || 0) - (a.goals || 0));
-  let rAssists = [...eligiblePlayers].sort((a, b) => (b.assists || 0) - (a.assists || 0));
-  let rMotms = [...eligiblePlayers].sort((a, b) => (b.motms || 0) - (a.motms || 0));
-  let rPoints = [...eligiblePlayers].sort((a, b) => (b.points || 0) - (a.points || 0));
-  let rClean = [...eligiblePlayers].sort((a, b) => (b.cleansheets || 0) - (a.cleansheets || 0));
-  eligiblePlayers.forEach(p => {
-    p.avgRank = (
-      getFairRank(rGoals, "goals", p.goals) +
-      getFairRank(rAssists, "assists", p.assists) +
-      getFairRank(rMotms, "motms", p.motms) +
-      getFairRank(rPoints, "points", p.points) +
-      getFairRank(rClean, "cleansheets", p.cleansheets)
-    ) / 5;
-  });
-  let top3MVP = [...eligiblePlayers].sort((a, b) => a.avgRank - b.avgRank).slice(0, 3);
-
-  let txtContent = `🏆 TOP 100 THÁNG ${monthLabel}\n`;
-  txtContent += `========================================================\n`;
-  txtContent += `\n👑 TOP 3 MVP (${STAR_CONFIG.MONTHLY_MIN_GAMES_FOR_MVP}+ trận):\n`;
-  top3MVP.forEach((p, i) => {
-    txtContent += `  ${["🥇", "🥈", "🥉"][i]} ${p.name} — Hạng TB: Top ${p.avgRank.toFixed(1)} (${p.games || 0} trận | ${p.points || 0}★)\n`;
-  });
-
-  txtContent += `\n⭐ TOP 100 SAO THÁNG ${monthLabel} ⭐\n`;
-  sortByPoints.forEach((p, i) => {
-    let ch = getRankChangeStr(p.auth, i + 1, "points");
-    let ptsStr = (p.points > 0 ? "+" : "") + (p.points || 0);
-    txtContent += `[${ch}] ${String(i + 1).padStart(3, " ")}. ${p.name} - ${ptsStr}★ (${p.games || 0} trận)\n`;
-  });
-
-  txtContent += `\n⚽ TOP 100 BÀN THẮNG THÁNG ${monthLabel} ⚽\n`;
-  sortByGoals.forEach((p, i) => {
-    let ch = getRankChangeStr(p.auth, i + 1, "goals");
-    txtContent += `[${ch}] ${String(i + 1).padStart(3, " ")}. ${p.name} - ${p.goals || 0} bàn\n`;
-  });
-
-  txtContent += `\n👟 TOP 100 KIẾN TẠO THÁNG ${monthLabel} 👟\n`;
-  sortByAssists.forEach((p, i) => {
-    let ch = getRankChangeStr(p.auth, i + 1, "assists");
-    txtContent += `[${ch}] ${String(i + 1).padStart(3, " ")}. ${p.name} - ${p.assists || 0} kiến tạo\n`;
-  });
-
-  txtContent += `\n🏅 TOP 100 MOTM THÁNG ${monthLabel} 🏅\n`;
-  sortByMotm.forEach((p, i) => {
-    let ch = getRankChangeStr(p.auth, i + 1, "motm");
-    txtContent += `[${ch}] ${String(i + 1).padStart(3, " ")}. ${p.name} - ${p.motms || 0} lần MOTM\n`;
-  });
-
-  txtContent += `\n🧤 TOP 100 GĂNG TAY VÀNG THÁNG ${monthLabel} 🧤\n`;
-  sortByGK.forEach((p, i) => {
-    if ((p.cleansheets || 0) > 0) {
-      let ch = getRankChangeStr(p.auth, i + 1, "gk");
-      txtContent += `[${ch}] ${String(i + 1).padStart(3, " ")}. ${p.name} - ${p.cleansheets} trận sạch lưới\n`;
-    }
-  });
-
-  txtContent += `\n🤡 TOP 100 PHẢN LƯỚI NHÀ THÁNG ${monthLabel} 🤡\n`;
-  sortByOG.forEach((p, i) => {
-    if ((p.ownGoals || 0) > 0) {
-      let ch = getRankChangeStr(p.auth, i + 1, "og");
-      txtContent += `[${ch}] ${String(i + 1).padStart(3, " ")}. ${p.name} - ${p.ownGoals} quả phản lưới\n`;
-    }
-  });
-
-  return { txtContent, top3MVP, sortByPoints, sortByGoals, sortByAssists, sortByMotm, sortByGK, sortByOG };
-}
-
-let isFinalizingMonth = false;
-async function finalizeMonthlyStats(monthKeyToClose, isAutoReset = true) {
-  if (isAutoReset && isFinalizingMonth) return;
-  if (isAutoReset) isFinalizingMonth = true;
-  try {
-  let monthKey = monthKeyToClose || localStorage.getItem("current_month_key") || getCurrentVNMonthKey();
-  let monthLabel = formatMonthLabel(monthKey);
-  let monthlyDb = getMonthlyStatsDb();
-  let report = buildMonthlyReportText(monthlyDb, monthKey, false);
-
-  if (!report) {
-    if (!isAutoReset) {
-      room.sendChat(`⚠️ Discord: Chưa có dữ liệu tháng ${monthLabel} để test tổng kết!`);
-    } else {
-      localStorage.removeItem("monthly_stats");
-      localStorage.removeItem("last_monthly_ranks");
-      localStorage.setItem("current_month_key", getCurrentVNMonthKey());
-      room.sendChat(`♻️ Đã mở mùa giải tháng ${formatMonthLabel(getCurrentVNMonthKey())} (tháng ${monthLabel} chưa có dữ liệu).`);
-    }
-    return;
-  }
-
-  let { txtContent, top3MVP, sortByPoints, sortByGoals, sortByAssists, sortByMotm, sortByGK, sortByOG } = report;
-  let rewards = STAR_CONFIG.MONTHLY_MVP_REWARDS;
-
-  // 1. Trao thưởng cộng thêm vào Sao Toàn thời gian & huy chương cho Top 3 MVP tháng (chỉ khi chốt thật)
-  if (isAutoReset) {
-    top3MVP.forEach((p, idx) => {
-      let bonus = rewards[idx] || 0;
-      let pStats = getStats(p.auth);
-      pStats.name = p.name || pStats.name;
-      pStats.points = (pStats.points || 0) + bonus;
-      pStats.trophies = Array.isArray(pStats.trophies) ? pStats.trophies : [];
-      pStats.trophies.push(`${["🥇", "🥈", "🥉"][idx]} MVP T${monthLabel}`);
-      delete pStats.auth;
-      localStorage.setItem(p.auth, JSON.stringify(pStats));
-    });
-  }
-
-  // 2. Vinh danh Top 3 Clan (>= 5 thành viên) — GIỮ NGUYÊN ELO CLAN VĨNH VIỄN
-  let eligibleClans = Object.keys(clans)
-    .map(tag => ({ tag, data: clans[tag] }))
-    .filter(c => c.data && Array.isArray(c.data.members) && c.data.members.length >= 5)
-    .sort((a, b) => (b.data.elo || CLAN_DEFAULT_ELO) - (a.data.elo || CLAN_DEFAULT_ELO));
-
-  let top3Clans = eligibleClans.slice(0, 3);
-  if (isAutoReset && top3Clans.length > 0) {
-    top3Clans.forEach((c, idx) => {
-      c.data.trophies = Array.isArray(c.data.trophies) ? c.data.trophies : [];
-      c.data.trophies.push(`${["🏆", "🥈", "🥉"][idx]} Top ${idx + 1} Clan T${monthLabel}`);
-    });
-    saveClans();
-  }
-
-  let topClanText = top3Clans.length > 0
-    ? top3Clans.map((c, i) => `${["🥇", "🥈", "🥉"][i]} [${c.data.icon || ""}${c.tag}] ${c.data.name} (Elo: ${c.data.elo || CLAN_DEFAULT_ELO})`).join("\n")
-    : "_Không có Clan nào đủ 5 thành viên_";
-
-  // 3. Thông báo trong phòng
-  if (isAutoReset) {
-    room.sendAnnouncement(`🎊 TỔNG KẾT THÁNG ${monthLabel} — GIỮ NGUYÊN SAO & ELO TOÀN THỜI GIAN 🎊`, null, 0xFFD700, "bold", 2);
-    top3MVP.forEach((p, idx) => {
-      let color = idx === 0 ? 0xFFFF00 : (idx === 1 ? 0xC0C0C0 : 0xCD7F32);
-      room.sendAnnouncement(`${["🥇", "🥈", "🥉"][idx]} MVP Tháng: ${p.name} (+${rewards[idx]}★ cộng vào tổng sao)`, null, color, "bold", 1);
-    });
-    if (top3Clans.length > 0) {
-      room.sendAnnouncement(`🏰 Top Clan Tháng ${monthLabel}:\n${topClanText}`, null, 0x00FFFF, "small-bold", 1);
-    }
-  }
-
-  // 4. Gửi Webhook tổng kết tháng (kèm file .txt)
-  if (DISCORD_MONTHLY_WEBHOOK) {
-    try {
-      const fmtTop5 = (list, fn) => list.slice(0, 5).map((p, i) => `${i + 1}. ${p.name} — ${fn(p)}`).join("\n") || "_Chưa có_";
-      let payload = {
-        content: isAutoReset
-          ? `🎊 **TỔNG KẾT THÁNG ${monthLabel}**`
-          : `🧪 **[TEST] Tổng kết Tháng ${monthLabel}**`,
-        embeds: [{
-          title: `🏆 TỔNG KẾT THÁNG ${monthLabel}`,
-          color: 0xFFD700,
-          fields: [
-            {
-              name: "👑 TOP 3 MVP",
-              value: top3MVP.map((p, i) => `${["🥇", "🥈", "🥉"][i]} **${p.name}** (TB ${p.avgRank.toFixed(1)} | +${rewards[i]}★)`).join("\n") || "_Chưa có_"
-            },
-            { name: "🏰 TOP 3 CLAN", value: topClanText },
-            { name: "⭐ Sao", value: fmtTop5(sortByPoints, p => `${(p.points > 0 ? "+" : "")}${p.points || 0}★`) },
-            { name: "⚽ Bàn", value: fmtTop5(sortByGoals, p => `${p.goals || 0}`) },
-            { name: "👟 Kiến tạo", value: fmtTop5(sortByAssists, p => `${p.assists || 0}`) },
-            { name: "🏅 MOTM", value: fmtTop5(sortByMotm, p => `${p.motms || 0}`) },
-            { name: "🧤 Sạch lưới", value: fmtTop5(sortByGK.filter(p => (p.cleansheets || 0) > 0), p => `${p.cleansheets}`) },
-            { name: "🤡 OG", value: fmtTop5(sortByOG.filter(p => (p.ownGoals || 0) > 0), p => `${p.ownGoals}`) }
-          ],
-          footer: { text: "Chỉ reset monthly_stats • All-time & Elo Clan giữ nguyên" }
-        }]
-      };
-
-      let safeMonth = monthKey.replace(/[^0-9-]/g, "");
-      let fullTxt = `${txtContent}\n🏰 TOP 3 CLAN (ELO GIỮ NGUYÊN VĨNH VIỄN)\n${topClanText}\n`;
-      let formData = new FormData();
-      formData.append("payload_json", JSON.stringify(payload));
-      formData.append("files[0]", new Blob([fullTxt], { type: "text/plain" }), `TongKet_Thang_${safeMonth}.txt`);
-
-      await fetch(DISCORD_MONTHLY_WEBHOOK, { method: "POST", body: formData });
-    } catch (err) {
-      console.error("Lỗi gửi Discord Monthly Webhook:", err);
-    }
-  } else if (!isAutoReset) {
-    room.sendChat("⚠️ Chưa điền DISCORD_MONTHLY_WEBHOOK trong codehaxballfinal.js!");
-  }
-
-  // 5. Reset bảng tháng mới (giữ nguyên toàn bộ All-Time & Elo Clan)
-  if (isAutoReset) {
-    localStorage.removeItem("monthly_stats");
-    localStorage.removeItem("last_monthly_ranks");
-    localStorage.setItem("current_month_key", getCurrentVNMonthKey());
-    invalidatePlayerStatsCache();
-    room.sendChat(`♻️ Đã reset BXH tháng sang ${formatMonthLabel(getCurrentVNMonthKey())}. Toàn bộ sao tích lũy & Elo Clan được giữ nguyên!`);
-  }
-  } finally {
-    if (isAutoReset) isFinalizingMonth = false;
-  }
-}
-
-// =========================================================================
-// 🏆 HỆ THỐNG XUẤT BÁO CÁO & TÌM MVP TOÀN DIỆN (RESET LÚC 23:59)
-// =========================================================================
-
-let hasSentDailyReport = false;
-
-async function sendDailyStatsToDiscord(isAutoReset = false) {
-  if (!DISCORD_STATS_WEBHOOK) {
-    if (!isAutoReset) room.sendChat("⚠️ Discord: Chưa cài đặt Webhook cho Bảng Vinh Danh!");
-    return;
-  }
-
-  try {
-    let rawData = localStorage.getItem("daily_stats");
-
-    // =========================================================
-    // 🛡️ 1. XỬ LÝ KHI PHÒNG TRỐNG (KHÔNG CÓ DỮ LIỆU CẢ NGÀY)
-    // =========================================================
-    if (!rawData || rawData === "{}") {
-      if (!isAutoReset) room.sendChat("⚠️ Discord: Chưa có dữ liệu thi đấu nào trong ngày hôm nay!");
-
-      if (isAutoReset) {
-        localStorage.removeItem("last_daily_mvp");
-        localStorage.removeItem("last_daily_gk");
-        localStorage.removeItem("daily_stats");
-        room.sendChat("♻️ Hôm nay không có ai thi đấu. Đã reset đồng hồ sang ngày mới!");
-      }
-      return; // Dừng lại sau khi dọn sạch
-    }
-
-    let parsedData = JSON.parse(rawData);
-
-    // 🎯 Gắn thẻ ID (auth) và chỉ xét những ai đá từ 5 trận trở lên
-    let players = Object.keys(parsedData).map(k => ({ ...parsedData[k], auth: k })).filter(p => p.games >= 3);
-
-    // =========================================================
-    // 🛡️ 2. XỬ LÝ KHI CÓ NGƯỜI ĐÁ NHƯNG CHƯA AI ĐỦ 3 TRẬN (VÁ LỖI Ở ĐÂY)
-    // =========================================================
-    if (players.length === 0) {
-      if (!isAutoReset) room.sendChat("⚠️ Discord: Hôm nay chưa có ai đá đủ 3 trận để lên Bảng Vinh Danh!");
-
-      // Dù không đủ 5 trận nhưng nếu đến giờ (23:59) thì VẪN PHẢI RESET!
-      if (isAutoReset) {
-        localStorage.removeItem("last_daily_mvp");
-        localStorage.removeItem("last_daily_gk");
-        localStorage.removeItem("daily_stats");
-        room.sendChat("♻️ Dữ liệu hôm nay chưa đủ tiêu chuẩn vinh danh. Đã tự động reset sang ngày mới!");
-      }
-      return; // Dừng lại sau khi dọn sạch
-    }
-
-    // =========================================================
-    // 👑 TÌM MVP TOÀN DIỆN CỦA NGÀY (VỊ TRÍ TRUNG BÌNH CAO NHẤT)
-    // =========================================================
-    let rankByGoals = [...players].sort((a, b) => (b.goals || 0) - (a.goals || 0));
-    let rankByAssists = [...players].sort((a, b) => (b.assists || 0) - (a.assists || 0));
-    let rankByMotms = [...players].sort((a, b) => (b.motms || 0) - (a.motms || 0));
-    let rankByPoints = [...players].sort((a, b) => (b.points || 0) - (a.points || 0));
-    let rankByCleanSheets = [...players].sort((a, b) => (b.cleansheets || 0) - (a.cleansheets || 0));
-
-    // ⚖️ LUẬT CÔNG LÝ: Đồng điểm thì đồng hạng (Đặc biệt là những người có số 0)
-    const getFairRank = (list, key, value) => {
-      return list.findIndex(x => (x[key] || 0) === (value || 0)) + 1;
-    };
-
-    players.forEach(p => {
-      let rGoals = getFairRank(rankByGoals, 'goals', p.goals);
-      let rAssists = getFairRank(rankByAssists, 'assists', p.assists);
-      let rMotms = getFairRank(rankByMotms, 'motms', p.motms);
-      let rPoints = getFairRank(rankByPoints, 'points', p.points);
-      let rCleanSheets = getFairRank(rankByCleanSheets, 'cleansheets', p.cleansheets);
-
-      p.avgRank = (rGoals + rAssists + rMotms + rPoints + rCleanSheets) / 5;
-    });
-
-    let dailyMVP = [...players].sort((a, b) => a.avgRank - b.avgRank)[0];
-    let topGK = rankByCleanSheets[0];
-
-    let topGoals = rankByGoals.slice(0, 10);
-    let topAssists = rankByAssists.slice(0, 10);
-    let topMotms = rankByMotms.slice(0, 10);
-    let topPoints = rankByPoints.slice(0, 10);
-    let topCleanSheets = rankByCleanSheets.slice(0, 10);
-
-    const formatList = (list, key, suffix = "") => {
-      return list.length > 0
-        ? list.map((p, i) => `**${i + 1}.** ${p.name} - ${p[key] || 0}${suffix}`).join('\n')
-        : "_Chưa có dữ liệu_";
-    };
-
-    let discordFields = [
-      { name: "⚽ TOP 10 VUA PHÁ LƯỚI", value: formatList(topGoals, 'goals', ' bàn'), inline: true },
-      { name: "👟 TOP 10 VUA KIẾN TẠO", value: formatList(topAssists, 'assists', ' kiến tạo'), inline: true },
-      { name: "🏅 TOP 10 ĐẠT NHIỀU MOTM NHẤT", value: formatList(topMotms, 'motms', ' lần'), inline: true },
-      { name: "⭐ TOP 10 BÚ NHIỀU SAO NHẤT", value: formatList(topPoints, 'points', ' ★'), inline: true },
-      { name: "🧤 TOP 10 BÀN TAY VÀNG", value: formatList(topCleanSheets, 'cleansheets', ' trận sạch lưới'), inline: true }
-    ];
-
-    let now = new Date();
-    let vnTime = new Date(now.getTime() + (7 * 60 * 60 * 1000));
-    let dateStr = `${String(vnTime.getUTCDate()).padStart(2, '0')}/${String(vnTime.getUTCMonth() + 1).padStart(2, '0')}/${vnTime.getUTCFullYear()}`;
-
-    let mvpText = "";
-    if (dailyMVP) {
-      if (isAutoReset) {
-        mvpText = `\n\n👑 **MVP TOÀN DIỆN CỦA NGÀY:** \`${dailyMVP.name}\` với phong độ áp đảo trên TẤT CẢ các BXH (Vị trí Trung Bình: Top ${dailyMVP.avgRank.toFixed(1)}) đã được hệ thống thưởng nóng **+${STAR_CONFIG.DAILY_MVP_BONUS}★** (trần thưởng ngày: ${STAR_CONFIG.DAILY_MAX_BONUS}★)!`;
-      } else {
-        mvpText = `\n\n👑 **(DỰ KIẾN) MVP TOÀN DIỆN:** \`${dailyMVP.name}\` đang dẫn đầu mọi BXH với Vị trí Trung Bình là Top ${dailyMVP.avgRank.toFixed(1)}. Cố gắng giữ vững ngôi vương nhé!`;
-      }
-    }
-
-    let payload = {
-      content: `🎉 **BẢNG VINH DANH LỎ ROOM - NGÀY ${dateStr}** 🎉\nDữ liệu 24h qua đã được tổng hợp.${mvpText}`,
-      embeds: [{
-        color: 16766720,
-        title: `🏆 THỐNG KÊ ROOM TRONG NGÀY 🏆`,
-        description: `_Dữ liệu tổng hợp trong ngày ${dateStr} (Đá từ 3 trận trở lên)_`,
-        fields: discordFields,
-        footer: { text: "Hệ thống tự động Reset vào 00:00 mỗi ngày" },
-        timestamp: new Date().toISOString()
-      }]
-    };
-
-    await fetch(DISCORD_STATS_WEBHOOK, {
-      method: "POST",
-      body: JSON.stringify(payload),
-      headers: { "Content-Type": "application/json" }
-    });
-
-    room.sendChat("✅ Đã xuất báo cáo Bảng Vinh Danh Ngày sang Discord!");
-
-    // =========================================================
-    // 💰 PHÁT THƯỞNG CHO TOP 3, LẬP SỔ BƯU ĐIỆN & RESET (LÚC 23:59)
-    // =========================================================
-    if (isAutoReset) {
-      let dailyVips = {};
-
-      // 1. TRẢ THƯỞNG MVP TOÀN DIỆN (tối đa theo trần ngày)
-      if (dailyMVP && dailyMVP.auth) {
-        let originalStats = JSON.parse(localStorage.getItem(dailyMVP.auth));
-        if (originalStats) {
-          let mvpReward = Math.min(STAR_CONFIG.DAILY_MVP_BONUS, STAR_CONFIG.DAILY_MAX_BONUS);
-          originalStats.points = (originalStats.points || 0) + mvpReward;
-          localStorage.setItem(dailyMVP.auth, JSON.stringify(originalStats));
-
-          dailyVips[dailyMVP.auth] = {
-            name: dailyMVP.name,
-            mvp: true,
-            titles: ["MVP Toàn Diện"],
-            totalBonus: mvpReward,
-            notified: false
-          };
-
-          room.sendChat(`👑 MVP ngày: ${dailyMVP.name} (+${mvpReward}★).`);
-        }
-      }
-
-      // 2. TRẢ THƯỞNG CHO TOP 3 CÁC HẠNG MỤC (Áp trần DAILY_MAX_BONUS mỗi người/ngày)
-      let topCategories = [
-        { list: rankByGoals, stat: 'goals', title: 'Vua Phá Lưới' },
-        { list: rankByAssists, stat: 'assists', title: 'Vua Kiến Tạo' },
-        { list: rankByMotms, stat: 'motms', title: 'Nhiều MOTM Nhất' },
-        { list: rankByPoints, stat: 'points', title: 'Cầu Thủ Bú Sao' },
-        { list: rankByCleanSheets, stat: 'cleansheets', title: 'Găng Tay Vàng' }
-      ];
-
-      let rewardTiers = STAR_CONFIG.DAILY_CAT_REWARDS;
-
-      topCategories.forEach(cat => {
-        let top3 = cat.list.slice(0, 3);
-
-        top3.forEach((player, index) => {
-          if (player && player.auth && player[cat.stat] > 0) {
-            let auth = player.auth;
-            let pStats = JSON.parse(localStorage.getItem(auth));
-            let rewardPoint = rewardTiers[index];
-            let rankTitle = `Top ${index + 1} ${cat.title}`;
-
-            if (pStats) {
-              if (!dailyVips[auth]) {
-                dailyVips[auth] = { name: player.name, mvp: false, titles: [], totalBonus: 0, notified: false };
-              }
-              let prevBonus = dailyVips[auth].totalBonus || 0;
-              let actualAdd = Math.min(rewardPoint, Math.max(0, STAR_CONFIG.DAILY_MAX_BONUS - prevBonus));
-
-              if (actualAdd > 0) {
-                pStats.points = (pStats.points || 0) + actualAdd;
-                localStorage.setItem(auth, JSON.stringify(pStats));
-                dailyVips[auth].totalBonus = prevBonus + actualAdd;
-              }
-              dailyVips[auth].titles.push(rankTitle);
-
-              if (index === 0 && actualAdd > 0) {
-                room.sendChat(`🥇 ${rankTitle}: ${player.name} (+${actualAdd}★).`);
-              }
-            }
-          }
-        });
-      });
-
-      // Lưu sổ Bưu Điện lại để sáng mai anh em vào game thì phát thư riêng
-      localStorage.setItem("daily_vip_guests", JSON.stringify(dailyVips));
-
-      // Dọn rác
-      localStorage.removeItem("last_daily_mvp");
-      localStorage.removeItem("last_daily_gk");
-      localStorage.removeItem("daily_stats");
-      // ... (Đoạn code reset dữ liệu ngày ngài đã làm trước đó)
-      room.sendChat("♻️ Đã reset Đua Top sang ngày mới.");
-
-      // =========================================================
-      // 📁 TRÍCH XUẤT VÀ GỬI FILE TEXT TOP 100 ALL-TIME (BẢN FULL CATEGORY)
-      // =========================================================
-      try {
-        let allPlayers = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          let key = localStorage.key(i);
-          if (["daily_stats", "last_daily_mvp", "last_daily_gk", "daily_vip_guests", "last_alltime_ranks", "monthly_stats", "current_month_key", "last_monthly_ranks", "last_month_winners", "monthly_seeded_2026_12"].includes(key)) continue;
-
-          try {
-            let data = JSON.parse(localStorage.getItem(key));
-            if (data && data.name) {
-              allPlayers.push({ auth: key, ...data });
-            }
-          } catch (e) { }
-        }
-
-        if (allPlayers.length > 0) {
-          let lastRanksRaw = localStorage.getItem("last_alltime_ranks");
-          let lastRanks = lastRanksRaw ? JSON.parse(lastRanksRaw) : {};
-          let currentRanks = {};
-
-          const getRankChangeStr = (auth, currentRank, category) => {
-            if (!lastRanks[auth] || lastRanks[auth][category] === undefined) return "🆕 Mới   ";
-            let oldRank = lastRanks[auth][category];
-            let diff = oldRank - currentRank;
-            if (diff > 0) return `⬆️ (+${diff})`.padEnd(8, ' ');
-            if (diff < 0) return `⬇️ (${diff})`.padEnd(8, ' ');
-            return `➖      `;
-          };
-
-          // 1. Phân loại và Sắp xếp tất cả các hạng mục
-          let sortByPoints = [...allPlayers].sort((a, b) => (b.points || 0) - (a.points || 0)).slice(0, 100);
-          let sortByGoals = [...allPlayers].sort((a, b) => (b.goals || 0) - (a.goals || 0)).slice(0, 100);
-          let sortByAssists = [...allPlayers].sort((a, b) => (b.assists || 0) - (a.assists || 0)).slice(0, 100);
-
-          // Thêm: MOTM
-          let sortByMotm = [...allPlayers].sort((a, b) => (b.motm || b.motms || 0) - (a.motm || a.motms || 0)).slice(0, 100);
-
-          // Thêm: Găng Tay Vàng (Chỉ tính số trận giữ sạch lưới)
-          let sortByGK = [...allPlayers].sort((a, b) => (b.cleansheets || 0) - (a.cleansheets || 0)).slice(0, 100);
-
-
-          // Thêm: Phản Lưới Nhà
-          let sortByOG = [...allPlayers].sort((a, b) => (b.ownGoals || 0) - (a.ownGoals || 0)).slice(0, 100);
-
-          // 2. Cập nhật hạng hôm nay vào Rổ
-          sortByPoints.forEach((p, i) => { if (!currentRanks[p.auth]) currentRanks[p.auth] = {}; currentRanks[p.auth].points = i + 1; });
-          sortByGoals.forEach((p, i) => { if (!currentRanks[p.auth]) currentRanks[p.auth] = {}; currentRanks[p.auth].goals = i + 1; });
-          sortByAssists.forEach((p, i) => { if (!currentRanks[p.auth]) currentRanks[p.auth] = {}; currentRanks[p.auth].assists = i + 1; });
-          sortByMotm.forEach((p, i) => { if (!currentRanks[p.auth]) currentRanks[p.auth] = {}; currentRanks[p.auth].motm = i + 1; });
-          sortByGK.forEach((p, i) => { if (!currentRanks[p.auth]) currentRanks[p.auth] = {}; currentRanks[p.auth].gk = i + 1; });
-          sortByOG.forEach((p, i) => { if (!currentRanks[p.auth]) currentRanks[p.auth] = {}; currentRanks[p.auth].og = i + 1; });
-
-          localStorage.setItem("last_alltime_ranks", JSON.stringify(currentRanks));
-
-          // 3. Xây dựng Báo Cáo Text
-          let txtContent = `🏆 TOP 100 ALL-TIME (${dateStr})\n`;
-          txtContent += `========================================================\n\n`;
-
-          txtContent += `⭐ TOP 100 SAO (POINTS) ⭐\n`;
-          sortByPoints.forEach((p, i) => {
-            let changeStr = getRankChangeStr(p.auth, i + 1, 'points');
-            txtContent += `[${changeStr}] ${(i + 1).toString().padStart(3, ' ')}. ${p.name} - ${p.points || 0}★\n`;
-          });
-
-          txtContent += `\n⚽ TOP 100 BÀN THẮNG ⚽\n`;
-          sortByGoals.forEach((p, i) => {
-            let changeStr = getRankChangeStr(p.auth, i + 1, 'goals');
-            txtContent += `[${changeStr}] ${(i + 1).toString().padStart(3, ' ')}. ${p.name} - ${p.goals || 0} bàn\n`;
-          });
-
-          txtContent += `\n👟 TOP 100 KIẾN TẠO 👟\n`;
-          sortByAssists.forEach((p, i) => {
-            let changeStr = getRankChangeStr(p.auth, i + 1, 'assists');
-            txtContent += `[${changeStr}] ${(i + 1).toString().padStart(3, ' ')}. ${p.name} - ${p.assists || 0} kiến tạo\n`;
-          });
-
-          txtContent += `\n🏅 TOP 100 MOTM (ĐẠT NHIỀU MOTM NHẤT) 🏅\n`;
-          sortByMotm.forEach((p, i) => {
-            let changeStr = getRankChangeStr(p.auth, i + 1, 'motm');
-            txtContent += `[${changeStr}] ${(i + 1).toString().padStart(3, ' ')}. ${p.name} - ${p.motm || p.motms || 0} lần MOTM\n`;
-          });
-
-          txtContent += `\n🧤 TOP 100 GĂNG TAY VÀNG (SẠCH LƯỚI) 🧤\n`;
-          sortByGK.forEach((p, i) => {
-            let changeStr = getRankChangeStr(p.auth, i + 1, 'gk');
-            // Chỉ hiện nếu có ít nhất 1 trận sạch lưới
-            if ((p.cleansheets || 0) > 0) {
-              txtContent += `[${changeStr}] ${(i + 1).toString().padStart(3, ' ')}. ${p.name} - 🛡️ ${p.cleansheets} trận sạch lưới\n`;
-            }
-          });
-
-
-          txtContent += `\n🤡 TOP 100 PHẢN LƯỚI NHÀ (QUÁ NGU) 🤡\n`;
-          sortByOG.forEach((p, i) => {
-            let changeStr = getRankChangeStr(p.auth, i + 1, 'og');
-            // Chỉ hiện những ông nào có phản lưới > 0 để tránh bảng dài toàn số 0
-            if ((p.ownGoals || 0) > 0) {
-              txtContent += `[${changeStr}] ${(i + 1).toString().padStart(3, ' ')}. ${p.name} - ❌ ${p.ownGoals} quả phản lưới\n`;
-            }
-          });
-
-          // Gói File .txt All-Time (kèm File Top Tháng nếu có) và gửi qua DISCORD_STATS_WEBHOOK
-          let blob = new Blob([txtContent], { type: "text/plain" });
-          let formData = new FormData();
-          let monthKey = localStorage.getItem("current_month_key") || getCurrentVNMonthKey();
-          let monthLabel = formatMonthLabel(monthKey);
-          let monthlyReport = buildMonthlyReportText(getMonthlyStatsDb(), monthKey, true);
-
-          formData.append("payload_json", JSON.stringify({
-            content: monthlyReport
-              ? `📁 **BXH All-Time & Tháng ${monthLabel}** (${dateStr})`
-              : `📁 **BXH All-Time** (${dateStr})`
-          }));
-
-          let safeDateStr = dateStr.replace(/\//g, "-");
-          formData.append("files[0]", blob, `Top100_FullStats_${safeDateStr}.txt`);
-          if (monthlyReport) {
-            let safeMonth = monthKey.replace(/[^0-9-]/g, "");
-            formData.append("files[1]", new Blob([monthlyReport.txtContent], { type: "text/plain" }), `Top100_Monthly_${safeMonth}.txt`);
-          }
-
-          await fetch(DISCORD_STATS_WEBHOOK, {
-            method: "POST",
-            body: formData
-          });
-        }
-      } catch (err) {
-        console.error("Lỗi khi xuất file Text All-time:", err);
-      }
-    }
-
-  } catch (error) {
-    console.error("Lỗi gửi Discord Daily:", error);
-  }
-}
-// =========================================================================
-// 🧹 HỆ THỐNG TỰ ĐỘNG GIẢI TÁN CLAN THIẾU THÀNH VIÊN (CHẠY NGẦM)
-// =========================================================================
-function checkAndDisbandClans() {
-  let currentTime = Date.now();
-  let clansToDelete = [];
-  let isDataUpdated = false;
-
-  for (let tag in clans) {
-    let c = clans[tag];
-    let memberCount = c.members.length;
-
-    // NẾU THIẾU NGƯỜI (< 5) -> Bắt đầu đếm ngày tử hình
-    if (memberCount < 5) {
-      if (!c.understaffedSince) {
-        c.understaffedSince = currentTime;
-        isDataUpdated = true;
-      }
-      let daysUnderstaffed = (currentTime - c.understaffedSince) / (1000 * 60 * 60 * 24);
-
-      // Hết thời gian ân hạn tuyển quân -> Đưa vào danh sách trảm
-      if (
-        (memberCount <= 1 && daysUnderstaffed >= 3) ||
-        (memberCount <= 3 && daysUnderstaffed >= 5) ||
-        (memberCount <= 4 && daysUnderstaffed >= 7)
-      ) {
-        clansToDelete.push(tag);
-      }
-    }
-    // NẾU ĐÃ ĐỦ 5 NGƯỜI -> Xóa mốc đếm nếu từng thiếu, tránh ghi đè saveClans() mỗi 30 phút
-    else {
-      if (c.understaffedSince !== undefined) {
-        delete c.understaffedSince;
-        isDataUpdated = true;
-      }
-    }
-  }
-
-  // ==========================================
-  // XỬ LÝ GIẢI TÁN CLAN
-  // ==========================================
-  if (clansToDelete.length > 0) {
-    for (let tag of clansToDelete) {
-      // 1. Gỡ Tag Clan khỏi các thành viên
-      for (let memberAuth of clans[tag].members) {
-        let memberStats = getStats(memberAuth);
-        memberStats.clan = null;
-        delete memberStats.auth;
-        localStorage.setItem(memberAuth, JSON.stringify(memberStats));
-      }
-      // 2. Xóa Tag Clan khỏi danh sách kẻ thù của các Clan khác
-      for (let t in clans) {
-        if (clans[t].rivals) clans[t].rivals = clans[t].rivals.filter(r => r !== tag);
-        if (clans[t].rivalRequests) clans[t].rivalRequests = clans[t].rivalRequests.filter(r => r !== tag);
-      }
-      // 3. Xóa Clan khỏi Database
-      delete clans[tag];
-    }
-
-    saveClans();
-    room.sendAnnouncement(`Đã giải tán ${clansToDelete.length} Clan không đủ thành viên tối thiểu.`, null, 0xFF4444, "small-bold", 0);
-  } else if (isDataUpdated) {
-    saveClans();
-  }
-}
-
-// Chạy tự động kiểm tra mỗi 30 phút một lần
-setInterval(checkAndDisbandClans, 30 * 60 * 1000);
-setTimeout(checkAndDisbandClans, 5000); // Chạy 1 lần ngay khi khởi động
-// 🕒 HỆ THỐNG KIỂM TRA ĐỒNG HỒ (MỖI 30s)
-let pendingDailyReport = false;
-let pendingMonthlyReport = null;
-function isLiveCompetitiveMatch() {
-  return isPlaying && stadium && stadium.name !== "training";
-}
-function checkDailyReportTimer() {
-  let now = new Date();
-  let vnTime = new Date(now.getTime() + (7 * 60 * 60 * 1000));
-  let hours = vnTime.getUTCHours();
-  let minutes = vnTime.getUTCMinutes();
-  let currentMonthKey = `${vnTime.getUTCFullYear()}-${String(vnTime.getUTCMonth() + 1).padStart(2, "0")}`;
-
-  if (hours === 23 && minutes === 59) {
-    if (!hasSentDailyReport) {
-      if (isLiveCompetitiveMatch()) {
-        pendingDailyReport = true;
-      } else {
-        pendingDailyReport = false;
-        hasSentDailyReport = true;
-        sendDailyStatsToDiscord(true); // Gửi xong là Chốt sổ Trả thưởng & Reset
-      }
-    }
-  } else if (pendingDailyReport) {
-    if (!isLiveCompetitiveMatch()) {
-      pendingDailyReport = false;
-      hasSentDailyReport = true;
-      sendDailyStatsToDiscord(true);
-    }
-  } else {
-    hasSentDailyReport = false;
-  }
-
-  // Kiểm tra sang tháng mới (UTC+7): chỉ reset monthly_stats, giữ nguyên All-time & Elo Clan
-  let savedMonthKey = localStorage.getItem("current_month_key");
-  if (!savedMonthKey) {
-    localStorage.setItem("current_month_key", currentMonthKey);
-  } else if (savedMonthKey !== currentMonthKey) {
-    if (isLiveCompetitiveMatch()) {
-      pendingMonthlyReport = savedMonthKey;
-    } else {
-      pendingMonthlyReport = null;
-      finalizeMonthlyStats(savedMonthKey, true);
-    }
-  } else if (pendingMonthlyReport && !isLiveCompetitiveMatch()) {
-    let closeKey = pendingMonthlyReport;
-    pendingMonthlyReport = null;
-    finalizeMonthlyStats(closeKey, true);
-  }
-}
-setInterval(checkDailyReportTimer, 30000);
-
-// LỆNH TEST DÀNH CHO SUPER ADMIN (!testdiscord [month|thang])
-function testDiscordFunc(value, player) {
-  let arg = (value || "").trim().toLowerCase();
-  if (arg === "month" || arg === "thang") {
-    let mk = localStorage.getItem("current_month_key") || getCurrentVNMonthKey();
-    room.sendAnnouncement(`⏳ Đang gửi thử Tổng kết tháng ${formatMonthLabel(mk)} sang Discord...`, player.id, GREEN);
-    finalizeMonthlyStats(mk, false);
-    return false;
-  }
-  room.sendAnnouncement("⏳ Đang thu thập số liệu Ngày và bắn sang Discord...", player.id, GREEN);
-  sendDailyStatsToDiscord(false); // Chỉ Test, Không Reset, Không trả thưởng!
-  return false;
-}
-// =========================================================================
-// 📢 HỆ THỐNG PHÁT THANH ĐUA TOP TRONG NGÀY (TRỰC TIẾP TRONG GAME)
-// =========================================================================
-function announceDailyLeaders(playerId = null, isFullTop = false) {
-  let rawData = localStorage.getItem("daily_stats");
-  if (!rawData) {
-    if (playerId) room.sendAnnouncement("⚠️ Chưa có dữ liệu thi đấu nào trong ngày hôm nay!", playerId, 0xFF4444, "italic", 1);
-    return;
-  }
-
-  let parsedData = JSON.parse(rawData);
-  // 🎯 Đã sửa thành >= 3 trận để đồng bộ với lúc chốt sổ cuối ngày
-  let players = Object.keys(parsedData).map(k => ({ ...parsedData[k], auth: k })).filter(p => p.games >= 3);
-
-  if (players.length === 0) {
-    if (playerId) room.sendAnnouncement("⚠️ Hôm nay chưa có ai đá đủ 3 trận để lên Bảng Vinh Danh!", playerId, 0xFF4444, "italic", 1);
-    return;
-  }
-
-  let rankByGoals = [...players].sort((a, b) => (b.goals || 0) - (a.goals || 0));
-  let rankByAssists = [...players].sort((a, b) => (b.assists || 0) - (a.assists || 0));
-  let rankByMotms = [...players].sort((a, b) => (b.motms || 0) - (a.motms || 0));
-  let rankByPoints = [...players].sort((a, b) => (b.points || 0) - (a.points || 0));
-  let rankByCleanSheets = [...players].sort((a, b) => (b.cleansheets || 0) - (a.cleansheets || 0));
-
-  // ⚖️ LUẬT CÔNG LÝ: Đồng điểm thì đồng hạng
-  const getFairRank = (list, key, value) => {
-    return list.findIndex(x => (x[key] || 0) === (value || 0)) + 1;
-  };
-
-  players.forEach(p => {
-    let rGoals = getFairRank(rankByGoals, 'goals', p.goals);
-    let rAssists = getFairRank(rankByAssists, 'assists', p.assists);
-    let rMotms = getFairRank(rankByMotms, 'motms', p.motms);
-    let rPoints = getFairRank(rankByPoints, 'points', p.points);
-    let rCleanSheets = getFairRank(rankByCleanSheets, 'cleansheets', p.cleansheets);
-
-    p.avgRank = (rGoals + rAssists + rMotms + rPoints + rCleanSheets) / 5;
-  });
-
-  let currentMVP = [...players].sort((a, b) => a.avgRank - b.avgRank)[0];
-
-  // Hàm hỗ trợ in ra Top 3 trên cùng 1 dòng cho gọn gàng
-  const getTop3Str = (list, key, suffix) => {
-    let top3 = list.slice(0, 3).filter(p => p[key] > 0);
-    if (top3.length === 0) return "_Chưa có_";
-    let medals = ["🥇", "🥈", "🥉"];
-    return top3.map((p, i) => `${medals[i]} ${p.name} (${p[key]}${suffix})`).join("   ");
-  };
-
-  // 🎯 PHÂN LUỒNG THÔNG BÁO
-  if (isFullTop) {
-    // LUỒNG 1: KHI GÕ LỆNH !top -> Báo cáo Top 3 đầy đủ mọi hạng mục
-    room.sendAnnouncement(`📊 BẢNG VÀNG HIỆN TẠI (Đá 3 trận trở lên) 📊`, playerId, 0x00FF00, "bold", 1);
-    room.sendAnnouncement(`⚽ Vua Phá Lưới: ${getTop3Str(rankByGoals, 'goals', '')}`, playerId, 0xFFFFFF, "normal", 1);
-    room.sendAnnouncement(`👟 Vua Kiến Tạo: ${getTop3Str(rankByAssists, 'assists', '')}`, playerId, 0xFFFFFF, "normal", 1);
-    room.sendAnnouncement(`🏅 Nhiều MOTM Nhất: ${getTop3Str(rankByMotms, 'motms', '')}`, playerId, 0xFFFFFF, "normal", 1);
-    room.sendAnnouncement(`⭐ Bú Sao Nhiều Nhất: ${getTop3Str(rankByPoints, 'points', '★')}`, playerId, 0xFFFFFF, "normal", 1);
-    room.sendAnnouncement(`🧤 Găng Tay Vàng: ${getTop3Str(rankByCleanSheets, 'cleansheets', '')}`, playerId, 0xFFFFFF, "normal", 1);
-    if (currentMVP) room.sendAnnouncement(`👑 MVP TOÀN DIỆN DẪN ĐẦU: ${currentMVP.name} (Hạng TB: Top ${currentMVP.avgRank.toFixed(1)})`, playerId, 0xFFD700, "bold", 2);
-
-  } else {
-    let highlights = [];
-    if (rankByGoals[0] && rankByGoals[0].goals > 0) highlights.push(`⚽ ${rankByGoals[0].name} (${rankByGoals[0].goals})`);
-    if (rankByAssists[0] && rankByAssists[0].assists > 0) highlights.push(`👟 ${rankByAssists[0].name} (${rankByAssists[0].assists})`);
-    if (rankByPoints[0] && rankByPoints[0].points > 0) highlights.push(`⭐ ${rankByPoints[0].name} (${rankByPoints[0].points}★)`);
-    if (currentMVP) highlights.push(`👑 MVP: ${currentMVP.name}`);
-    if (highlights.length > 0) {
-      room.sendAnnouncement(`📊 TOP NGÀY (gõ !top): ${highlights.join(" | ")}`, null, 0x00FFFF, "small-bold", 0);
-    }
-  }
-}
-
-// 🕒 TỰ ĐỘNG PHÁT THANH CHO CẢ PHÒNG XEM MỖI 30 PHÚT (isFullTop = false)
-setInterval(() => {
-  if (room.getPlayerList().length > 0) {
-    announceDailyLeaders(null, false);
-  }
-}, 30 * 60 * 1000);
-
-// HÀM CHO LỆNH !top (isFullTop = true)
+// Daily & Monthly Discord webhook stats removed; Weekly/Monthly honors are managed on Web HAXLOR.
 function checkTopFunc(value, player) {
-  announceDailyLeaders(player.id, true);
-  return false;
-}
-function resetDayFunc(value, player) {
-  localStorage.removeItem("daily_stats");
-  room.sendAnnouncement("♻️ Admin đã reset bảng Đua Top ngày.", null, 0xFF4444, "bold", 2);
+  room.sendAnnouncement(`🏆 Vinh danh Tuần & Tháng 5v5 Futsal đã chuyển lên Web HAXLOR: ${WEB_SITE_URL}/hall-of-fame?mode=futsal`, player.id, 0x00E5FF, "bold", 1);
   return false;
 }
 
@@ -8615,26 +3858,18 @@ function initiateChat(player) {
   let _auth = getAuth(player.id);
   if (_auth) {
     let _stats = getStats(_auth);
-    let _pts = _stats.points || 0;
-
-    let roleObj = getFootballRole(_pts);
-    let displayRole = roleObj.roleName;
-    let displayColor = roleObj.color;
-
-    if (_pts >= 150 && _stats.customColor !== undefined && _stats.customColor !== null) {
-      displayColor = _stats.customColor;
-    }
-    if (_pts >= 500 && _stats.customRole) {
-      displayRole = _stats.customRole;
-    }
-
-    room.sendAnnouncement(`✨ Chào mừng [${displayRole}] (${_pts}★) | Gõ !help xem lệnh | Discord: ${DISCORD_LINK}`, player.id, displayColor, "bold", 0);
+    let _elo = getPlayerElo(_stats);
+    let _rankObj = getEloRank(_elo);
+    room.sendAnnouncement(`✨ Chào mừng [${_rankObj.label} | ${_elo} ELO] | Gõ !help xem lệnh | Discord: ${DISCORD_LINK}`, player.id, _rankObj.color, "bold", 0);
   } else {
     room.sendAnnouncement(`Gõ !help để xem lệnh | Discord: ${DISCORD_LINK}`, player.id, GREEN, "normal", 0);
   }
 
-  if (WEB_API_URL) {
-    room.sendAnnouncement(`🌐 Web BXH, Rank Card, Hiệu ứng & tạo lệnh Clan: ${WEB_API_URL} (gõ !web)`, player.id, 0x00E5FF, "small-bold", 0);
+  if (WEB_SITE_URL) {
+    room.sendAnnouncement(
+      `🌐 Web HAXLOR: ${WEB_SITE_URL} — Đăng ký tài khoản & gõ "!link <mã>" để nhận Xu, Battle Pass, Shop & Clan (gõ !web)`,
+      player.id, 0x00E5FF, "small-bold", 0
+    );
   }
 
   let warnCount = getWarningCount(player.conn || getAuth(player.id));
@@ -8645,6 +3880,9 @@ function initiateChat(player) {
 
 async function startPenaltyShootout() {
   isTakingPenalty = true;
+  syncRsPenaltyFlag();
+  const regReplay = stopRecordingIfActive();
+  if (regReplay) pendingMatchReplay = regReplay;
   prevScore = Array(2).fill(room.getScores().red).join("-");
 
   // FIX LỖI TÌM THỦ MÔN: Dùng Number.MAX_VALUE và -Number.MAX_VALUE
@@ -8717,6 +3955,7 @@ async function endPenaltyShootout(winner) {
   handlePostGame(winner);
 
   isTakingPenalty = false;
+  syncRsPenaltyFlag();
   isPicking = false;
 
   // 4. Load lại map phù hợp
@@ -8755,13 +3994,19 @@ async function takePenalty() {
     await room.setPlayerTeam(player.id, 0);
   };
   switch (game.penalty.getTurn()) {
-    case 0:
-      room.setTeamColors(1, ...kits.red);
-      room.setTeamColors(2, ...GOALKEEPER_COLORS.blue);
+    case 0: {
+      const r = (rsGameState && rsGameState.currentRedKit) || { angle: 0, textColor: 0xFFFFFF, colors: [0xE56E56] };
+      const bgk = (rsGameState && rsGameState.currentBlueGkKit) || { angle: 0, textColor: 0xFFFFFF, colors: [0x2ECC71] };
+      room.setTeamColors(1, r.angle, r.textColor, r.colors);
+      room.setTeamColors(2, bgk.angle, bgk.textColor, bgk.colors);
       break;
-    case 1:
-      room.setTeamColors(1, ...kits.blue);
-      room.setTeamColors(2, ...GOALKEEPER_COLORS.red);
+    }
+    case 1: {
+      const b = (rsGameState && rsGameState.currentBlueKit) || { angle: 0, textColor: 0xFFFFFF, colors: [0x5689E5] };
+      const rgk = (rsGameState && rsGameState.currentRedGkKit) || { angle: 0, textColor: 0xFFFFFF, colors: [0x222222] };
+      room.setTeamColors(1, b.angle, b.textColor, b.colors);
+      room.setTeamColors(2, rgk.angle, rgk.textColor, rgk.colors);
+    }
   };
 
   let [penaltyTaker, goalkeeper] = game.penalty.getPenaltyTakers();
@@ -8875,84 +4120,103 @@ async function pickPlayers(winnerIds = null) {
   startPickMode();
 }
 
-function getFootballRole(points) {
-  if (points >= 1000) return { roleName: "👑 Legend", color: 0xFF4500 };    // Đỏ cam (Cao nhất - Được custom tên & màu)
-  if (points >= 500) return { roleName: "🏆 Champion", color: 0xFF0000 };   // Đỏ
-  if (points >= 300) return { roleName: "🌟 Master", color: 0xFF00FF };     // Hồng / Tím
-  if (points >= 150) return { roleName: "💎 Superstar", color: 0x00FFFF };  // Xanh Neon (Bắt đầu được custom màu)
-  if (points >= 100) return { roleName: "🥇 Pro", color: 0xFFD700 };        // Vàng Gold
-  if (points >= 50) return { roleName: "🥈 Semi-Pro", color: 0xFFFFFF };   // Trắng
-  return { roleName: "🥉 Rookie", color: 0xAAAAAA };                         // Xám
+const RS_RAINBOW_CHAT_COLORS = [0xFF0000, 0xFF7F00, 0xFFFF00, 0x00FF00, 0x0000FF, 0x4B0082, 0x9400D3];
+const RS_VALID_CHAT_STYLES = new Set(["normal", "bold", "italic", "small", "small-bold", "small-italic"]);
+const RS_CLAN_TAG_FRAMES = {
+  default: ["[", "]"],
+  bold: ["【", "】"],
+  corner: ["『", "』"],
+  guillemet: ["«", "»"],
+  angle: ["⟨", "⟩"],
+};
+const RS_CLAN_TAG_EMBLEMS = {
+  none: "",
+  bolt: "⚡",
+  fire: "🔥",
+  shield: "🛡️",
+  crown: "👑",
+  eagle: "🦅",
+  swords: "⚔️",
+  gem: "💎",
+  star: "🌟",
+};
+function formatFutsalClanTag(tag, frameId, emblemId) {
+  if (!tag) return "";
+  const pair = RS_CLAN_TAG_FRAMES[frameId] || RS_CLAN_TAG_FRAMES.default;
+  const emblem = (emblemId && RS_CLAN_TAG_EMBLEMS[emblemId]) ? RS_CLAN_TAG_EMBLEMS[emblemId] : "";
+  return `${pair[0]}${emblem}${tag}${pair[1]}`;
 }
+
 function personalizeMsg(message, player) {
-  const role = getRole(player);
-  const stats = getStats(getAuth(player.id));
-  const points = stats.points || 0;
-
-  // 1. LẤY THÔNG TIN CLAN
-  let clanTag = "";
-  let clanColor = null;
-  let useClanColor = (stats.useClanColor !== false); // Mặc định là True
-
-  if (stats.clan && clans[stats.clan]) {
-    let myClan = clans[stats.clan];
-    let displayIcon = myClan.icon ? myClan.icon : "";
-    clanTag = displayIcon + (myClan.tag || stats.clan);
-    clanColor = (myClan.color !== null && myClan.color !== undefined) ? myClan.color : 0xFFFFFF;
+  const auth = getAuth(player.id);
+  const stats = auth ? getStats(auth) : { elo: DEFAULT_ELO };
+  const elo = getPlayerElo(stats);
+  const wp = (typeof webProfileByAuth !== "undefined" && auth) ? webProfileByAuth.get(auth) : null;
+  if (auth && wp && wp._fetchedAt && Date.now() - wp._fetchedAt > 60000 && WEB_API_URL && SYNC_API_KEY) {
+    fetchWebProfile(auth, null);
   }
+  const cosm = wp && wp.cosmetics ? wp.cosmetics : null;
 
-  // 2. LẤY RANK MẶC ĐỊNH THEO SAO
-  let defaultRoleObj = getFootballRole(points);
-  let baseColor = defaultRoleObj.color;
-  let finalRoleName = defaultRoleObj.roleName;
+  // 1. ELO gradient color (exact RS LOR formula)
+  const pct = (1 / (1 + Math.E ** -((elo - 1200) / 100))) * 100;
+  const defaultEloColor = (rsUtils && typeof rsUtils.blendColorsInt === "function")
+    ? rsUtils.blendColorsInt(0x636363, 0xfff7f2, pct)
+    : 0xD6CEDB;
 
-  // 3. ĐIỀU KIỆN GHI ĐÈ TÊN VÀ MÀU TÙY CHỈNH (MỚI)
-  // 💎 150★: Được đổi màu
-  if (points >= 150 && stats.customColor !== undefined && stats.customColor !== null) {
-    baseColor = stats.customColor;
-  }
-  // 🏆 500★: Được đổi tên
-  if (points >= 500 && stats.customRole) {
-    finalRoleName = stats.customRole;
-  }
-
-  // 4. LẤY KIỂU CHỮ (🌟 300★ MỚI ĐƯỢC DÙNG)
-  let chatStyle = null; // Mặc định là normal
-  if (points >= 300 && stats.customFontStyle && stats.customFontStyle !== "normal") {
-    chatStyle = stats.customFontStyle;
-  }
-
-  // 5. QUYẾT ĐỊNH MÀU CUỐI CÙNG (Dùng màu Clan hay Cá nhân)
-  let finalColor = (clanColor !== null && useClanColor) ? clanColor : baseColor;
-  let myClanObj = (stats.clan && clans[stats.clan]) ? clans[stats.clan] : null;
-  let [fOpen, fClose] = getClanFramePair(myClanObj);
-
-  let rolePart = clanTag ? `${fOpen}${clanTag} | ${finalRoleName} | ${points}★${fClose}` : `[${finalRoleName} | ${points}★]`;
-
-  if (role === ROLE.SUPER_ADMIN) {
-    rolePart = clanTag ? `${fOpen}${clanTag} | 👑 LỎ | ${points}★${fClose}` : `[👑 LỎ | ${points}★]`;
+  // 2. Priority: Admin gold #FBFC92 -> Shop name_color -> Clan tag color -> ELO gradient
+  const isRoomAdmin = typeof getRole === "function" ? getRole(player) >= ROLE.ADMIN : Boolean(player.admin);
+  let finalColor = defaultEloColor;
+  if (isRoomAdmin) {
     finalColor = 0xFBFC92;
-  } else if (role === ROLE.ADMIN) {
-    rolePart = clanTag ? `${fOpen}${clanTag} | 🐦‍🔥 PHÓ VUA | ${points}★${fClose}` : `[🐦‍🔥 PHÓ VUA | ${points}★]`;
-    finalColor = 0x2ECC71;
+  } else if (cosm && Array.isArray(cosm.colorCycle) && cosm.colorCycle.length >= 2) {
+    const idx = (chatColorIdxByAuth.get(auth) || 0) % cosm.colorCycle.length;
+    finalColor = typeof cosm.colorCycle[idx] === "number" ? cosm.colorCycle[idx] : defaultEloColor;
+    if (chatColorIdxByAuth.size > 500 && !chatColorIdxByAuth.has(auth)) {
+      const oldest = chatColorIdxByAuth.keys().next().value;
+      if (oldest !== undefined) chatColorIdxByAuth.delete(oldest);
+    }
+    chatColorIdxByAuth.set(auth, idx + 1);
+  } else if (cosm && cosm.nameColor === -1) {
+    finalColor = RS_RAINBOW_CHAT_COLORS[Math.floor(Math.random() * RS_RAINBOW_CHAT_COLORS.length)];
+  } else if (cosm && typeof cosm.nameColor === "number") {
+    finalColor = cosm.nameColor;
+  } else if (cosm && typeof cosm.clanTagColor === "number") {
+    finalColor = cosm.clanTagColor;
   }
 
-  const newMessage = `${rolePart} ${player.name.trim()}: ${message}`;
+  const rawTitleIcon = cosm ? (cosm.titleIcon || cosm.webTitleRoomIcon || "") : "";
+  const titlePrefix = rawTitleIcon ? `${rawTitleIcon} ` : "";
+  const shopPrefix = (cosm && cosm.chatPrefix) ? `${cosm.chatPrefix} ` : "";
+  const clanTag = (cosm && cosm.clanTag) ? cosm.clanTag : "";
+  const clanTagFrame = (cosm && cosm.clanTagFrame) ? cosm.clanTagFrame : null;
+  const clanTagEmblem = (cosm && cosm.clanTagEmblem) ? cosm.clanTagEmblem : null;
+  const clanPrefix = clanTag ? `${formatFutsalClanTag(clanTag, clanTagFrame, clanTagEmblem)} ` : "";
+  const chatStyle = (cosm && RS_VALID_CHAT_STYLES.has(cosm.chatStyle)) ? cosm.chatStyle : "normal";
+
+  let badgePrefix;
+  if (isRoomAdmin) {
+    const cleanAdminIcon = rawTitleIcon.replace(/👑/g, "").trim();
+    const adminTitlePrefix = cleanAdminIcon ? `${cleanAdminIcon} ` : "";
+    badgePrefix = (wp && wp.linked)
+      ? `[👑 LỎ | ${adminTitlePrefix}Lv.${Math.max(1, Math.round(Number(wp.level) || 1))}] `
+      : "[👑 LỎ] ";
+  } else {
+    badgePrefix = (wp && wp.linked)
+      ? `[${titlePrefix}Lv.${Math.max(1, Math.round(Number(wp.level) || 1))}] `
+      : (titlePrefix ? `[${titlePrefix.trim()}] ` : "");
+  }
+  const newMessage = `${badgePrefix}${shopPrefix}${clanPrefix}${player.name.trim()}: ${message}`;
 
   if (message.includes("@")) {
     for (const _player of room.getPlayerList()) {
       const tag = (typeof getTag === "function") ? getTag(_player.name) : `@${_player.name.replace(/ /g, "_")}`;
-      const isTagged = message.includes(tag);
-
-      // Nếu bị tag thì ưu tiên in đậm (bold) và hú còi, còn không thì dùng kiểu chữ của người chat
-      let finalStyle = isTagged ? "bold" : chatStyle;
-      room.sendAnnouncement(newMessage, _player.id, finalColor, finalStyle, isTagged ? 2 : null);
+      const isTagged = _player.id !== player.id && message.includes(tag);
+      room.sendAnnouncement(newMessage, _player.id, finalColor, isTagged ? "bold" : chatStyle, isTagged ? 2 : 1);
     }
     return;
   }
 
-  // Xuất tin nhắn bình thường ra màn hình kèm Font Style
-  room.sendAnnouncement(newMessage, null, finalColor, chatStyle);
+  room.sendAnnouncement(newMessage, null, finalColor, chatStyle, 1);
 }
 
 function reset() {
@@ -8962,7 +4226,10 @@ function reset() {
   surrenderedTeam = 0;
   surrenderByCaptain = 0;
   matchSubInTimes = {};
-  activeMatchTeamClans = { 1: null, 2: null };
+  matchFastestShot = 0;
+  matchLongestGoal = 0;
+  playerFastestShotByAuth = {};
+  playerLongestGoalByAuth = {};
 }
 
 function handlePostGame(winner) {
@@ -9090,6 +4357,11 @@ function handlePostGame(winner) {
   }
 }
 room.onPlayerJoin = async function (player) {
+  if (rsUtils && typeof rsUtils.isBannedSpamName === "function" && rsUtils.isBannedSpamName(player.name)) {
+    silentNameBanIds.add(player.id);
+    room.kickPlayer(player.id, "", true);
+    return;
+  }
   if (!isPlayerValid(player)) return;
   saveIdentities(player);
   if (await checkBan(player)) return;
@@ -9102,16 +4374,10 @@ room.onPlayerJoin = async function (player) {
   }
   initiateChat(player);
   let joinAuth = getAuth(player.id);
-  let joinStats = joinAuth ? getStats(joinAuth) : null;
-  if (joinStats && joinStats.clan && clans[joinStats.clan] && clans[joinStats.clan].motd) {
-    let cTag = joinStats.clan;
-    let motdText = clans[cTag].motd;
-    setTimeout(() => {
-      if (room.getPlayer(player.id)) {
-        room.sendAnnouncement(`📢 [${cTag}] ${motdText}`, player.id, 0x00FFFF, "small-bold", 1);
-      }
-    }, 1200);
+  if (joinAuth && WEB_API_URL && SYNC_API_KEY) {
+    fetchWebProfile(joinAuth, player);
   }
+
   const wasPicking = isPicking;
   await updateTeamPlayers();
   reorderPlayers();
@@ -9131,37 +4397,6 @@ room.onPlayerJoin = async function (player) {
     case 8: loadStadium("5v5"); break;
     case 6: loadStadium("3v3"); break;
     case 2: loadStadium("1v1"); break;
-  }
-  // =========================================================================
-  // 👑 TRẢI THẢM ĐỎ ĐÓN MVP & PHÁT TÍN THƯ CHO TOÀN BỘ TOP 1 (CHỈ 1 LẦN)
-  // =========================================================================
-  let vipDataStr = localStorage.getItem("daily_vip_guests");
-  if (vipDataStr) {
-    try {
-      let vips = JSON.parse(vipDataStr);
-      let auth = getAuth(player.id);
-
-      if (vips[auth]) {
-        let vip = vips[auth];
-        setTimeout(() => {
-          // Đặc quyền trải thảm đỏ cho cả phòng thấy CHỈ DÀNH CHO MVP
-          if (vip.mvp) {
-            room.sendAnnouncement(`👑 MVP hôm qua ${player.name} đã vào phòng!`, null, 0xFFD700, "bold", 2);
-          }
-
-          // Phát thư báo riêng (Private) cho BẤT KỲ AI lọt Top 1
-          if (!vip.notified) {
-            let titleStr = vip.titles.join(", "); // Gộp tên các danh hiệu lại
-
-            room.sendAnnouncement(`🎁 Thưởng Top hôm qua: +${vip.totalBonus}★ (${titleStr}).`, player.id, 0x00FF00, "bold", 2);
-
-            // Cập nhật cờ để không báo lại lần 2
-            vip.notified = true;
-            localStorage.setItem("daily_vip_guests", JSON.stringify(vips));
-          }
-        }, 2000);
-      }
-    } catch (e) { console.log(e); }
   }
 }
 
@@ -9183,6 +4418,38 @@ room.onPlayerLeave = async function (player) {
   clearAfkRecord(player.id);
   afkEnteredAt.delete(player.id);
   specUsedAt.delete(player.id);
+  let leaveAuth = getAuth(player.id);
+  if (leaveAuth) {
+    const leaveWp = webProfileByAuth.get(leaveAuth);
+    if (leaveWp && leaveWp.linked && leaveWp.cosmetics && leaveWp.cosmetics.roomEntry && leaveWp.cosmetics.roomEntry.item && rsRoomEntry) {
+      try {
+        const re = leaveWp.cosmetics.roomEntry;
+        const isRageQuit = Boolean(player.team !== 0 && !skipWarn && typeof isStatsTrackableMatch === "function" && isStatsTrackableMatch());
+        if (isRageQuit || rsRoomEntry.canAnnounceRoomEntry(leaveWp.username, "leave")) {
+          const leaveStats = getStats(leaveAuth);
+          const rendered = rsRoomEntry.renderRoomEntryMessages({
+            item: re.item,
+            kind: "leave",
+            name: player.name,
+            elo: getPlayerElo(leaveStats),
+            clanTag: leaveWp.cosmetics.clanTag || null,
+            titles: leaveWp.cosmetics.webTitle || null,
+            isPremium: Boolean(re.isPremium),
+            customJoinMsg: re.customJoinMsg || null,
+            customLeaveMsg: re.customLeaveMsg || null,
+            isRageQuit,
+          });
+          if (rendered && Array.isArray(rendered.lines)) {
+            for (const line of rendered.lines) {
+              room.sendAnnouncement(line, null, rendered.color, rendered.style, rendered.sound);
+            }
+          }
+        }
+      } catch (_) {}
+    }
+    webProfileByAuth.delete(leaveAuth);
+    chatColorIdxByAuth.delete(leaveAuth);
+  }
   delete identities[player.id];
 
   if (typeof isTakingPenalty !== "undefined" && isTakingPenalty) {
@@ -9294,6 +4561,13 @@ room.onTeamGoal = function (team) {
   isPlaying = false;
   celebrateGoal(team);
   updateGoalStats(team);
+  if (rsKitEffect && rsGameState && rsGoalEffect) {
+    const k = team === 1 ? rsGameState.currentRedKit : rsGameState.currentBlueKit;
+    if (k && k.isCustom && !(rsGoalEffect.isRainbowKitEffectActive && rsGoalEffect.isRainbowKitEffectActive())) {
+      const origin = room.getBallPosition ? room.getBallPosition() : { x: 0, y: 0 };
+      rsKitEffect.playKitEffect(team, "goal", k, { origin, allowDisc: !rsGoalEffect.isGoalEffectActive() });
+    }
+  }
 }
 
 room.onPositionsReset = function () {
@@ -9525,10 +4799,21 @@ room.onTeamVictory = function (scores) {
   isPlaying = false;
   isGameOver = true; // <--- KHÓA BOT LẠI: Trận đấu đã an bài!
   prevScore = `${scores.red}-${scores.blue}`;
-  handlePostGame((scores.red > scores.blue) ? 1 : 2);
+  const victoryWinner = (scores.red > scores.blue) ? 1 : 2;
+  if (rsKitEffect && rsGameState) {
+    const vk = victoryWinner === 1 ? rsGameState.currentRedKit : rsGameState.currentBlueKit;
+    if (vk && vk.isCustom) {
+      rsKitEffect.playKitEffect(victoryWinner, "victory", vk, { allowDisc: true });
+    }
+  }
+  handlePostGame(victoryWinner);
 }
 
+var futsalMatchStartGen = 0;
+
 room.onGameStart = function (byPlayer) {
+  futsalMatchStartGen++;
+  const curMatchGen = futsalMatchStartGen;
   isPlaying = true;
   isPaused = false;
   isPicking = false;
@@ -9537,139 +4822,162 @@ room.onGameStart = function (byPlayer) {
   surrenderByCaptain = 0;
   matchSubInTimes = {};
   postGameHandled = false;
-  activeMatchTeamClans = { 1: null, 2: null };
 
   resizePlayers();
   if (isTakingPenalty) return;
   reset();
   clearTimeout(timeouts.toPick);
-  setRandomColors();
+  kitLockedByTeam = { 1: false, 2: false };
+  if (rsGameState) {
+    if (rsGameState.currentRedKit && rsGameState.currentRedKit.clanId) {
+      rsGameState.currentRedKit = { name: "Đỏ", angle: 0, textColor: 0xffffff, colors: [0xe56e56], isCustom: false, clanId: null };
+      rsGameState.currentRedGkKit = { name: "GK Đỏ", angle: 0, textColor: 0xffffff, colors: [0x111827] };
+    }
+    if (rsGameState.currentBlueKit && rsGameState.currentBlueKit.clanId) {
+      rsGameState.currentBlueKit = { name: "Xanh", angle: 0, textColor: 0xffffff, colors: [0x5689e5], isCustom: false, clanId: null };
+      rsGameState.currentBlueGkKit = { name: "GK Xanh", angle: 0, textColor: 0xffffff, colors: [0xf8fafc] };
+    }
+  }
+  applyCurrentTeamKits();
+  if (rsKitEffect && rsGameState && (!stadium || stadium.name !== "training")) {
+    const teamPlayers = room.getPlayerList();
+    const pickDominantFutsalClan = (teamId) => {
+      const counts = new Map();
+      for (const pl of teamPlayers) {
+        if (pl.team !== teamId) continue;
+        const a = getAuth(pl.id);
+        const wpC = a && typeof webProfileByAuth !== "undefined" ? webProfileByAuth.get(a) : null;
+        const cosmC = wpC && wpC.cosmetics ? wpC.cosmetics : null;
+        if (!cosmC || !cosmC.clanId) continue;
+        const cid = Number(cosmC.clanId);
+        const cur = counts.get(cid) || { count: 0, info: cosmC };
+        cur.count++;
+        counts.set(cid, cur);
+      }
+      let best = null;
+      for (const v of counts.values()) {
+        if (v.count >= 3 && (!best || v.count > best.count)) best = v;
+      }
+      return best ? best.info : null;
+    };
+    const redClan = pickDominantFutsalClan(1);
+    const blueClan = pickDominantFutsalClan(2);
+    const applyFutsalClanKit = (teamId, clanInfo) => {
+      if (!clanInfo || !clanInfo.clanKit || !clanInfo.clanKit.primary || kitLockedByTeam[teamId]) return;
+      const oppKit = teamId === 1 ? rsGameState.currentBlueKit : rsGameState.currentRedKit;
+      const primary = clanInfo.clanKit.primary;
+      const away = clanInfo.clanKit.away || primary;
+      const resolved = rsKitEffect.resolveSingleTeamKit(
+        {
+          name: `${formatFutsalClanTag(clanInfo.clanTag, clanInfo.clanTagFrame, clanInfo.clanTagEmblem)} ${clanInfo.clanName || clanInfo.clanTag}`,
+          kitData: teamId === 1 ? { red: primary, blue: away } : { red: away, blue: primary },
+        },
+        teamId,
+        oppKit,
+      );
+      const nextKit = {
+        name: resolved.displayName,
+        angle: resolved.kit.angle,
+        textColor: resolved.kit.textColor,
+        colors: resolved.kit.colors,
+        isCustom: true,
+        clanId: Number(clanInfo.clanId),
+        effectStyle: "sweep",
+        hasDisc: false,
+      };
+      const nextGk = {
+        name: "GK " + (clanInfo.clanTag || "CLAN"),
+        angle: resolved.gkKit.angle,
+        textColor: resolved.gkKit.textColor,
+        colors: resolved.gkKit.colors,
+      };
+      if (teamId === 1) {
+        rsGameState.currentRedKit = nextKit;
+        rsGameState.currentRedGkKit = nextGk;
+      } else {
+        rsGameState.currentBlueKit = nextKit;
+        rsGameState.currentBlueGkKit = nextGk;
+      }
+      rsKitEffect.cancelTeamKitEffect(teamId);
+      room.setTeamColors(teamId, resolved.kit.angle, resolved.kit.textColor, resolved.kit.colors);
+      room.sendAnnouncement(
+        `🛡️ Đội ${teamId === 1 ? "ĐỎ" : "XANH"} ra sân với áo đấu CLB ${formatFutsalClanTag(clanInfo.clanTag, clanInfo.clanTagFrame, clanInfo.clanTagEmblem)} ${clanInfo.clanName || ""}!`,
+        null,
+        0x34D399,
+        "small-bold",
+        0,
+      );
+    };
+    applyFutsalClanKit(1, redClan);
+    applyFutsalClanKit(2, blueClan);
+    if (redClan && blueClan && Number(redClan.clanId) !== Number(blueClan.clanId)) {
+      const redLbl = formatFutsalClanTag(redClan.clanTag, redClan.clanTagFrame, redClan.clanTagEmblem);
+      const blueLbl = formatFutsalClanTag(blueClan.clanTag, blueClan.clanTagFrame, blueClan.clanTagEmblem);
+      if (WEB_API_URL && SYNC_API_KEY && typeof fetch === "function") {
+        const h2hCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const h2hTimer = h2hCtrl ? setTimeout(() => h2hCtrl.abort(), 5000) : null;
+        fetch(`${WEB_API_URL}/api/clan-h2h?clanA=${encodeURIComponent(redClan.clanId)}&clanB=${encodeURIComponent(blueClan.clanId)}`, {
+          headers: { "x-sync-key": SYNC_API_KEY },
+          ...(h2hCtrl ? { signal: h2hCtrl.signal } : {}),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((h2h) => {
+            if (curMatchGen !== futsalMatchStartGen || !isPlaying) return;
+            if (h2h && h2h.isDerby) {
+              room.sendAnnouncement(
+                `🔥 DERBY CLAN WAR 5v5: ${redLbl} vs ${blueLbl} | Lịch sử đối đầu: ${h2h.winsA || 0}–${h2h.winsB || 0} (Trận #${(h2h.total || 0) + 1})!`,
+                null,
+                0xFBBF24,
+                "bold",
+                2,
+              );
+            } else {
+              room.sendAnnouncement(`⚔️ CLAN WAR 5v5: ${redLbl} vs ${blueLbl} chính thức khởi tranh!`, null, 0x34D399, "bold", 2);
+            }
+          })
+          .catch(() => {
+            if (curMatchGen !== futsalMatchStartGen || !isPlaying) return;
+            room.sendAnnouncement(`⚔️ CLAN WAR 5v5: ${redLbl} vs ${blueLbl} chính thức khởi tranh!`, null, 0x34D399, "bold", 2);
+          })
+          .finally(() => {
+            if (h2hTimer) clearTimeout(h2hTimer);
+          });
+      } else {
+        room.sendAnnouncement(`⚔️ CLAN WAR 5v5: ${redLbl} vs ${blueLbl} chính thức khởi tranh!`, null, 0x34D399, "bold", 2);
+      }
+    }
+    if (rsGameState.currentRedKit && rsGameState.currentRedKit.isCustom) {
+      rsKitEffect.playKitEffect(1, "start", rsGameState.currentRedKit, { allowDisc: true });
+    }
+    if (rsGameState.currentBlueKit && rsGameState.currentBlueKit.isCustom) {
+      rsKitEffect.playKitEffect(2, "start", rsGameState.currentBlueKit, { allowDisc: true });
+    }
+  }
   clearAfkRecords();
   trackAfk();
   let players = getNonAfkPlayers();
   if (isRecordingActive) stopRecordingIfActive();
-  if (DISCORD_WEBHOOK && SAVE_RECORDINGS && stadium && stadium.name === "5v5" && players.length >= MIN_PLAYERS_FOR_STATS * 2) {
+  if (!isTakingPenalty) pendingMatchReplay = null;
+  if (WEB_API_URL && SYNC_API_KEY && SAVE_RECORDINGS && stadium && stadium.name === "5v5" && players.length >= MIN_PLAYERS_FOR_STATS * 2) {
     room.startRecording();
     isRecordingActive = true;
   }
-
-  // ==========================================
-  // ⚔️ TỰ ĐỘNG NHẬN DIỆN VÀ THÔNG BÁO CLAN WAR / FULL TEAM
-  // ==========================================
-  if (stadium && stadium.name === "5v5") {
-    let redTeam = players.filter(p => p.team === 1);
-    let blueTeam = players.filter(p => p.team === 2);
-
-    // Hàm trả về Tag Clan đại diện VÀ Số lượng người của Clan đó
-    let getTeamClanInfo = (teamPlayers) => {
-      let clanCounts = {};
-      if (teamPlayers.length === 0) return { tag: null, count: 0 };
-      for (let p of teamPlayers) {
-        let auth = getAuth(p.id);
-        if (auth) {
-          let st = getStats(auth);
-          if (st && st.clan) clanCounts[st.clan] = (clanCounts[st.clan] || 0) + 1;
-        }
-      }
-      for (let ct in clanCounts) {
-        if (clanCounts[ct] >= 3) {
-          return { tag: ct, count: clanCounts[ct] };
-        }
-      }
-      return { tag: null, count: 0 };
-    };
-
-    let redClanInfo = getTeamClanInfo(redTeam);
-    let blueClanInfo = getTeamClanInfo(blueTeam);
-
-    let clan1 = redClanInfo.tag;
-    let clan2 = blueClanInfo.tag;
-    activeMatchTeamClans[1] = (clan1 && clans[clan1]) ? clan1 : null;
-    activeMatchTeamClans[2] = (clan2 && clans[clan2]) ? clan2 : null;
-    applyClanKits(activeMatchTeamClans[1], activeMatchTeamClans[2]);
-
-    // 1. THÔNG BÁO CLAN 🆚 CLAN (Mỗi bên đều có >= 3 người cùng Clan)
-    if (clan1 && clan2 && clan1 !== clan2 && clans[clan1] && clans[clan2]) {
-      let c1Data = clans[clan1];
-      let c2Data = clans[clan2];
-      let icon1 = c1Data.icon ? c1Data.icon : "";
-      let icon2 = c2Data.icon ? c2Data.icon : "";
-
-      let isRivalry = (c1Data.rivals && c1Data.rivals.includes(clan2));
-      let h2hRec = c1Data.h2h && c1Data.h2h[clan2];
-      let h2hStr = (h2hRec && (h2hRec.wins + h2hRec.losses) > 0) ? ` | H2H: ${h2hRec.wins}-${h2hRec.losses}` : "";
-
-      setTimeout(() => {
-        if (c1Data.members.length >= 5 && c2Data.members.length >= 5) {
-          if (isRivalry) {
-            room.sendAnnouncement(`⚡ Clan War x2 Elo: [${icon1}${clan1}] (${c1Data.elo || CLAN_DEFAULT_ELO}) vs [${icon2}${clan2}] (${c2Data.elo || CLAN_DEFAULT_ELO})${h2hStr}`, null, 0xFFD700, "bold", 2);
-          } else {
-            room.sendAnnouncement(`⚔️ Clan War: [${icon1}${clan1}] (${c1Data.elo || CLAN_DEFAULT_ELO}) vs [${icon2}${clan2}] (${c2Data.elo || CLAN_DEFAULT_ELO})${h2hStr}`, null, 0xFFD700, "bold", 2);
-          }
-          if ((c1Data.warStreak || 0) >= 2) {
-            room.sendAnnouncement(`🔥 [${clan1}] đang giữ chuỗi ${c1Data.warStreak} thắng Clan War!`, null, 0xFFA500, "small-bold", 0);
-          }
-          if ((c2Data.warStreak || 0) >= 2) {
-            room.sendAnnouncement(`🔥 [${clan2}] đang giữ chuỗi ${c2Data.warStreak} thắng Clan War!`, null, 0xFFA500, "small-bold", 0);
-          }
-        } else {
-          room.sendAnnouncement(`⚔️ Giao hữu Clan: [${icon1}${clan1}] vs [${icon2}${clan2}] (không tính Elo)`, null, 0x00FFFF, "bold", 1);
-        }
-      }, 500);
-    }
-    // 2. THÔNG BÁO CLAN 🆚 ĐỘI MIX (1 bên có ĐỦ 5 NGƯỜI, bên kia là Mix)
-    else if (clan1 && redClanInfo.count >= 5 && !clan2) {
-      let cIcon = clans[clan1].icon || "";
-      setTimeout(() => {
-        room.sendAnnouncement(`⚔️ Clan War: Full 5 [${cIcon}${clan1}] vs Mix (tính Elo)`, null, 0xFF4444, "bold", 2);
-      }, 1000);
-    }
-    else if (clan2 && blueClanInfo.count >= 5 && !clan1) {
-      let cIcon = clans[clan2].icon || "";
-      setTimeout(() => {
-        room.sendAnnouncement(`⚔️ Clan War: Full 5 [${cIcon}${clan2}] vs Mix (tính Elo)`, null, 0x00FFFF, "bold", 2);
-      }, 1000);
-    }
-    // 3. THÔNG BÁO EXODIA (Nếu có Clan gom đủ 5 người khi đá Clan vs Clan)
-    else {
-      setTimeout(() => {
-        if (redClanInfo.count >= 5 && clans[redClanInfo.tag]) {
-          let cIcon = clans[redClanInfo.tag].icon || "";
-          room.sendAnnouncement(`⚔️ Đội Đỏ ra sân full 5 [${cIcon}${redClanInfo.tag}]!`, null, 0xFF4444, "bold", 2);
-        }
-        if (blueClanInfo.count >= 5 && clans[blueClanInfo.tag]) {
-          let cIcon = clans[blueClanInfo.tag].icon || "";
-          room.sendAnnouncement(`⚔️ Đội Xanh ra sân full 5 [${cIcon}${blueClanInfo.tag}]!`, null, 0x00FFFF, "bold", 2);
-        }
-      }, 1500);
-    }
-
-    if (redClanInfo.count >= 5 && clan1 && clans[clan1] && getClanLevel(clans[clan1]) >= 10) {
-      let l1 = getClanLevel(clans[clan1]);
-      setTimeout(() => {
-        room.sendAnnouncement(`👑 Clan Huyền Thoại ${formatClanTagDisplay(clan1, clans[clan1])} (Lv.${l1}) ra sân full 5!`, null, 0xFFD700, "bold", 1);
-      }, 1600);
-    }
-    if (blueClanInfo.count >= 5 && clan2 && clans[clan2] && getClanLevel(clans[clan2]) >= 10) {
-      let l2 = getClanLevel(clans[clan2]);
-      setTimeout(() => {
-        room.sendAnnouncement(`👑 Clan Huyền Thoại ${formatClanTagDisplay(clan2, clans[clan2])} (Lv.${l2}) ra sân full 5!`, null, 0xFFD700, "bold", 1);
-      }, 1700);
-    }
-  }
-  // ==========================================
 
   if (players.some(p => p.team === 0)) {
     room.sendAnnouncement(`🎯 Khán giả có ${PREDICTION_PERIOD}s dự đoán tỉ số (!predict).`, null, YELLOW, "small", 0);
   }
 
   if (players.length >= 8) {
-    let points = [0, 0];
+    let eloSum = [0, 0];
+    let eloCnt = [0, 0];
     for (const player of players) {
-      if (player.team == 0) continue;
-      points[player.team - 1] += getStats(getAuth(player.id)).points;
-    };
-    let red_chance = ~~((50 + points[0]) / (100 + points[0] + points[1]) * 100);
+      if (player.team !== 1 && player.team !== 2) continue;
+      eloSum[player.team - 1] += getPlayerElo(getStats(getAuth(player.id)));
+      eloCnt[player.team - 1]++;
+    }
+    let avgRed = eloCnt[0] > 0 ? eloSum[0] / eloCnt[0] : DEFAULT_ELO;
+    let avgBlue = eloCnt[1] > 0 ? eloSum[1] / eloCnt[1] : DEFAULT_ELO;
+    let red_chance = Math.round((1 / (1 + Math.pow(10, (avgBlue - avgRed) / 400))) * 100);
     setTimeout(
       room.sendAnnouncement.bind(
         null,
@@ -9692,7 +5000,6 @@ room.onGameStop = async function (byPlayer) {
   clearAfkRecords();
   cleanupEffectDiscs(); // <--- THÊM DÒNG NÀY VÀO ĐÂY
   if (!isTakingPenalty) stopRecordingIfActive();
-  activeMatchTeamClans = { 1: null, 2: null };
 
   // Nếu Admin chủ động bấm Stop bằng tay thì hủy ghi hình và dừng
   if ((byPlayer !== null) && (byPlayer.id != 0)) {
@@ -9704,17 +5011,6 @@ room.onGameStop = async function (byPlayer) {
 
   // Nếu đang trong quá trình chuyển giao Penalty thì không chạy lệnh pick ở đây
   if (isTakingPenalty) return;
-
-  if (pendingDailyReport) {
-    pendingDailyReport = false;
-    hasSentDailyReport = true;
-    sendDailyStatsToDiscord(true);
-  }
-  if (pendingMonthlyReport) {
-    let closeKey = pendingMonthlyReport;
-    pendingMonthlyReport = null;
-    finalizeMonthlyStats(closeKey, true);
-  }
 
   // Đợi một chút để mọi người nhìn kết quả
   await new Promise(r => setTimeout(r, AFTER_GAME_REST * 1000));
@@ -9756,54 +5052,9 @@ room.onTeamsLockChange = function (locked, byPlayer) {
     room.setTeamsLock(true); // Chỉ khóa lại khi bắt đầu đá giải
   }
 };
-// =========================================================================
-// 🛠️ TỰ ĐỘNG BÙ ĐẮP DỮ LIỆU CHO CÁC CLAN CŨ (CHẠY 1 LẦN KHI MỞ ROOM)
-// =========================================================================
-setTimeout(() => {
-  let isDataPatched = false;
-
-  for (let tag in clans) {
-    let c = clans[tag];
-
-    // 1. Cập nhật Icon mặc định nếu Clan cũ chưa từng có thuộc tính này
-    // Dùng strict check (=== undefined) để không đè lên các Clan đã cố tình clear Icon ("")
-    if (c.icon === undefined) {
-      c.icon = "🔰";
-      isDataPatched = true;
-    }
-
-    // 2. Cập nhật Level, EXP & các trường mới nếu Clan cũ chưa có
-    if (c.exp === undefined) {
-      c.exp = 0;
-      isDataPatched = true;
-    }
-    let syncedLvl = Math.max(c.level || 1, getClanLevelByExp(c.exp || 0));
-    if (c.level !== syncedLvl) {
-      c.level = syncedLvl;
-      isDataPatched = true;
-    }
-    if (c.contrib === undefined) { c.contrib = {}; isDataPatched = true; }
-    if (c.h2h === undefined) { c.h2h = {}; isDataPatched = true; }
-    if (c.warStreak === undefined) { c.warStreak = 0; isDataPatched = true; }
-    if (c.bestWarStreak === undefined) { c.bestWarStreak = 0; isDataPatched = true; }
-    if (c.lastActive === undefined) { c.lastActive = Date.now(); isDataPatched = true; }
-  }
-
-  // Nếu có phát hiện và sửa Clan cũ, lập tức lưu lại vào Database
-  if (isDataPatched) {
-    saveClans();
-    console.log("Đã cập nhật Icon & Level mặc định cho các Clan cũ.");
-  }
-
-  // Đồng bộ 1 lần dữ liệu All-Time sang tháng 12/2026 (room host từ 11/12)
-  syncAllTimeToDec2026IfNeeded();
-}, 3000); // Chạy sau khi room khởi động 3 giây
-
-// =========================================================================
-// 🌐 ĐỒNG BỘ DỮ LIỆU ROOM VPS -> WEBSITE (VERCEL + SUPABASE)
+// 🌐 ĐỒNG BỘ DỮ LIỆU ROOM VPS -> HUB API (HAXLOR)
 // =========================================================================
 var lastRoomSyncAt = 0;
-var clanSyncTimer = null;
 
 async function postToWebApi(endpoint, payload) {
   if (!WEB_API_URL || !SYNC_API_KEY || typeof fetch !== "function") return null;
@@ -9838,35 +5089,143 @@ async function postToWebApi(endpoint, payload) {
   }
 }
 
+const DEFAULT_ELO = 1200;
+const ELO_K = 32;
+var webProfileByAuth = new Map();
+var fetchingWebProfiles = new Set();
+var chatColorIdxByAuth = new Map();
+
+function getPlayerElo(item) {
+  if (item && Number.isFinite(item.elo)) return Math.round(item.elo);
+  return DEFAULT_ELO;
+}
+
+function getEloRank(elo) {
+  if (elo >= 1800) return { label: "👑 Thách Đấu", color: 0xFBBF24 };
+  if (elo >= 1600) return { label: "💎 Cao Thủ", color: 0xC084FC };
+  if (elo >= 1450) return { label: "🔷 Kim Cương", color: 0x60A5FA };
+  if (elo >= 1300) return { label: "🛡️ Bạch Kim", color: 0x34D399 };
+  if (elo >= 1200) return { label: "🥇 Vàng", color: 0xFDE047 };
+  if (elo >= 1100) return { label: "🥈 Bạc", color: 0xCBD5E1 };
+  return { label: "🥉 Đồng", color: 0xB48A5A };
+}
+
+async function fetchWebProfile(auth, player) {
+  if (!WEB_API_URL || !SYNC_API_KEY || !auth || typeof fetch !== "function") return null;
+  if (fetchingWebProfiles.has(auth)) return webProfileByAuth.get(auth) || null;
+  fetchingWebProfiles.add(auth);
+  let timer = null;
+  try {
+    let opts = { headers: { "x-sync-key": SYNC_API_KEY } };
+    if (typeof AbortController !== "undefined") {
+      let controller = new AbortController();
+      timer = setTimeout(() => controller.abort(), 6000);
+      opts.signal = controller.signal;
+    }
+    let res = await fetch(`${WEB_API_URL}/api/player-profile?auth=${encodeURIComponent(auth)}`, opts);
+    if (!res.ok) return null;
+    let data = await res.json();
+    data._fetchedAt = Date.now();
+    webProfileByAuth.set(auth, data);
+    if (data && data.linked) {
+      let st = getStats(auth);
+      if ((!st.games || st.games === 0) && Number.isFinite(data.futsalElo) && data.futsalElo > 0) {
+        st.elo = data.futsalElo;
+        st.peakElo = Math.max(data.futsalPeakElo || data.futsalElo, data.futsalElo);
+        delete st.auth;
+        localStorage.setItem(auth, JSON.stringify(st));
+        invalidatePlayerStatsCache();
+      }
+      if (player && room.getPlayer(player.id) && data.cosmetics && data.cosmetics.clanMotd && data.cosmetics.clanTag) {
+        room.sendAnnouncement(
+          `🛡️ ${formatFutsalClanTag(data.cosmetics.clanTag, data.cosmetics.clanTagFrame, data.cosmetics.clanTagEmblem)} ${data.cosmetics.clanMotd}`,
+          player.id,
+          0x34D399,
+          "small-bold",
+          1,
+        );
+      }
+      if (player && room.getPlayer(player.id) && data.cosmetics && data.cosmetics.roomEntry && data.cosmetics.roomEntry.item && rsRoomEntry) {
+        const re = data.cosmetics.roomEntry;
+        if (rsRoomEntry.canAnnounceRoomEntry(data.username, "join")) {
+          const rendered = rsRoomEntry.renderRoomEntryMessages({
+            item: re.item,
+            kind: "join",
+            name: player.name,
+            elo: getPlayerElo(st),
+            clanTag: data.cosmetics.clanTag || null,
+            titles: data.cosmetics.webTitle || null,
+            isPremium: Boolean(re.isPremium),
+            customJoinMsg: re.customJoinMsg || null,
+            customLeaveMsg: re.customLeaveMsg || null,
+          });
+          if (rendered && Array.isArray(rendered.lines)) {
+            for (const line of rendered.lines) {
+              room.sendAnnouncement(line, null, rendered.color, rendered.style, rendered.sound);
+            }
+          }
+        }
+      }
+    } else if (player && room.getPlayer(player.id)) {
+      room.sendAnnouncement(
+        `💡 Chưa liên kết Web HAXLOR! Đăng ký tài khoản tại ${WEB_SITE_URL} → vào Hồ Sơ lấy mã 6 số rồi gõ "!link <mã>" để nhận Xu, Battle Pass & dùng chung đồ Shop cho cả 5v5 và 6v6!`,
+        player.id,
+        0xFDE047,
+        "small-bold",
+        0
+      );
+    }
+    return data;
+  } catch (_) {
+    return null;
+  } finally {
+    fetchingWebProfiles.delete(auth);
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function linkFunc(value, player) {
+  let code = (value || "").trim();
+  if (!/^\d{6}$/.test(code)) {
+    room.sendAnnouncement("Cú pháp: !link <mã 6 số> (lấy mã trong tab Hồ Sơ trên Web HAXLOR).", player.id, 0xFF4444, "bold", 1);
+    return false;
+  }
+  let auth = getAuth(player.id);
+  if (!auth) return false;
+  if (!WEB_API_URL || !SYNC_API_KEY) {
+    room.sendAnnouncement("❌ Chưa cấu hình kết nối Web API.", player.id, 0xFF4444, "bold", 1);
+    return false;
+  }
+  postToWebApi("/api/link", { auth, name: player.name, code }).then((res) => {
+    if (!room.getPlayer(player.id)) return;
+    if (!res || !res.success) {
+      room.sendAnnouncement("❌ Mã liên kết không đúng, đã hết hạn hoặc thiết bị đã gắn tài khoản khác.", player.id, 0xFF4444, "bold", 1);
+      return;
+    }
+    res._fetchedAt = Date.now();
+    webProfileByAuth.set(auth, res);
+    room.sendAnnouncement(
+      `✅ Liên kết thành công tài khoản Web "${res.username}"! Xu, Khung Avatar & Đồ Shop đã đồng bộ cho cả 6v6 và 5v5.`,
+      player.id,
+      0x00FF00,
+      "bold",
+      2
+    );
+  });
+  return false;
+}
+
 function getTeamAvgStars(teamId) {
-  if (typeof room === "undefined" || !room.getPlayerList) return 0;
+  if (typeof room === "undefined" || !room.getPlayerList) return DEFAULT_ELO;
   let players = room.getPlayerList().filter((p) => p.id !== 0 && p.team === teamId);
-  if (players.length === 0) return 0;
+  if (players.length === 0) return DEFAULT_ELO;
   let sum = 0;
   for (let i = 0; i < players.length; i++) {
     let auth = getAuth(players[i].id);
     if (!auth) continue;
-    let st = getStats(auth);
-    sum += Number((st && st.points) || 0);
+    sum += getPlayerElo(getStats(auth));
   }
   return Math.max(0, Math.round(sum / players.length));
-}
-
-function getClanDivision(c) {
-  let elo = Number(c && c.elo !== undefined ? c.elo : CLAN_DEFAULT_ELO);
-  let count = Array.isArray(c && c.members) ? c.members.length : 0;
-  if (count >= 5 && elo >= 1500) return "Elite";
-  if (count >= 5 && elo >= 1350) return "Premier";
-  if (count >= 5 && elo >= 1200) return "Challenger";
-  return "Open";
-}
-
-function clanColorToHex(colorVal) {
-  if (typeof colorVal === "string" && /^#[0-9a-fA-F]{6}$/.test(colorVal)) return colorVal;
-  if (typeof colorVal === "number" && Number.isFinite(colorVal)) {
-    return "#" + (colorVal & 0xffffff).toString(16).padStart(6, "0");
-  }
-  return "#facc15";
 }
 
 function inferPosFromDepth(meanPos, teamId) {
@@ -9891,30 +5250,82 @@ function computeCardSnapshot(item, posOverride = null) {
   let wins = Math.max(0, Number(item && item.wins) || 0);
   let goals = Math.max(0, Number(item && item.goals) || 0);
   let assists = Math.max(0, Number(item && item.assists) || 0);
+  let passes = Math.max(0, Number(item && item.passes) || 0);
+  let shotsOnTarget = Math.max(0, Number(item && item.shotsOnTarget) || 0);
+  let saves = Math.max(0, Number(item && item.saves) || 0);
+  let clearances = Math.max(0, Number(item && item.clearances) || 0);
+  let touches = Math.max(0, Number(item && item.touches) || 0);
   let cs = Math.max(0, Number(item && item.cleansheets) || 0);
   let motms = Math.max(0, Number(item && item.motms) || 0);
   let streak = Math.max(0, Number(item && item.winstreak) || 0);
-  let stars = Math.max(0, Number(item && item.points) || 0);
-  let avgRating = item && item.ratingGames > 0 ? item.ratingSum / item.ratingGames : 6.0;
-  let validPos = new Set(["GK", "CB", "CDM", "CM", "CAM", "CF", "ST"]);
-  let rawPos = (item && item.lastPos) || posOverride || "CM";
-  let primaryPos = validPos.has(rawPos) ? rawPos : "CM";
+  let maxStreak = Math.max(streak, Math.max(0, Number(item && item.maxWinstreak) || 0));
+  let elo = getPlayerElo(item);
+  let ratingGames = Math.max(0, Number(item && item.ratingGames) || 0);
+  let ratingSum = Number(item && item.ratingSum) || 0;
 
-  let denom = Math.max(5, games);
-  let winRate = games > 0 ? wins / games : 0.5;
-  let sho = clampCardStat(56 + (goals / denom) * 28 + Math.min(12, stars / 80));
-  let pas = clampCardStat(56 + (assists / denom) * 30 + (avgRating - 5.6) * 4);
-  let act = clampCardStat(58 + Math.min(24, games * 0.6) + Math.min(10, avgRating - 4));
-  let def = clampCardStat(56 + (cs / denom) * 42 + (primaryPos === "GK" || primaryPos === "CB" ? 10 : 0));
-  let imp = clampCardStat(56 + (avgRating - 5.2) * 8 + (motms / denom) * 30);
-  let clu = clampCardStat(55 + winRate * 20 + Math.min(14, streak * 2.5) + (motms / denom) * 18);
+  let validPos = new Set(["GK", "CB", "CDM", "CM", "CAM", "CF", "ST"]);
+  let lastPos = item && validPos.has(item.lastPos) ? item.lastPos : null;
+  let primaryPos = null;
+  if (item && item.posCounts && typeof item.posCounts === "object") {
+    let bestCount = 0;
+    for (const [k, rawCnt] of Object.entries(item.posCounts)) {
+      if (!validPos.has(k)) continue;
+      let cnt = Math.max(0, Number(rawCnt) || 0);
+      if (cnt > bestCount || (cnt > 0 && cnt === bestCount && k === lastPos)) {
+        bestCount = cnt;
+        primaryPos = k;
+      }
+    }
+  }
+  if (!primaryPos) {
+    let fallback = lastPos || posOverride || "CM";
+    primaryPos = validPos.has(fallback) ? fallback : "CM";
+  }
+
+  const PRIOR_GAMES = 5;
+  const BASE = 58;
+  let denom = games + PRIOR_GAMES;
+  let winRate = (wins + PRIOR_GAMES * 0.5) / denom;
+  let smoothedRating = (ratingSum + PRIOR_GAMES * 6.0) / (ratingGames + PRIOR_GAMES);
+  let eloBonus = Math.max(-6, Math.min(14, (elo - 1200) / 35));
+
+  let hasShots = shotsOnTarget > 0;
+  let hasPasses = passes > 0;
+  let hasDefEvents = saves > 0 || clearances > 0;
+  let hasTouches = touches > 0;
+  let defRoleBonus = (primaryPos === "GK" || primaryPos === "CB") ? 4 : primaryPos === "CDM" ? 2 : 0;
+
+  let sho = clampCardStat(
+    hasShots
+      ? BASE + (goals / denom) * 42 + (shotsOnTarget / denom) * 4.5
+      : BASE + (goals / denom) * 50
+  );
+  let pas = clampCardStat(
+    hasPasses
+      ? BASE + (assists / denom) * 38 + Math.min(18, (passes / denom) * 2.2) + (smoothedRating - 6.0) * 3.5
+      : BASE + (assists / denom) * 46 + (smoothedRating - 6.0) * 5
+  );
+  let act = clampCardStat(
+    hasTouches
+      ? BASE + Math.min(34, (touches / denom) * 1.45) + (smoothedRating - 6.0) * 3.0
+      : BASE + Math.min(20, games * 0.4) + (smoothedRating - 6.0) * 5
+  );
+  let def = clampCardStat(
+    hasDefEvents
+      ? BASE + (saves / denom) * 13 + (clearances / denom) * 11 + (cs / denom) * 32 + defRoleBonus
+      : BASE + (cs / denom) * 48 + (defRoleBonus > 0 ? defRoleBonus * 2 : 0)
+  );
+  let imp = clampCardStat(BASE + (smoothedRating - 6.0) * 7.5 + (motms / denom) * 36 + eloBonus);
+  let clu = clampCardStat(BASE + (winRate - 0.5) * 36 + Math.min(16, maxStreak * 2.4) + (motms / denom) * 24);
 
   let ovr = clampCardStat(
     primaryPos === "GK" || primaryPos === "CB"
-      ? def * 0.32 + imp * 0.22 + pas * 0.16 + clu * 0.12 + act * 0.12 + sho * 0.06
-      : primaryPos === "ST" || primaryPos === "CF"
-        ? sho * 0.34 + imp * 0.22 + clu * 0.16 + pas * 0.14 + act * 0.09 + def * 0.05
-        : pas * 0.26 + imp * 0.20 + act * 0.18 + sho * 0.14 + def * 0.12 + clu * 0.10
+      ? def * 0.34 + imp * 0.22 + pas * 0.14 + clu * 0.12 + act * 0.12 + sho * 0.06
+      : primaryPos === "CDM"
+        ? def * 0.24 + pas * 0.22 + imp * 0.20 + act * 0.14 + clu * 0.12 + sho * 0.08
+        : primaryPos === "ST" || primaryPos === "CF"
+          ? sho * 0.34 + imp * 0.22 + clu * 0.14 + pas * 0.14 + act * 0.11 + def * 0.05
+          : pas * 0.28 + imp * 0.22 + act * 0.16 + sho * 0.14 + clu * 0.12 + def * 0.08
   );
 
   let topStyle =
@@ -9936,9 +5347,13 @@ async function syncRoomStatusToWeb(force = false) {
 
   let players = room.getPlayerList().filter((p) => p.id !== 0);
   let scores = typeof room.getScores === "function" ? room.getScores() : null;
-  let activePlayers = players.filter((p) => p.team === 1 || p.team === 2).length;
-  let afkPlayers = typeof afkList !== "undefined" ? players.filter((p) => afkList.has(p.id)).length : 0;
-  let spectators = players.filter((p) => p.team === 0 && (typeof afkList === "undefined" || !afkList.has(p.id))).length;
+  let redNames = players.filter((p) => p.team === 1).map((p) => p.name);
+  let blueNames = players.filter((p) => p.team === 2).map((p) => p.name);
+  let afkNames = typeof afkList !== "undefined" ? players.filter((p) => afkList.has(p.id)).map((p) => p.name) : [];
+  let specNames = players.filter((p) => p.team === 0 && (typeof afkList === "undefined" || !afkList.has(p.id))).map((p) => p.name);
+  let activePlayers = redNames.length + blueNames.length;
+  let afkPlayers = afkNames.length;
+  let spectators = specNames.length;
   let stadiumName = (typeof stadium !== "undefined" && stadium && stadium.name) ? stadium.name : "5v5";
   let liveUrl = (typeof global !== "undefined" && global.LIVE_ROOM_URL) ? global.LIVE_ROOM_URL : null;
 
@@ -9956,38 +5371,13 @@ async function syncRoomStatusToWeb(force = false) {
     afk_players: afkPlayers,
     red_avg_elo: getTeamAvgStars(1),
     blue_avg_elo: getTeamAvgStars(2),
+    roster: {
+      red: redNames,
+      blue: blueNames,
+      spec: specNames,
+      afk: afkNames,
+    },
   });
-}
-
-async function syncClansToWeb() {
-  if (!WEB_API_URL || !SYNC_API_KEY || typeof clans === "undefined") return;
-  let list = Object.keys(clans).map((tag) => {
-    let c = clans[tag] || {};
-    let members = Array.isArray(c.members) ? c.members : [];
-    return {
-      tag,
-      name: c.name || tag,
-      icon: c.icon || "🔰",
-      color_hex: clanColorToHex(c.color),
-      division: getClanDivision(c),
-      elo: Math.round(Number(c.elo ?? CLAN_DEFAULT_ELO)),
-      legacy_stars: Math.max(0, Math.round(Number(c.exp ?? 0))),
-      leader_auth: c.leader || "system",
-      member_count: members.length,
-      rivals: Array.isArray(c.rivals) ? c.rivals : [],
-      trophies: Array.isArray(c.trophies) ? c.trophies : [],
-      slogan: c.motd || c.slogan || null,
-    };
-  });
-  if (list.length > 0) {
-    await postToWebApi("/api/clans/sync", { clans: list });
-  }
-}
-
-function scheduleClanSync() {
-  if (!WEB_API_URL || !SYNC_API_KEY) return;
-  if (clanSyncTimer) clearTimeout(clanSyncTimer);
-  clanSyncTimer = setTimeout(() => { syncClansToWeb(); }, 2000);
 }
 
 async function syncAllPlayersToWeb() {
@@ -10008,22 +5398,24 @@ async function syncAllPlayersToWeb() {
       if (!raw || raw[0] !== "{") continue;
       let parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object" || typeof parsed.points !== "number" || typeof parsed.name !== "string" || !parsed.name) continue;
+      let elo = getPlayerElo(parsed);
+      let peakElo = Math.max(elo, Number.isFinite(parsed.peakElo) ? Math.round(parsed.peakElo) : elo);
       let stars = Math.max(0, Math.round(parsed.points || 0));
-      let eloProxy = Math.max(100, 1200 + stars);
       let avgRating = parsed.ratingGames > 0 ? Number((parsed.ratingSum / parsed.ratingGames).toFixed(1)) : 6.0;
       let card = computeCardSnapshot(parsed);
       let cs = card.stats;
-      let fullUnlock = isSuperAdminPlayer(null, key);
+      let wpItem = webProfileByAuth.get(key);
+      let eqEff = wpItem && wpItem.cosmetics && typeof wpItem.cosmetics.goalEffectId === "number" ? wpItem.cosmetics.goalEffectId : null;
 
       batch.push({
         auth: key,
         name: parsed.name,
-        elo: eloProxy,
-        peak_elo: eloProxy,
+        elo,
+        peak_elo: peakElo,
         stars,
-        owned_effects: getUnlockedEffectIds(stars, fullUnlock),
-        equipped_effect: typeof parsed.goalEffect === "number" ? parsed.goalEffect : null,
-        clan_tag: parsed.clan || null,
+        owned_effects: [],
+        equipped_effect: eqEff,
+        clan_tag: (wpItem && wpItem.cosmetics && wpItem.cosmetics.clanTag) || null,
         primary_pos: card.primaryPos,
         top_style: card.topStyle,
         card_ovr: card.ovr,
@@ -10057,35 +5449,41 @@ async function syncMatchToWeb(evalData, matchTime) {
     let report = ev.report || {};
     let updated = getStats(auth);
     let pos = inferPosFromDepth(report.meanPosition, ev.teamId);
-    if (updated) {
-      updated.lastPos = pos;
-      delete updated.auth;
-      localStorage.setItem(auth, JSON.stringify(updated));
-    }
-    let stars = Math.max(0, Math.round((updated && updated.points) || ev.finalPoints || 0));
-    let eloAfter = Math.max(100, 1200 + stars);
-    let eloBefore = Math.max(100, eloAfter - Math.round(ev.pointsEarned || 0));
+    let eloAfter = Number.isFinite(ev.eloAfter) ? ev.eloAfter : getPlayerElo(updated);
+    let eloDelta = Number.isFinite(ev.eloDelta) ? ev.eloDelta : Math.round(ev.pointsEarned || 0);
+    let eloBefore = Number.isFinite(ev.eloBefore) ? ev.eloBefore : Math.max(0, eloAfter - eloDelta);
+    let peakElo = Math.max(eloAfter, Number.isFinite(updated && updated.peakElo) ? Math.round(updated.peakElo) : eloAfter);
+    let stars = Math.max(0, Math.round((updated && updated.points) || 0));
     let avgRating = updated && updated.ratingGames > 0
       ? Number((updated.ratingSum / updated.ratingGames).toFixed(1))
       : Number(ev.matchRating.toFixed(1));
     let card = computeCardSnapshot(updated || {}, pos);
-    let fullUnlock = isSuperAdminPlayer(null, auth);
+    let wpItem = webProfileByAuth.get(auth);
+    let eqEff = wpItem && wpItem.cosmetics && typeof wpItem.cosmetics.goalEffectId === "number" ? wpItem.cosmetics.goalEffectId : null;
 
     return {
       auth,
       name: report.name || (updated && updated.name) || auth,
       team: ev.teamId,
-      clan: (updated && updated.clan) || null,
+      clan: (wpItem && wpItem.cosmetics && wpItem.cosmetics.clanTag) || null,
+      isEligible: ev.isEligible !== false,
+      hasCleanSheet: Boolean(
+        (ev.teamId === 1 ? evalData.blueGoals === 0 : evalData.redGoals === 0) &&
+        ((evalData.gkAuths && evalData.gkAuths[ev.teamId] === auth) ||
+          (evalData.cbAuths && evalData.cbAuths[ev.teamId] === auth))
+      ),
       eloBefore,
-      eloDelta: Math.round(ev.pointsEarned || 0),
+      eloDelta,
       eloAfter,
+      fastestShot: playerFastestShotByAuth[auth] || 0,
+      longestGoal: playerLongestGoalByAuth[auth] || 0,
       position: pos,
       mainZone: pos === "GK" ? "Vòng cấm nhà" : pos === "CB" || pos === "CDM" ? "Sân nhà" : pos === "ST" || pos === "CF" ? "Sân khách" : "Giữa sân",
       playstyle: card.topStyle,
       rating: Number(ev.matchRating.toFixed(1)),
-      starsEarned: Math.round(ev.pointsEarned || 0),
+      starsEarned: eloDelta,
       totalStars: stars,
-      peakElo: eloAfter,
+      peakElo,
       games5v5: Math.max(0, Math.round((updated && updated.games) || 0)),
       wins: Math.max(0, Math.round((updated && updated.wins) || 0)),
       goals: Math.max(0, Math.round((updated && updated.goals) || 0)),
@@ -10094,8 +5492,8 @@ async function syncMatchToWeb(evalData, matchTime) {
       motms: Math.max(0, Math.round((updated && updated.motms) || 0)),
       winstreak: Math.max(0, Math.round((updated && updated.winstreak) || 0)),
       avgRating,
-      ownedEffects: getUnlockedEffectIds(stars, fullUnlock),
-      equippedEffect: updated && typeof updated.goalEffect === "number" ? updated.goalEffect : null,
+      ownedEffects: [],
+      equippedEffect: eqEff,
       card,
       stats: {
         goals: report.goals || 0,
@@ -10103,7 +5501,9 @@ async function syncMatchToWeb(evalData, matchTime) {
         preAssists: 0,
         passes: report.passes || 0,
         progressivePasses: report.progressivePasses || 0,
+        shotsOnTarget: report.shotsOnTarget || 0,
         stoppedShots: report.stoppedShots || 0,
+        ownGoals: report.ownGoals || 0,
         interceptions: 0,
         clearances: report.clearances || 0,
         touches: report.touches || 0,
@@ -10113,7 +5513,9 @@ async function syncMatchToWeb(evalData, matchTime) {
     };
   });
 
-  await postToWebApi("/api/matches/sync", {
+  const matchUid = `${Date.now()}_${prevScore}_${(stadium && stadium.name) || "5v5"}`;
+  const syncRes = await postToWebApi("/api/matches/sync", {
+    matchUid,
     timestamp: new Date().toISOString(),
     stadium: (stadium && stadium.name) || "5v5",
     score: prevScore,
@@ -10123,10 +5525,79 @@ async function syncMatchToWeb(evalData, matchTime) {
     teamClans: evalData.teamClans || {},
     teamAvgElos: { 1: getTeamAvgStars(1), 2: getTeamAvgStars(2) },
     xg: teamStats.xg || [0, 0],
+    fastestShot: matchFastestShot,
+    longestGoal: matchLongestGoal,
     motmAuth: evalData.motmAuth || null,
     players: enrichedPlayers,
   });
-  await syncClansToWeb();
+
+  if (evalData && evalData.players) {
+    const coinsByAuth = (syncRes && syncRes.coinsAwardedByAuth) || {};
+    const rewardsByAuth = (syncRes && syncRes.rewardsByAuth) || {};
+    for (const p of room.getPlayerList()) {
+      const a = getAuth(p.id);
+      const ev = a ? evalData.players[a] : null;
+      if (!ev) continue;
+      const rw = rewardsByAuth[a];
+      if (rw && Number.isFinite(rw.level)) {
+        const wpUp = webProfileByAuth.get(a);
+        if (wpUp) wpUp.level = rw.level;
+      }
+      const earned = rw ? rw.coins : (coinsByAuth[a] || 0);
+      const rewardParts = [];
+      if (earned > 0) rewardParts.push(`+${earned} Xu 🪙`);
+      if (rw && rw.xp > 0) rewardParts.push(`+${rw.xp} XP${rw.clanBoost ? " ⚡CLB" : ""} (Lv.${rw.level})`);
+      const rewardPart = rewardParts.length > 0 ? ` | ${rewardParts.join(" · ")}` : "";
+      room.sendAnnouncement(
+        `📊 ${ev.matchRating.toFixed(1)}/10${ev.bonusLabel} | ${ev.performanceMsg} | ${ev.eloAfter} ELO${rewardPart}`,
+        p.id,
+        ev.msgColor,
+        "bold",
+        1
+      );
+    }
+  }
+  if (syncRes && Array.isArray(syncRes.clanAnnouncements)) {
+    for (const ann of syncRes.clanAnnouncements) {
+      if (ann && ann.msg) {
+        room.sendAnnouncement(ann.msg, null, ann.color || 0x34D399, ann.style || "bold", ann.sound || 2);
+      }
+    }
+  }
+
+  const replayBuf = pendingMatchReplay;
+  pendingMatchReplay = null;
+  if (syncRes && syncRes.ok && replayBuf && typeof fetch === "function") {
+    let upTimer = null;
+    try {
+      const payload = typeof Buffer !== "undefined" ? Buffer.from(replayBuf) : replayBuf;
+      const upOpts = {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "x-sync-key": SYNC_API_KEY,
+          "x-match-uid": matchUid,
+        },
+        body: payload,
+      };
+      if (typeof AbortController !== "undefined") {
+        const upCtrl = new AbortController();
+        upTimer = setTimeout(() => upCtrl.abort(), 15000);
+        upOpts.signal = upCtrl.signal;
+      }
+      const upRes = await fetch(`${WEB_API_URL}/api/replays/upload`, upOpts);
+      if (upRes.ok) {
+        room.sendAnnouncement(`📺 Replay trận 5v5 đã lưu lên Web: ${WEB_SITE_URL}/replays?mode=futsal`, null, 0x00FFFF, "small-bold", 0);
+      } else {
+        const errBody = await upRes.text().catch(() => "");
+        console.error(`[Replay Upload] HTTP ${upRes.status}: ${errBody.slice(0, 200)}`);
+      }
+    } catch (e) {
+      console.error("[Replay Upload] Lỗi gửi replay:", e && e.message ? e.message : e);
+    } finally {
+      if (upTimer) clearTimeout(upTimer);
+    }
+  }
   await syncRoomStatusToWeb(true);
 }
 
@@ -10137,8 +5608,7 @@ if (typeof global !== "undefined") {
 if (WEB_API_URL && SYNC_API_KEY && typeof process !== "undefined") {
   setTimeout(() => {
     syncRoomStatusToWeb(true);
-    syncClansToWeb();
-    syncAllPlayersToWeb();
+    if (SYNC_ALL_ON_BOOT) syncAllPlayersToWeb();
   }, 5000);
   setInterval(() => {
     syncRoomStatusToWeb(false);

@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto Room (RANK &amp; CLAN) — Esports Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b1116;
+            --panel: #121a21;
+            --well: #0e151b;
+            --head: #18232d;
+            --row-hover: #17232e;
+            --btn: #18222c;
+            --btn-hover: #21303d;
+            --btn-active: #1a3759;
+            --border: #243342;
+            --border-bright: #364e66;
+            --hax-red: #e5534b;
+            --hax-blue: #4d94ff;
+            --pitch: #66cc75;
+            --gold: #f2c94c;
+            --text: #f3f7fa;
+            --text-sub: #c3d1dc;
+            --text-dim: #8da3b4;
+            --cmd-text: #7cc4ff;
+            --cmd-bg: #091017;
+            --cmd-border: #2a4663;
+            --font-display: 'Chakra Petch', 'Be Vietnam Pro', sans-serif;
+            --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            color-scheme: dark;
+            scrollbar-color: var(--border-bright) var(--bg);
+        }
+
+        ::selection {
+            background: rgba(77, 148, 255, 0.3);
+            color: var(--text);
+        }
+
+        body {
+            min-height: 100vh;
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(ellipse 80% 45% at 50% 0%, rgba(77, 148, 255, 0.12), transparent 70%),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 720' preserveAspectRatio='xMidYMid slice'%3E%3Cpath d='M60 50H1140V670H60ZM600 50V670M60 210H180V510H60M1140 210H1020V510H1140M180 270A90 90 0 0 1 180 450M1020 270A90 90 0 0 0 1020 450M705 360A105 105 0 1 1 495 360A105 105 0 1 1 705 360' fill='none' stroke='%23234730' stroke-width='2'/%3E%3C/svg%3E");
+            background-attachment: fixed;
+            background-size: cover;
+            color: var(--text);
+            font-family: var(--font-sans);
+            font-size: 0.95rem;
+            line-height: 1.65;
+            padding: 28px 16px 48px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--hax-blue);
+            outline-offset: 2px;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 980px;
+            margin: 0 auto;
+            background: var(--panel);
+            border: 1px solid var(--border-bright);
+            border-radius: 4px;
+            padding: 26px 28px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.52);
+        }
+
+        /* Esports Broadcast Header */
+        .page-header {
+            padding-bottom: 18px;
+            margin-bottom: 18px;
+            position: relative;
+        }
+
+        .page-header::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--hax-red) 0%, var(--hax-red) 49.5%, var(--hax-blue) 50.5%, var(--hax-blue) 100%);
+        }
+
+        .header-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px 20px;
+        }
+
+        .brand-lockup {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-crest {
+            width: 44px;
+            height: 32px;
+            flex-shrink: 0;
+        }
+
+        .page-header h1 {
+            font-family: var(--font-display);
+            font-size: 1.95rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            line-height: 1.15;
+            color: var(--text);
+            text-transform: uppercase;
+        }
+
+        .hud-specs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .hud-chip {
+            font-family: var(--font-display);
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 3px;
+            background: var(--well);
+            border: 1px solid var(--border);
+            color: var(--text-sub);
+            white-space: nowrap;
+        }
+
+        .hud-chip.vs {
+            border-color: var(--border-bright);
+            color: var(--text);
+        }
+
+        .page-lead {
+            margin-top: 10px;
+            color: var(--text-sub);
+            font-size: 0.92rem;
+            max-width: 70ch;
+        }
+
+        .header-tip {
+            margin-top: 6px;
+            font-size: 0.84rem;
+            color: var(--text-dim);
+        }
+
+        /* Esports HUD Tab Switcher */
+        .tabs-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .tab-btn {
+            background: var(--btn);
+            border: 1px solid var(--border);
+            border-bottom: 2px solid var(--border);
+            border-radius: 3px;
+            color: var(--text-sub);
+            font-family: var(--font-display);
+            font-size: 0.94rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            padding: 10px 16px;
+            cursor: pointer;
+            transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+        }
+
+        .tab-btn:hover {
+            background: var(--btn-hover);
+            border-color: var(--border-bright);
+            color: var(--text);
+        }
+
+        .tab-btn[aria-selected="true"] {
+            background: var(--btn-active);
+            border-color: var(--hax-blue);
+            border-bottom-color: var(--hax-blue);
+            color: #ffffff;
+        }
+
+        .tab-panel[hidden] {
+            display: none;
+        }
+
+        /* Headings & Copy */
+        h2 {
+            font-family: var(--font-display);
+            font-size: 1.32rem;
+            font-weight: 700;
+            letter-spacing: 0.015em;
+            text-transform: uppercase;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        h3 {
+            font-family: var(--font-display);
+            font-size: 1.04rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin: 26px 0 10px;
+        }
+
+        p {
+            max-width: 68ch;
+            color: var(--text-sub);
+        }
+
+        strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        /* Notices (full 1px border, sharp 3px corner) */
+        .notice {
+            background: var(--well);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 14px 16px;
+            margin: 14px 0 20px;
+        }
+
+        .notice.gold {
+            border-color: rgba(242, 201, 76, 0.42);
+            background: rgba(242, 201, 76, 0.04);
+        }
+
+        .notice-title {
+            font-family: var(--font-display);
+            font-size: 0.94rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .notice p, .notice ul {
+            font-size: 0.9rem;
+            color: var(--text-sub);
+            max-width: 68ch;
+        }
+
+        .notice ul {
+            padding-left: 18px;
+            margin-top: 6px;
+        }
+
+        .notice li {
+            margin-bottom: 5px;
+        }
+
+        .spec-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 12px;
+            margin: 12px 0 22px;
+        }
+
+        .spec-item {
+            background: var(--well);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 14px 16px;
+        }
+
+        .spec-label {
+            font-family: var(--font-display);
+            font-size: 0.88rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            color: var(--text);
+            margin-bottom: 5px;
+        }
+
+        .spec-value {
+            font-size: 0.9rem;
+            color: var(--text-sub);
+        }
+
+        /* Scoreboard-grade Tables */
+        .table-wrap {
+            overflow-x: auto;
+            margin: 10px 0 22px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            background: var(--well);
+            overflow: hidden;
+            font-variant-numeric: tabular-nums;
+        }
+
+        th, td {
+            padding: 11px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+            vertical-align: top;
+            color: var(--text-sub);
+        }
+
+        td strong {
+            color: var(--text);
+        }
+
+        th {
+            background: var(--head);
+            color: var(--text);
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 0.82rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background: var(--row-hover);
+        }
+
+        /* Inline code & copyable commands */
+        code {
+            font-family: var(--font-mono);
+            font-size: 0.83rem;
+            background: var(--panel);
+            color: var(--text);
+            padding: 2px 6px;
+            border-radius: 3px;
+            border: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .cmd {
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            font-weight: 600;
+            background: var(--cmd-bg);
+            color: var(--cmd-text);
+            border: 1px solid var(--cmd-border);
+            border-radius: 3px;
+            padding: 3px 8px;
+            cursor: pointer;
+            display: inline-block;
+            white-space: nowrap;
+            transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+        }
+
+        .cmd:hover {
+            background: var(--btn-active);
+            border-color: var(--hax-blue);
+            color: #ffffff;
+        }
+
+        .cmd.copied {
+            background: rgba(102, 204, 117, 0.16);
+            border-color: var(--pitch);
+            color: var(--pitch);
+        }
+
+        .alias-line {
+            display: block;
+            margin-top: 5px;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 3px;
+            font-family: var(--font-display);
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            border: 1px solid var(--border);
+            background: var(--btn);
+            color: var(--text-sub);
+            white-space: nowrap;
+        }
+
+        .tag.gold {
+            color: var(--gold);
+            border-color: rgba(242, 201, 76, 0.42);
+            background: rgba(242, 201, 76, 0.1);
+        }
+
+        .tag.blue {
+            color: var(--cmd-text);
+            border-color: rgba(77, 148, 255, 0.45);
+            background: rgba(77, 148, 255, 0.12);
+        }
+
+        .tag.red {
+            color: #ff8e88;
+            border-color: rgba(229, 83, 75, 0.45);
+            background: rgba(229, 83, 75, 0.12);
+        }
+
+        .num-pos { color: var(--pitch); font-weight: 600; white-space: nowrap; }
+        .num-gold { color: var(--gold); font-weight: 600; white-space: nowrap; }
+        .num-neg { color: var(--hax-red); font-weight: 600; white-space: nowrap; }
+
+        /* In-game Chat Feed Samples */
+        .chat-sample-list {
+            display: grid;
+            gap: 10px;
+            margin: 12px 0 22px;
+        }
+
+        .chat-sample {
+            background: var(--well);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 12px 14px;
+        }
+
+        .chat-sample-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 0.84rem;
+            color: var(--text-sub);
+        }
+
+        .chat-line {
+            background: #080d12;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 8px 12px;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            font-size: 0.9rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .chat-badge {
+            font-weight: 700;
+            font-size: 0.84rem;
+        }
+
+        .chat-nick {
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        footer {
+            margin-top: 30px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 6px 16px;
+            color: var(--text-dim);
+            font-size: 0.82rem;
+        }
+
+        @media (max-width: 640px) {
+            body { padding: 14px 10px 30px; }
+            .container { padding: 18px 14px; }
+            .page-header h1 { font-size: 1.4rem; }
+            .tab-btn { padding: 8px 11px; font-size: 0.82rem; }
+            th, td { padding: 9px 10px; font-size: 0.84rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="page-header">
+        <div class="header-row">
+            <div class="brand-lockup">
+                <!-- Haxball Red vs Blue disc emblem -->
+                <svg class="brand-crest" viewBox="0 0 44 32" aria-hidden="true">
+                    <rect x="1" y="1" width="42" height="30" rx="3" fill="#0e151b" stroke="#364e66" stroke-width="1.5" />
+                    <line x1="22" y1="2" x2="22" y2="30" stroke="#243342" stroke-width="1.5" />
+                    <circle cx="12" cy="16" r="6" fill="#e5534b" stroke="#091017" stroke-width="1.5" />
+                    <circle cx="32" cy="16" r="6" fill="#4d94ff" stroke="#091017" stroke-width="1.5" />
+                    <circle cx="22" cy="16" r="3.5" fill="#f3f7fa" stroke="#091017" stroke-width="1.2" />
+                </svg>
+                <h1>Auto Room (Rank &amp; Clan) | Lỏ Nhất VN</h1>
+            </div>
+            <div class="hud-specs">
+                <span class="hud-chip vs">5v5 · 3v3 · 1v1</span>
+                <span class="hud-chip">10+ Cấp Clan</span>
+                <span class="hud-chip">30 Hiệu Ứng</span>
+            </div>
+        </div>
+        <p class="page-lead">Bảng tra cứu lệnh Clan, Custom Role, Hiệu ứng bàn thắng và cách tính PTS / Sao trong phòng.</p>
+        <div class="header-tip">Bấm vào từng ô lệnh để copy nhanh · Lệnh <code>!clan</code> dùng được cả tiếng Việt (có/không dấu) và tiếng Anh.</div>
+    </header>
+
+    <nav class="tabs-nav" role="tablist" aria-label="Danh mục hướng dẫn">
+        <button type="button" class="tab-btn" role="tab" id="btn-clan" aria-controls="tab-clan" aria-selected="true" data-tab="tab-clan">Hệ Thống Clan</button>
+        <button type="button" class="tab-btn" role="tab" id="btn-role" aria-controls="tab-role" aria-selected="false" data-tab="tab-role">Role &amp; Rank</button>
+        <button type="button" class="tab-btn" role="tab" id="btn-effects" aria-controls="tab-effects" aria-selected="false" data-tab="tab-effects">Hiệu Ứng Bàn Thắng</button>
+        <button type="button" class="tab-btn" role="tab" id="btn-tips" aria-controls="tab-tips" aria-selected="false" data-tab="tab-tips">PTS, Sao &amp; Luật Phòng</button>
+    </nav>
+
+    <!-- ================= TAB 1: CLAN ================= -->
+    <section id="tab-clan" class="tab-panel" role="tabpanel" aria-labelledby="btn-clan">
+        <h2>Lệnh &amp; quy định Clan</h2>
+        <p>Gõ <code>!clan</code> kèm từ khóa tiếng Việt hoặc tiếng Anh đều được. Khi tag tên người chơi thì dùng <code>@Tên</code>, tên có dấu cách thay bằng <code>_</code> cũng nhận.</p>
+
+        <div class="notice gold">
+            <div class="notice-title">Lập Clan mới</div>
+            <p>Gõ <button type="button" class="cmd" data-copy="!clan tao ">!clan tao &lt;Tag&gt; &lt;Tên&gt;</button> (Tag 1–3 ký tự, tên 1–25 ký tự, mỗi người 1 lần/ngày). Có từ <strong class="num-gold">80★ trở lên</strong> là tạo thẳng luôn không cần đợi duyệt; dưới 80★ thì đơn gửi lên Admin duyệt.</p>
+        </div>
+
+        <div class="spec-grid">
+            <div class="spec-item">
+                <div class="spec-label">Giữ Clan &amp; Ngủ đông</div>
+                <div class="spec-value">Clan cần ít nhất <strong>5 người</strong>. Thiếu người sẽ đếm ngược tự giải tán: <code>&lt;= 1 TV</code> (3 ngày), <code>&lt;= 3 TV</code> (5 ngày), <code>&lt;= 4 TV</code> (7 ngày). Rời Clan phải đợi <strong>24 giờ</strong> mới lập hoặc vào Clan mới; Clan ngủ đông <strong>&gt;= 30 ngày</strong> Admin có thể thu hồi Tag.</div>
+            </div>
+            <div class="spec-item">
+                <div class="spec-label">Clan War, H2H &amp; Elo</div>
+                <div class="spec-value">Áp dụng ở map <code>5v5</code> (gồm luân lưu từ <code>5v5</code>) từ <strong>8 người (4v4)</strong> trở lên; cùng 1 Clan đá nội bộ không tính.<br>• <strong>Clan vs Clan</strong>: cả 2 Clan phải có <strong>&gt;= 5 TV tổng</strong> và mỗi bên có <strong>&gt;= 3 người cùng Clan ra sân</strong> (thiếu 5 TV tổng chỉ tính Giao hữu, không tính Elo).<br>• <strong>Clan vs Mix</strong>: 1 bên ra sân đủ <strong>5 người cùng Clan</strong> đấu đội Mix (mốc 1200 Elo).<br>• Tuyên chiến (<button type="button" class="cmd" data-copy="!clan tuyenchien ">!clan tuyenchien</button>) tính <strong>x2 Elo</strong>; tự lưu H2H &amp; chuỗi thắng; thắng Clan War cộng <strong class="num-pos">+1★</strong>, trần <strong class="num-gold">+4★</strong>.</div>
+            </div>
+        </div>
+
+        <h3>Level Clan &amp; đặc quyền mở khóa</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 14%;">Cấp</th>
+                        <th style="width: 18%;">EXP cần</th>
+                        <th style="width: 16%;">Tối đa TV</th>
+                        <th>Đặc quyền mở khóa</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Level 1</td><td>0</td><td>10 người</td><td>Tag <code>[TAG]</code>, Clan War tính Elo (khi đủ 5 TV), tối đa 1 kẻ thù.</td></tr>
+                    <tr><td>Level 2</td><td>300</td><td>14 người</td><td>Mở lời chào riêng cho thành viên khi vào phòng (<code>!clan motd</code>).</td></tr>
+                    <tr><td>Level 3</td><td>800</td><td>18 người</td><td>Mở đổi màu chat Clan (<code>!clan doimau</code>).</td></tr>
+                    <tr><td>Level 4</td><td>1.600</td><td>22 người</td><td>Mở đổi icon trước Tag (<code>!clan doiicon</code>).</td></tr>
+                    <tr><td>Level 5</td><td>2.800</td><td>26 người</td><td>Mở áo đấu Clan (<code>!clan ao</code>) tự mặc khi ra sân 5v5, tự chống trùng màu.</td></tr>
+                    <tr><td>Level 6</td><td>4.500</td><td>30 người</td><td>Mở tự duyệt tuyển theo mốc sao (<code>!clan tuyen</code>).</td></tr>
+                    <tr><td>Level 7</td><td>6.500</td><td>34 người</td><td>Mở khung Tag đặc biệt (<code>!clan khung</code>) &amp; tăng tối đa 2 kẻ thù.</td></tr>
+                    <tr><td>Level 8</td><td>9.000</td><td>38 người</td><td>Mở hiệu ứng bàn thắng riêng cho cả Clan trong trận 5v5 (<code>!clan hieuung</code>).</td></tr>
+                    <tr><td>Level 9</td><td>12.000</td><td>42 người</td><td>Tăng tối đa <strong>3 kẻ thù</strong> &amp; gắn huy hiệu cấp trên BXH.</td></tr>
+                    <tr><td>Level 10+</td><td>16.000+</td><td>50 người</td><td>Clan Huyền Thoại, vinh danh đầu trận khi full 5 &amp; tăng cấp vô hạn mỗi <strong>+5.000 EXP</strong>.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>1. Lệnh chung</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 36%;">Lệnh</th>
+                        <th>Tác dụng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan danhsach">!clan danhsach [trang]</button>
+                            <span class="alias-line">Hoặc: <code>ds</code>, <code>bxh</code>, <code>list</code></span>
+                        </td>
+                        <td>Xem bảng xếp hạng Clan toàn phòng theo Level và Elo (8 Clan/trang).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan thongtin ">!clan thongtin &lt;Tag&gt;</button>
+                            <span class="alias-line">Hoặc: <code>tt</code>, <code>xem</code>, <code>info</code></span>
+                        </td>
+                        <td>Xem chi tiết Clan: Leader, EXP, Elo, số trận thắng/thua, cúp, kẻ thù.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan top">!clan top [Tag]</button>
+                            <span class="alias-line">Hoặc: <code>bxhclan</code></span>
+                        </td>
+                        <td>Xem Top 5 thành viên cống hiến EXP nhiều nhất trong Clan.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan capdo">!clan capdo</button>
+                            <span class="alias-line">Hoặc: <code>lv</code>, <code>levels</code></span>
+                        </td>
+                        <td>Xem lộ trình EXP, số thành viên và đặc quyền từng Level Clan.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan h2h ">!clan h2h &lt;Tag1&gt; [Tag2]</button>
+                            <span class="alias-line">Hoặc: <code>doidau</code>, <code>lichsu</code></span>
+                        </td>
+                        <td>Xem lịch sử đối đầu Clan War giữa 2 Clan (nhập 1 Tag để so với Clan mình).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan thanhvien">!clan thanhvien [Tag] [trang]</button>
+                            <span class="alias-line">Hoặc: <code>tv</code>, <code>members</code></span>
+                        </td>
+                        <td>Xem danh sách thành viên kèm chức vụ (15 người/trang).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan tao ">!clan tao &lt;Tag&gt; &lt;Tên&gt;</button>
+                            <span class="alias-line">Hoặc: <code>lap</code>, <code>dexuat</code>, <code>propose</code></span>
+                        </td>
+                        <td>Tạo Clan mới (đủ 80★ tự tạo luôn, dưới 80★ chờ Admin duyệt).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan vao ">!clan vao &lt;Tag&gt;</button>
+                            <span class="alias-line">Hoặc: <code>thamgia</code>, <code>join</code></span>
+                        </td>
+                        <td>Gửi đơn xin vào Clan.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan huy">!clan huy [Tag]</button>
+                            <span class="alias-line">Hoặc: <code>huydon</code>, <code>cancel</code></span>
+                        </td>
+                        <td>Rút lại đơn xin vào Clan khi chưa được duyệt.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan roi">!clan roi</button>
+                            <span class="alias-line">Hoặc: <code>thoat</code>, <code>leave</code></span>
+                        </td>
+                        <td>Rời Clan hiện tại (Leader là người cuối cùng rời sẽ tự giải tán Clan).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan batmau">!clan batmau</button>
+                            <span class="alias-line">Hoặc: <code>tatmau</code>, <code>togglecolor</code></span>
+                        </td>
+                        <td>Bật hoặc tắt màu chữ theo Clan khi chat.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>2. Lệnh quản lý thành viên</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 36%;">Lệnh</th>
+                        <th style="width: 18%;">Ai dùng</th>
+                        <th>Tác dụng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan don">!clan don [trang]</button>
+                            <span class="alias-line">Hoặc: <code>yeucau</code>, <code>requests</code></span>
+                        </td>
+                        <td><span class="tag">Leader / Phó</span></td>
+                        <td>Xem danh sách người đang xin vào Clan (8 đơn/trang).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan nhan @">!clan nhan @Tên</button>
+                            <span class="alias-line">Hoặc: <code>dongy</code>, <code>accept</code></span>
+                        </td>
+                        <td><span class="tag">Leader / Phó</span></td>
+                        <td>Duyệt người xin vào Clan.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan tuchoi @">!clan tuchoi @Tên</button>
+                            <span class="alias-line">Hoặc: <code>decline</code>, <code>deny</code></span>
+                        </td>
+                        <td><span class="tag">Leader / Phó</span></td>
+                        <td>Từ chối đơn xin vào Clan.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan duoi @">!clan duoi @Tên</button>
+                            <span class="alias-line">Hoặc: <code>kich</code>, <code>kick</code></span>
+                        </td>
+                        <td><span class="tag">Leader / Phó</span></td>
+                        <td>Đuổi thành viên khỏi Clan (Phó không đuổi được Phó khác).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan lenpho @">!clan lenpho @Tên</button>
+                            <span class="alias-line">Hoặc: <code>thangchuc</code>, <code>promote</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span></td>
+                        <td>Đưa thành viên lên làm Phó Leader.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan hachuc @">!clan hachuc @Tên</button>
+                            <span class="alias-line">Hoặc: <code>bopho</code>, <code>demote</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span></td>
+                        <td>Hạ Phó Leader xuống thành viên thường.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan chuyenquyen @">!clan chuyenquyen @Tên</button>
+                            <span class="alias-line">Hoặc: <code>nhuong</code>, <code>transfer</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span></td>
+                        <td>Nhường quyền Leader cho người khác.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan giaitan xacnhan">!clan giaitan xacnhan</button>
+                            <span class="alias-line">Hoặc: <code>disband confirm</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span></td>
+                        <td>Giải tán Clan (cần thêm <code>xacnhan</code> hoặc <code>confirm</code> nếu còn &gt; 1 người).</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>3. Kẻ thù &amp; tùy chỉnh Clan (theo Level &amp; &gt;= 5 thành viên)</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 36%;">Lệnh</th>
+                        <th style="width: 18%;">Ai dùng</th>
+                        <th>Tác dụng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan kethu">!clan kethu</button>
+                            <span class="alias-line">Hoặc: <code>doithu</code>, <code>rivals</code></span>
+                        </td>
+                        <td><span class="tag">Thành viên</span></td>
+                        <td>Xem danh sách kẻ thù và chiến thư đang chờ nhận.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan tuyenchien ">!clan tuyenchien &lt;Tag&gt;</button>
+                            <span class="alias-line">Hoặc: <code>thachdau</code>, <code>rival</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span></td>
+                        <td>Gửi hoặc chấp nhận chiến thư kẻ thù (x2 Elo; tối đa 1 / 2 / 3 ở Lv.1 / Lv.7 / Lv.9).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan huychien ">!clan huychien &lt;Tag&gt;</button>
+                            <span class="alias-line">Hoặc: <code>hoabinh</code>, <code>unrival</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span></td>
+                        <td>Gỡ trạng thái kẻ thù giữa hai Clan.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan motd ">!clan motd &lt;nội dung|xoa&gt;</button>
+                            <span class="alias-line">Hoặc: <code>loichao</code>, <code>thongbao</code></span>
+                        </td>
+                        <td><span class="tag">Leader / Phó</span><br><span class="tag blue">Lv.2+</span></td>
+                        <td>Đặt lời chào tự hiện cho thành viên Clan khi vào phòng (tối đa 140 ký tự).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan doimau ">!clan doimau &lt;HEX&gt;</button>
+                            <span class="alias-line">Hoặc: <code>mau</code>, <code>setcolor</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span><br><span class="tag blue">Lv.3+</span></td>
+                        <td>Đổi màu chat chung của Clan (VD: <code>FF0000</code>).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan doiicon ">!clan doiicon &lt;Emoji|xoa&gt;</button>
+                            <span class="alias-line">Hoặc: <code>icon</code>, <code>seticon</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span><br><span class="tag blue">Lv.4+</span></td>
+                        <td>Đổi icon trước Tag Clan (gõ <code>!clan doiicon xoa</code> để bỏ).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan ao ">!clan ao &lt;góc&gt; &lt;chữ&gt; &lt;màu1&gt; [màu2]</button>
+                            <span class="alias-line">Hoặc: <code>aodau</code>, <code>kit</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span><br><span class="tag blue">Lv.5+</span></td>
+                        <td>Cài áo đấu riêng cho Clan (tự mặc khi &gt;= 3 TV ra sân map 5v5; gõ <code>xoa</code> để gỡ).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan tuyen ">!clan tuyen &lt;Sao|off&gt;</button>
+                            <span class="alias-line">Hoặc: <code>tutuyen</code>, <code>recruit</code></span>
+                        </td>
+                        <td><span class="tag">Leader / Phó</span><br><span class="tag blue">Lv.6+</span></td>
+                        <td>Tự duyệt thành viên mới nếu đạt đủ mốc Sao yêu cầu (<code>off</code> để duyệt tay).</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan khung ">!clan khung &lt;1-5&gt;</button>
+                            <span class="alias-line">Hoặc: <code>ngoac</code>, <code>frame</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span><br><span class="tag blue">Lv.7+</span></td>
+                        <td>Đổi khung Tag khi chat &amp; BXH: <code>1 [TAG]</code>, <code>2 【TAG】</code>, <code>3 『TAG』</code>, <code>4 ⟨TAG⟩</code>, <code>5 «TAG»</code>.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan hieuung ">!clan hieuung &lt;ID|random|off&gt;</button>
+                            <span class="alias-line">Hoặc: <code>effect</code>, <code>seteffect</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span><br><span class="tag blue">Lv.8+</span></td>
+                        <td>Đặt hiệu ứng bàn thắng dùng chung cho cả Clan trong trận 5v5.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan doiten ">!clan doiten &lt;Tên mới&gt;</button>
+                            <span class="alias-line">Hoặc: <code>ten</code>, <code>rename</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span></td>
+                        <td>Đổi tên đầy đủ của Clan.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button type="button" class="cmd" data-copy="!clan doitag ">!clan doitag &lt;Tag mới&gt;</button>
+                            <span class="alias-line">Hoặc: <code>tag</code>, <code>retag</code></span>
+                        </td>
+                        <td><span class="tag gold">Leader</span></td>
+                        <td>Đổi Tag viết tắt 1–3 ký tự của Clan.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ================= TAB 2: ROLE ================= -->
+    <section id="tab-role" class="tab-panel" role="tabpanel" aria-labelledby="btn-role" hidden>
+        <h2>Rank theo Sao &amp; Custom Role</h2>
+        <p>Đủ mốc Sao sẽ tự lên Rank mới trước tên khi chat và mở thêm quyền đổi màu, kiểu chữ hoặc tên Role riêng.</p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 24%;">Rank</th>
+                        <th style="width: 16%;">Mốc Sao</th>
+                        <th style="width: 16%;">Màu gốc</th>
+                        <th>Mở khóa thêm</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>🥉 Rookie</td><td>0 – 49★</td><td><code>#AAAAAA</code></td><td>Role cơ bản; mở dần 4 hiệu ứng Tân Thủ từ mốc 5★.</td></tr>
+                    <tr><td>🥈 Semi-Pro</td><td>50 – 99★</td><td><code>#FFFFFF</code></td><td>Được tự chọn hiệu ứng Phổ Thông qua <button type="button" class="cmd" data-copy="!seteffect ">!seteffect</button>.</td></tr>
+                    <tr><td>🥇 Pro</td><td>100 – 149★</td><td><code>#FFD700</code></td><td>Mở thêm nhóm hiệu ứng Cao Thủ.</td></tr>
+                    <tr><td>💎 Superstar</td><td>150 – 299★</td><td><code>#00FFFF</code></td><td>Đổi màu chữ bằng HEX: <button type="button" class="cmd" data-copy="!role ">!role &lt;HEX&gt;</button> hoặc <button type="button" class="cmd" data-copy="!role random">!role random</button>.</td></tr>
+                    <tr><td>🌟 Master</td><td>300 – 499★</td><td><code>#FF00FF</code></td><td>Đổi kiểu chữ: <button type="button" class="cmd" data-copy="!role style ">!role style &lt;kiểu&gt;</button> (<code>bold</code>, <code>italic</code>, <code>small</code>, <code>small-bold</code>, <code>small-italic</code>, <code>normal</code>).</td></tr>
+                    <tr><td>🏆 Champion</td><td>500 – 999★</td><td><code>#FF0000</code></td><td>Tự đặt tên Role tối đa <strong>10 ký tự</strong>: <button type="button" class="cmd" data-copy="!role ">!role [HEX] &lt;Tên&gt;</button>.</td></tr>
+                    <tr><td>👑 Legend</td><td>&gt;= 1.000★</td><td><code>#FF4500</code></td><td>Tên Role mở rộng lên tối đa <strong>15 ký tự</strong>.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>Ví dụ hiển thị trong khung chat game</h3>
+        <div class="chat-sample-list">
+            <div class="chat-sample">
+                <div class="chat-sample-meta">
+                    <span>Đổi màu chữ (&gt;= 150★)</span>
+                    <button type="button" class="cmd" data-copy="!role 00FFFF">!role 00FFFF</button>
+                </div>
+                <div class="chat-line">
+                    <span class="chat-badge" style="color: #00FFFF;">[💎 Superstar | 180★]</span>
+                    <span class="chat-nick">tunaz:</span>
+                    <span style="color: #00FFFF;">ae đá hay quá</span>
+                </div>
+            </div>
+
+            <div class="chat-sample">
+                <div class="chat-sample-meta">
+                    <span>Đổi kiểu chữ (&gt;= 300★) — dùng được cả <code>!role kieu</code></span>
+                    <button type="button" class="cmd" data-copy="!role style small-bold">!role style small-bold</button>
+                </div>
+                <div class="chat-line">
+                    <span class="chat-badge" style="color: #FF66FF;">[🌟 Master | 340★]</span>
+                    <span class="chat-nick">mtir:</span>
+                    <span style="color: #f3f7fa; font-weight: 700; font-size: 0.82rem;">chuyền gắt thật</span>
+                </div>
+            </div>
+
+            <div class="chat-sample">
+                <div class="chat-sample-meta">
+                    <span>Đặt tên Role 10 ký tự (&gt;= 500★)</span>
+                    <button type="button" class="cmd" data-copy="!role FF4D88 Sat Thu">!role FF4D88 Sat Thu</button>
+                </div>
+                <div class="chat-line">
+                    <span class="chat-badge" style="color: #FF4D88;">[Sat Thu | 540★]</span>
+                    <span class="chat-nick">July:</span>
+                    <span style="color: #FF4D88;">góc chết rồi</span>
+                </div>
+            </div>
+
+            <div class="chat-sample">
+                <div class="chat-sample-meta">
+                    <span>Đặt tên Role 15 ký tự (&gt;= 1.000★)</span>
+                    <button type="button" class="cmd" data-copy="!role F2C94C Huyen Thoai VN">!role F2C94C Huyen Thoai VN</button>
+                </div>
+                <div class="chat-line">
+                    <span class="chat-badge" style="color: #F2C94C;">[Huyen Thoai VN | 1050★]</span>
+                    <span class="chat-nick">chip:</span>
+                    <span style="color: #F2C94C; font-weight: 700;">ggwp ae</span>
+                </div>
+            </div>
+        </div>
+
+        <h3>Xóa cài đặt Role</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 36%;">Lệnh</th>
+                        <th>Tác dụng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td><button type="button" class="cmd" data-copy="!role clear name">!role clear name</button> <span class="alias-line">Hoặc: <code>!role xoa ten</code></span></td><td>Bỏ tên tự đặt, quay về tên Rank gốc.</td></tr>
+                    <tr><td><button type="button" class="cmd" data-copy="!role clear color">!role clear color</button> <span class="alias-line">Hoặc: <code>!role xoa mau</code></span></td><td>Bỏ màu tự chọn, quay về màu Rank gốc.</td></tr>
+                    <tr><td><button type="button" class="cmd" data-copy="!role clear style">!role clear style</button> <span class="alias-line">Hoặc: <code>!role xoa kieu</code></span></td><td>Bỏ kiểu chữ riêng, quay về chữ mặc định.</td></tr>
+                    <tr><td><button type="button" class="cmd" data-copy="!role clear all">!role clear all</button> <span class="alias-line">Hoặc: <code>!role xoa all</code></span></td><td>Reset toàn bộ tên, màu và kiểu chữ.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ================= TAB 3: EFFECTS ================= -->
+    <section id="tab-effects" class="tab-panel" role="tabpanel" aria-labelledby="btn-effects" hidden>
+        <h2>Hiệu ứng ăn mừng bàn thắng</h2>
+        <p>Người mới có sẵn 4 hiệu ứng Tân Thủ mở dần từ 5★. Từ 50★ trở lên mở khóa thêm 30 hiệu ứng chính qua 5 bậc sao.</p>
+
+        <div class="notice">
+            <div class="notice-title">Lệnh dùng hiệu ứng</div>
+            <ul>
+                <li><button type="button" class="cmd" data-copy="!effects">!effects</button> — Xem danh sách hiệu ứng nào đã mở, hiệu ứng nào còn khóa (ai cũng xem được).</li>
+                <li><button type="button" class="cmd" data-copy="!seteffect ">!seteffect &lt;ID 0-29&gt;</button> — Chọn 1 hiệu ứng trong các bậc đã mở (từ <strong>50★</strong>).</li>
+                <li><button type="button" class="cmd" data-copy="!seteffect random">!seteffect random</button> — Mỗi bàn quay ngẫu nhiên 1 hiệu ứng bạn đã mở. Nếu bị tụt sao xuống dưới mốc, game tự quay trong phần còn đủ điều kiện.</li>
+            </ul>
+        </div>
+
+        <h3>Hiệu ứng Tân Thủ (tự mở theo sao, không cần chỉnh)</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 18%;">Mốc Sao</th>
+                        <th style="width: 28%;">Tên hiệu ứng</th>
+                        <th>Cách hiển thị</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td class="num-gold">5★</td><td>Tia Sáng Tân Thủ</td><td>Icon ⚽ và 6 tia sáng vàng/trắng bắn nhẹ quanh người ghi bàn.</td></tr>
+                    <tr><td class="num-gold">15★</td><td>Pháo Giấy Nhẹ</td><td>Icon 🎉 và 8 hạt màu tung lên phía trên.</td></tr>
+                    <tr><td class="num-gold">25★</td><td>Nhảy Mừng Mini</td><td>Icon ⚡, phình to nhẹ 1.35x trong 0.6s kèm 6 tia xanh.</td></tr>
+                    <tr><td class="num-gold">35★</td><td>Vòng Sáng Đội Bóng</td><td>Icon ✨ và 10 điểm sáng theo màu đội Red/Blue tỏa vòng tròn.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>30 Hiệu ứng chính theo 5 bậc sao (ID 0 – 29)</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 18%;">Bậc &amp; Mốc Sao</th>
+                        <th style="width: 8%;">ID</th>
+                        <th style="width: 28%;">Tên hiệu ứng</th>
+                        <th>Cách hiển thị</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- 50★ -->
+                    <tr><td rowspan="7"><span class="tag">Phổ Thông</span><br><strong class="num-gold">50★</strong> (7 cái)</td><td><code>11</code></td><td>Phi Lôi Thần Thuật</td><td>Nháy giật liên tục quanh vị trí đứng sau khi ghi bàn.</td></tr>
+                    <tr><td><code>16</code></td><td>Người Khổng Lồ Đồng Loạt</td><td>Tất cả cầu thủ trên sân biến to trong 2.8s.</td></tr>
+                    <tr><td><code>17</code></td><td>Avatar Vui Nhộn</td><td>Đội ghi bàn nhảy icon ngầu, đội thủ nhảy icon troll.</td></tr>
+                    <tr><td><code>18</code></td><td>Sàn Trượt Băng Nghệ Thuật</td><td>Mọi cầu thủ mang icon ⛸️ và trượt tán loạn quanh sân.</td></tr>
+                    <tr><td><code>24</code></td><td>Mưa Bong Bóng Bay</td><td>30 bong bóng màu nhạt bay ngược từ dưới lên.</td></tr>
+                    <tr><td><code>25</code></td><td>Cơn Mưa Tiền Vàng</td><td>30 đồng xu vàng rơi từ trên xuống quanh bạn.</td></tr>
+                    <tr><td><code>27</code></td><td>Lá Rơi Mùa Thu</td><td>30 chiếc lá sắc thu bay nghiêng từ trên xuống.</td></tr>
+
+                    <!-- 100★ -->
+                    <tr><td rowspan="6"><span class="tag blue">Cao Thủ</span><br><strong class="num-gold">100★</strong> (6 cái)</td><td><code>0</code></td><td>Hào Quang Super Saiyan</td><td>Nhấp nháy kích thước kèm 7 đốm lửa vàng bốc lên liên tục.</td></tr>
+                    <tr><td><code>1</code></td><td>Động Đất Kinh Hoàng</td><td>Biến to 2.5x và hất rung toàn bộ người khác trên sân.</td></tr>
+                    <tr><td><code>2</code></td><td>Vũ Điệu Chiến Thắng</td><td>Đồng đội bị kéo lại xoay thành vòng tròn quanh người ghi bàn.</td></tr>
+                    <tr><td><code>7</code></td><td>Pháo Sáng Di Động</td><td>Bắn pháo sáng nhiều màu chạy bám theo hướng di chuyển.</td></tr>
+                    <tr><td><code>21</code></td><td>Pháo Hoa Đồng Đội</td><td>Cả đội cùng bắn pháo hoa 360° ngay tại chỗ đứng.</td></tr>
+                    <tr><td><code>26</code></td><td>Sóng Âm Lan Tỏa</td><td>2 vòng sóng theo màu đội lan tròn ra xung quanh.</td></tr>
+
+                    <!-- 200★ -->
+                    <tr><td rowspan="7"><span class="tag blue">Siêu Sao</span><br><strong class="num-gold">200★</strong> (7 cái)</td><td><code>3</code></td><td>Sàn Nhảy Disco</td><td>Bóng đổi 7 màu liên tục và bắn tia sáng ra mọi hướng.</td></tr>
+                    <tr><td><code>4</code></td><td>Thần La Thiên Chinh</td><td>Bung vòng 30 hạt hất văng đối thủ ra xa.</td></tr>
+                    <tr><td><code>6</code></td><td>Mảnh Vỡ Hỗn Độn</td><td>Bắn 30 mảnh từ bóng, cầu thủ chạm trúng mảnh sẽ đá văng đi.</td></tr>
+                    <tr><td><code>8</code></td><td>Cơn Mưa Đạn Xuyên Thấu</td><td>Xả liên thanh 30 viên đạn màu theo hướng bạn chạy.</td></tr>
+                    <tr><td><code>19</code></td><td>Trái Tim Lãng Mạn</td><td>Xếp hình trái tim 22 hạt nổi lên kèm tim nhỏ bay thêm.</td></tr>
+                    <tr><td><code>20</code></td><td>Khắc Chữ EZ Siêu Ngầu</td><td>Xếp 24 hạt thành chữ EZ màu đội trôi lên trên.</td></tr>
+                    <tr><td><code>28</code></td><td>Khiên Bảo Vệ</td><td>2 vòng khiên xanh xoay ngược chiều bám quanh người.</td></tr>
+
+                    <!-- 350★ -->
+                    <tr><td rowspan="6"><span class="tag red">Sử Thi</span><br><strong class="num-gold">350★</strong> (6 cái)</td><td><code>5</code></td><td>Khung Thành Bùng Nổ</td><td>Nổ 30 tia lửa ngay vạch gôn và đẩy văng người đứng gần.</td></tr>
+                    <tr><td><code>9</code></td><td>Siêu Hố Đen Vũ Trụ</td><td>Xoáy 30 hạt hút đối thủ vào tâm rồi bật tung ra ngoài.</td></tr>
+                    <tr><td><code>10</code></td><td>Dải Ngân Hà Hoàng Kim</td><td>3 vòng vệ tinh vàng-cam-trắng quay lệch tốc độ quanh người.</td></tr>
+                    <tr><td><code>12</code></td><td>Bom Hạt Nhân (Nuke)</td><td>Đếm ngược 3-2-1 rồi nổ tung 30 hạt đẩy bay cả sân.</td></tr>
+                    <tr><td><code>13</code></td><td>Mưa Sao Băng Chói Lòa</td><td>Sao băng cam rơi xiên liên tục từ mép trên xuống.</td></tr>
+                    <tr><td><code>14</code></td><td>Bão Cuồng Phong Càn Quét</td><td>Lốc xoáy 3 tầng cuốn và xoay đối thủ lại gần.</td></tr>
+
+                    <!-- 500★ -->
+                    <tr><td rowspan="4"><span class="tag gold">Huyền Thoại</span><br><strong class="num-gold">500★</strong> (4 cái)</td><td><code>15</code></td><td>Rainbow Kit (Cầu Vồng)</td><td>Áo đội đổi màu cầu vồng liên tục kèm vòng hào quang 8 hạt.</td></tr>
+                    <tr><td><code>22</code></td><td>Siêu Tân Tinh (Supernova)</td><td>Hút cả sân về tâm gôn rồi nổ 3 lớp 30 hạt cực mạnh.</td></tr>
+                    <tr><td><code>23</code></td><td>Long Thần Giáng Thế</td><td>Rồng 30 đốt uốn lượn từ gôn lao ra sân, hất văng đối thủ.</td></tr>
+                    <tr><td><code>29</code></td><td>Ngôi Sao Ma Thuật</td><td>Ngôi sao 5 cánh 30 hạt xoay phình to kèm 2 đợt sóng đẩy.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ================= TAB 4: PTS, STARS & RULES ================= -->
+    <section id="tab-tips" class="tab-panel" role="tabpanel" aria-labelledby="btn-tips" hidden>
+        <h2>Cách tính điểm PTS, Sao &amp; luật phòng</h2>
+        <p><strong>PTS</strong> chấm trong từng trận để tìm MOTM và tính mức sao cộng/trừ cuối trận. <strong>Sao (★)</strong> cộng dồn vào nick để lên Rank, mở Role, mở Hiệu ứng và tự lập Clan.</p>
+
+        <h3>1. Điểm phong độ trong trận (Core 8 — thang 3.0–10.0)</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 44%;">Tình huống</th>
+                        <th style="width: 18%;">Điểm</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Điểm nền trận đấu</td><td><code>5.6</code></td><td>Thắng <code>+0.4</code>, thua <code>-0.3</code> (theo thời gian đá); kẹp trong khoảng <strong>3.0 – 10.0</strong>.</td></tr>
+                    <tr><td>Bàn thắng / Kiến tạo / xG</td><td class="num-pos">+1.15 / +0.75 / +0.45&times;xG</td><td>xG tính trực tiếp theo mô hình <code>hbra-xg-1</code>; cửa sổ assist 8s.</td></tr>
+                    <tr><td>Chuyền / Chuyền tiến</td><td class="num-pos">+0.025 / +0.10</td><td>Trần chống farm: tối đa <code>16</code> chuyền và <code>6</code> chuyền tiến.</td></tr>
+                    <tr><td>Cản phá / Cứu thua xG / Phá bóng</td><td class="num-pos">+0.32 / +1.35&times;xG / +0.10</td><td>Gồm cả chắn thân (30Hz); trần <code>6</code> cản phá, <code>5</code> phá bóng.</td></tr>
+                    <tr><td>Thưởng giữ lưới chung</td><td class="num-pos">+0.65 / +0.25</td><td>Thủng <code>0</code> hoặc <code>1</code> bàn — không đoán vị trí, tính theo cản phá &amp; phá bóng thực tế.</td></tr>
+                    <tr><td>Luân lưu (Penalty)</td><td class="num-pos">+0.35 / +0.9</td><td>Sút vào <code>+0.35</code>, cản phá <code>+0.9</code>, sút hỏng <code>-0.45</code>.</td></tr>
+                    <tr><td>Phản lưới / Lỗi dẫn bàn thua</td><td class="num-neg">-1.2 / -0.8</td><td>Không phạt khi vừa cứu thua hoặc phá bóng giải nguy.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>2. Cộng &amp; trừ Sao sau mỗi trận</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 34%;">Trường hợp</th>
+                        <th style="width: 18%;">Sao nhận</th>
+                        <th>Điều kiện</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Thắng trận bình thường</td><td class="num-pos">+1★</td><td>Tất cả người đủ điều kiện bên đội thắng.</td></tr>
+                    <tr><td>Thắng trận hay</td><td class="num-pos">+2★</td><td>Thay mức +1★ cơ bản nếu đạt từ <strong>7.8 / 10</strong> trở lên.</td></tr>
+                    <tr><td>MOTM bên thắng</td><td class="num-pos">+1★</td><td>Người có PTS cao nhất trận.</td></tr>
+                    <tr><td>Thắng Clan War</td><td class="num-pos">+1★</td><td>Trận có tính Elo Clan.</td></tr>
+                    <tr><td>Mốc chuỗi thắng (3, 6, 9...)</td><td class="num-pos">+1★</td><td>Cộng ở các mốc bội số của 3.</td></tr>
+                    <tr><td>Phá chuỗi Truy Nã</td><td class="num-pos">+1★</td><td>Thắng đội có người đang giữ chuỗi từ <strong>4 trận</strong> trở lên.</td></tr>
+                    <tr><td><strong>Trần Sao mỗi trận thắng</strong></td><td class="num-gold">+3★ / +4★</td><td>Tối đa <strong>+3★</strong> trận thường, tối đa <strong>+4★</strong> trận Clan War.</td></tr>
+                    <tr><td>Thua trận</td><td class="num-neg">-1★ / -2★</td><td>Đạt <strong>&gt;= 6.0 / 10</strong> trừ <code>-1★</code>; dưới <code>6.0</code> trừ <code>-2★</code>.</td></tr>
+                    <tr><td>Miễn trừ khi thua</td><td><code>0★</code></td><td>Đạt <strong>MOTM đội thua</strong> hoặc vào sân muộn (&lt; 60s ở trận &gt;= 2 phút).</td></tr>
+                    <tr><td>Đầu hàng giữa trận</td><td class="num-neg">-1★ ➔ -3★</td><td>Đội vote thua: <code>-2★</code>. Đội trưởng tự đầu hàng: Đội trưởng <code>-3★</code>, đồng đội <code>-1★</code>.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>3. Đua Top &amp; luật chung trong phòng</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 34%;">Mục</th>
+                        <th>Quy định</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Top Ngày (chốt 23:59)</td><td>MVP ngày: <strong class="num-gold">+10★</strong>. Top 1 / 2 / 3 từng hạng mục: <strong class="num-pos">+5 / +3 / +1★</strong>. Tối đa <strong class="num-gold">15★/ngày</strong>.</td></tr>
+                    <tr><td>Mùa giải Tháng</td><td>BXH tháng reset về 0 mỗi đầu tháng để newbie đua công bằng (gõ <button type="button" class="cmd" data-copy="!rank">!rank</button>; gõ <button type="button" class="cmd" data-copy="!rank all">!rank all</button> xem toàn thời gian). <strong>Sao cá nhân &amp; Elo Clan giữ nguyên vĩnh viễn.</strong> Top 3 MVP tháng nhận thưởng cộng thêm <strong class="num-gold">+30 / +20 / +10★</strong> &amp; huy chương.</td></tr>
+                    <tr><td>Đổi phe sau trận</td><td>Sau mỗi trận, đội vừa thắng tự động đổi phe (Red ↔ Blue) trước khi sang trận mới.</td></tr>
+                    <tr><td>Chat Team</td><td>Dùng <button type="button" class="cmd" data-copy="!t ">!t &lt;tin nhắn&gt;</button> để nhắn riêng cho đồng đội cùng team (Đỏ / Xanh / Khán giả).</td></tr>
+                    <tr><td>Cooldown rời Clan</td><td>Sau khi rời hoặc giải tán Clan, cần đợi đủ <strong>24 giờ</strong> mới lập hoặc vào Clan mới.</td></tr>
+                    <tr><td>AFK &amp; Spec</td><td>Bật <button type="button" class="cmd" data-copy="!afk">!afk</button> xong phải đợi đủ <strong>1 phút</strong> mới tắt được. Lệnh <button type="button" class="cmd" data-copy="!spec">!spec</button> có cooldown <strong>60 giây</strong>. Khi trận <code>5v5</code> / <code>penalty</code> đang đá, cầu thủ trên sân không được tự <code>!afk</code> hoặc <code>!spec</code>.</td></tr>
+                    <tr><td>Reset cảnh cáo</td><td>Điểm cảnh cáo (rời trận, chửi bậy...) tự xóa sau <strong>24 giờ</strong> kể từ lần bị phạt gần nhất.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer>
+        <span>Auto Room (RANK &amp; CLAN) | Lỏ Nhất VN</span>
+        <span>Số liệu khớp theo bot hiện tại của phòng</span>
+    </footer>
+</div>
+
+<script>
+    const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+    const tabPanels = Array.from(document.querySelectorAll('.tab-panel'));
+
+    function activateTab(tabId) {
+        tabButtons.forEach(btn => {
+            const isTarget = btn.dataset.tab === tabId;
+            btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+            btn.tabIndex = isTarget ? 0 : -1;
+        });
+        tabPanels.forEach(panel => {
+            panel.hidden = panel.id !== tabId;
+        });
+    }
+
+    tabButtons.forEach((btn, idx) => {
+        btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+        btn.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                const next = e.key === 'ArrowRight'
+                    ? (idx + 1) % tabButtons.length
+                    : (idx - 1 + tabButtons.length) % tabButtons.length;
+                tabButtons[next].focus();
+                activateTab(tabButtons[next].dataset.tab);
+            }
+        });
+    });
+
+    activateTab('tab-clan');
+
+    document.querySelectorAll('.cmd[data-copy]').forEach(btn => {
+        const originalText = btn.textContent;
+        let resetTimer = null;
+        btn.addEventListener('click', () => {
+            const text = btn.dataset.copy;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).catch(() => {});
+            }
+            btn.classList.add('copied');
+            btn.textContent = 'Đã chép';
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(() => {
+                btn.classList.remove('copied');
+                btn.textContent = originalText;
+            }, 900);
+        });
+    });
+</script>
+
+</body>
+</html>
