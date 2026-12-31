@@ -39,7 +39,7 @@ console.log("==========================================");
 console.log("🔑 MẬT KHẨU ADMIN PHÒNG NÀY (!login): " + ROOM_ADMIN_PASSWORD);
 console.log("==========================================");
 const MODE = "pick";
-const ROOM_NAME = `⚽𝘼𝙪𝙩𝙤 𝙍𝙤𝙤𝙢 (RANK & CLAN) | LỎ NHẤT VN`;
+const ROOM_NAME = `⚪ 𝙃𝘼𝙓𝙇𝙊𝙍 5v5 | Futsal Lỏ`;
 const PUBLIC = true;
 const ACTIVITY_TIMEOUT = 10;
 const AFK_TIMEOUT = 10 * 60;
@@ -3440,7 +3440,7 @@ function updateGoalStats(team) {
   room.sendAnnouncement(`Khoảng cách: ${distance || "dưới 1"}m | Lực sút: ${speed} (m/s)`, null, 0x00FF00, "small", 0);
 }
 
-function evaluateMatch(matchTime) {
+function evaluateMatch(matchTime, switchedSidesAuths = null) {
   let scoreArray = prevScore.split("-");
   let redGoals = parseInt(scoreArray[0]);
   let blueGoals = parseInt(scoreArray[1]);
@@ -3488,7 +3488,14 @@ function evaluateMatch(matchTime) {
   for (let t = 1; t <= 2; t++) {
     const entries = Object.keys(game.teams[t].players);
     if (entries.length > 0) {
-      teamAvgElo[t] = entries.reduce((sum, a) => sum + getPlayerElo(getStats(a)), 0) / entries.length;
+      let wSum = 0;
+      let eloSum = 0;
+      for (const a of entries) {
+        const w = Math.max(1, (game.teams[t].players[a] && game.teams[t].players[a].playSeconds) || 1);
+        eloSum += getPlayerElo(getStats(a)) * w;
+        wSum += w;
+      }
+      teamAvgElo[t] = wSum > 0 ? eloSum / wSum : DEFAULT_ELO;
     }
   }
 
@@ -3521,7 +3528,9 @@ function evaluateMatch(matchTime) {
       let prevStreak = item.winstreak || 0;
       let matchRating = ratingsByAuth[auth].rating;
       let bonusLabel = ratingsByAuth[auth].bonusLabel;
-      let timePlayed = matchTime - (matchSubInTimes[auth] || 0);
+      let actualPlaySec = Math.max(0, Number(report.playSeconds) || 0);
+      let clockPlayed = Math.max(0, matchTime - (matchSubInTimes[auth] || 0));
+      let timePlayed = actualPlaySec > 0 ? Math.min(matchTime, actualPlaySec) : clockPlayed;
       let isLateSub = (timePlayed < 60 && matchTime >= 120);
       let hasDirectImpact = (report.goals > 0 || report.assists > 0 || report.stoppedShots > 0);
       let isEligible = !isRankedStadium || !isLateSub || hasDirectImpact || (report.touches >= 3);
@@ -3543,9 +3552,12 @@ function evaluateMatch(matchTime) {
         msgColor = 0xAAAAAA;
       } else {
         const isSurrenderLoser = surrenderedTeam === teamId && !isWin;
-        const timeRatio = (!isSurrenderLoser && matchTime > 0 && timePlayed < matchTime)
-          ? Math.max(0.1, Math.min(1.0, timePlayed / matchTime))
-          : 1.0;
+        const switchedSide = Boolean(switchedSidesAuths && switchedSidesAuths.has(auth));
+        let timeRatio = 1.0;
+        if (!isSurrenderLoser && matchTime > 0 && (isWin || isLateSub || switchedSide)) {
+          const rawRatio = timePlayed / matchTime;
+          timeRatio = rawRatio >= 0.9 ? 1.0 : Math.max(0.1, rawRatio);
+        }
         let rawDelta = Math.round(ELO_K * ((isWin ? 1 : 0) - expectedScore) * timeRatio);
 
         if (isWin) {
@@ -3938,6 +3950,12 @@ async function swapWinningTeamAfterMatch() {
 }
 
 async function endPenaltyShootout(winner) {
+  if (!isTakingPenalty) return;
+  if (timeouts.toTakePenalty) {
+    clearTimeout(timeouts.toTakePenalty);
+    delete timeouts.toTakePenalty;
+  }
+
   // 1. DỪNG TRẬN ĐẤU NGAY LẬP TỨC: Ngăn không cho bất kỳ cầu thủ nào bị spawn vào sân penalty
   room.stopGame();
   isPlaying = false;
@@ -3949,7 +3967,7 @@ async function endPenaltyShootout(winner) {
     };
   };
 
-  room.reorderPlayers(Object.values(captains), true);
+  room.reorderPlayers(Object.values(captains).filter(id => id && room.getPlayer(id)), true);
 
   // 3. Cập nhật người thắng chung cuộc và tổng kết trận đấu
   handlePostGame(winner);
@@ -4253,10 +4271,12 @@ function handlePostGame(winner) {
   }
 
   // Loại bỏ bản ghi trùng đội (nếu 1 auth nằm ở cả Red lẫn Blue khi đổi phe / thay người)
+  const switchedSidesAuths = new Set();
   const scoreEntry = (s) => (s.playSeconds || 0) * 10 + (s.goals || 0) * 500 + (s.assists || 0) * 300 + (s.stoppedShots || 0) * 200 + (s.touches || 0);
   const currentList = room.getPlayerList();
   for (const auth of Object.keys(game.teams[1].players)) {
     if (!game.teams[2].players[auth]) continue;
+    switchedSidesAuths.add(auth);
     const w1 = scoreEntry(game.teams[1].players[auth]);
     const w2 = scoreEntry(game.teams[2].players[auth]);
     if (w1 > w2) {
@@ -4291,7 +4311,9 @@ function handlePostGame(winner) {
       if (auth === gkAuth || auth === cbAuth) continue;
       if (stadium.name === "penalty") continue;
 
-      let timePlayed = matchTime - (matchSubInTimes[auth] || 0);
+      let actualPlaySec = Math.max(0, Number(pStats.playSeconds) || 0);
+      let clockPlayed = Math.max(0, matchTime - (matchSubInTimes[auth] || 0));
+      let timePlayed = actualPlaySec > 0 ? Math.min(matchTime, actualPlaySec) : clockPlayed;
       let isLateSub = (timePlayed < 60 && matchTime >= 120);
 
       // 🛡️ VÁ LỖI 1: KHÔNG XÓA CẦU THỦ ĐỘI THUA ĐỂ TRÁNH TRỐN PHẠT / GIỮ CHUỖI
@@ -4336,8 +4358,10 @@ function handlePostGame(winner) {
     if (isBalanced) {
       let evalTime = (game.penalty.results[0].length != 0)
         ? (60 * TIME_LIMIT + MAX_ADDED_TIME)
-        : (room.getScores() ? room.getScores().time : 0);
-      let matchEval = evaluateMatch(evalTime);
+        : (room.getScores()
+            ? room.getScores().time
+            : (stadium.name === "penalty" ? Math.max(60 * TIME_LIMIT, game.matchDuration || 0) : 0));
+      let matchEval = evaluateMatch(evalTime, switchedSidesAuths);
       reportStats(matchEval);
       saveStats(matchEval, evalTime);
 
@@ -4407,7 +4431,7 @@ room.onPlayerLeave = async function (player) {
     if (!skipWarn) {
       punishQuitGame(player, wasAfkKick ? "AFK trên sân" : "rời trận giữa chừng");
     }
-    await updateTeamPlayers();
+    if (!isTakingPenalty) await updateTeamPlayers();
   } else if (afkList.has(player.id)) {
     afkList.delete(player.id);
     if (timeouts.toQuitAfk && timeouts.toQuitAfk[player.id]) {
@@ -4452,16 +4476,38 @@ room.onPlayerLeave = async function (player) {
   }
   delete identities[player.id];
 
+  let isCaptainOf = (player.id == captains[1]) ? 1 : (player.id == captains[2]) ? 2 : 0;
+
   if (typeof isTakingPenalty !== "undefined" && isTakingPenalty) {
+    let leftPenaltyGroup = false;
+    let emptiedTeam = -1;
     for (let i = 0; i < 2; i++) {
       let index = game.penalty.groups[i].indexOf(player.id);
       if (index == -1) continue;
       game.penalty.groups[i].splice(index, 1);
+      leftPenaltyGroup = true;
       if (game.penalty.groups[i].length == 0) {
-        room.sendChat(`Toàn bộ cầu thủ sút luân lưu của ${TEAM_NAMES[i + 1]} đã rời phòng, ${TEAM_NAMES[i + 1]} đã bị xử thua`);
-        await endPenaltyShootout(2 - i);
-        break;
+        emptiedTeam = i;
       };
+      break;
+    };
+
+    if (isCaptainOf != 0) {
+      await updateCaptain(isCaptainOf);
+    };
+
+    if (emptiedTeam !== -1) {
+      room.sendChat(`Toàn bộ cầu thủ sút luân lưu của ${TEAM_NAMES[emptiedTeam + 1]} đã rời phòng, ${TEAM_NAMES[emptiedTeam + 1]} đã bị xử thua`);
+      await endPenaltyShootout(2 - emptiedTeam);
+      return;
+    };
+
+    if (leftPenaltyGroup && player.team != 0) {
+      if (timeouts.toTakePenalty) {
+        clearTimeout(timeouts.toTakePenalty);
+        delete timeouts.toTakePenalty;
+      }
+      takePenalty();
     };
   } else {
     switch (getNonAfkPlayers().length) {
@@ -4474,12 +4520,11 @@ room.onPlayerLeave = async function (player) {
       case 1:
         loadStadium("training");
     };
-  };
 
-  // A captain left, assign another one (LOGIC CHUẨN ROOM3.JS)
-  let isCaptainOf = (player.id == captains[1]) ? 1 : (player.id == captains[2]) ? 2 : 0;
-  if (isCaptainOf != 0) {
-    await updateCaptain(isCaptainOf);
+    // A captain left, assign another one (LOGIC CHUẨN ROOM3.JS)
+    if (isCaptainOf != 0) {
+      await updateCaptain(isCaptainOf);
+    };
   };
   checkAutoPick() || showSpecTable();
 };
@@ -4826,6 +4871,12 @@ room.onGameStart = function (byPlayer) {
   resizePlayers();
   if (isTakingPenalty) return;
   reset();
+  for (const pl of room.getPlayerList()) {
+    if (pl.id !== 0 && (pl.team === 1 || pl.team === 2)) {
+      const a = getAuth(pl.id);
+      if (a) matchSubInTimes[a] = 0;
+    }
+  }
   clearTimeout(timeouts.toPick);
   kitLockedByTeam = { 1: false, 2: false };
   if (rsGameState) {
@@ -5093,6 +5144,7 @@ const DEFAULT_ELO = 1200;
 const ELO_K = 32;
 var webProfileByAuth = new Map();
 var fetchingWebProfiles = new Set();
+var syncedLinkedAuths = new Set();
 var chatColorIdxByAuth = new Map();
 
 function getPlayerElo(item) {
@@ -5122,7 +5174,7 @@ async function fetchWebProfile(auth, player) {
       timer = setTimeout(() => controller.abort(), 6000);
       opts.signal = controller.signal;
     }
-    let res = await fetch(`${WEB_API_URL}/api/player-profile?auth=${encodeURIComponent(auth)}`, opts);
+    let res = await fetch(`${WEB_API_URL}/api/player-profile?auth=${encodeURIComponent(auth)}&name=${encodeURIComponent(player && player.name ? player.name : "")}`, opts);
     if (!res.ok) return null;
     let data = await res.json();
     data._fetchedAt = Date.now();
@@ -5135,6 +5187,16 @@ async function fetchWebProfile(auth, player) {
         delete st.auth;
         localStorage.setItem(auth, JSON.stringify(st));
         invalidatePlayerStatsCache();
+      }
+      if (!syncedLinkedAuths.has(auth)) {
+        postToWebApi("/api/players/sync", {
+          players: [buildFutsalPlayerSyncPayload(auth, st, player && player.name)],
+        }).then((syncRes) => {
+          if (syncRes && syncRes.ok) {
+            if (syncedLinkedAuths.size > 5000) syncedLinkedAuths.clear();
+            syncedLinkedAuths.add(auth);
+          }
+        });
       }
       if (player && room.getPlayer(player.id) && data.cosmetics && data.cosmetics.clanMotd && data.cosmetics.clanTag) {
         room.sendAnnouncement(
@@ -5196,7 +5258,12 @@ function linkFunc(value, player) {
     room.sendAnnouncement("❌ Chưa cấu hình kết nối Web API.", player.id, 0xFF4444, "bold", 1);
     return false;
   }
-  postToWebApi("/api/link", { auth, name: player.name, code }).then((res) => {
+  postToWebApi("/api/link", {
+    auth,
+    name: player.name,
+    code,
+    player: buildFutsalPlayerSyncPayload(auth, getStats(auth), player.name),
+  }).then((res) => {
     if (!room.getPlayer(player.id)) return;
     if (!res || !res.success) {
       room.sendAnnouncement("❌ Mã liên kết không đúng, đã hết hạn hoặc thiết bị đã gắn tài khoản khác.", player.id, 0xFF4444, "bold", 1);
@@ -5204,6 +5271,7 @@ function linkFunc(value, player) {
     }
     res._fetchedAt = Date.now();
     webProfileByAuth.set(auth, res);
+    syncedLinkedAuths.add(auth);
     room.sendAnnouncement(
       `✅ Liên kết thành công tài khoản Web "${res.username}"! Xu, Khung Avatar & Đồ Shop đã đồng bộ cho cả 6v6 và 5v5.`,
       player.id,
@@ -5357,12 +5425,21 @@ async function syncRoomStatusToWeb(force = false) {
   let stadiumName = (typeof stadium !== "undefined" && stadium && stadium.name) ? stadium.name : "5v5";
   let liveUrl = (typeof global !== "undefined" && global.LIVE_ROOM_URL) ? global.LIVE_ROOM_URL : null;
 
+  let redKit = (rsGameState && rsGameState.currentRedKit) || { name: "Đỏ", angle: 0, textColor: 0xffffff, colors: [0xe56e56] };
+  let blueKit = (rsGameState && rsGameState.currentBlueKit) || { name: "Xanh", angle: 0, textColor: 0xffffff, colors: [0x5689e5] };
+  let inPenalty = Boolean(typeof isTakingPenalty !== "undefined" && isTakingPenalty);
+  let shootoutRounds = inPenalty && game && game.penalty && game.penalty.results
+    ? { red: [...(game.penalty.results[0] || [])], blue: [...(game.penalty.results[1] || [])] }
+    : null;
+
   await postToWebApi("/api/room-status", {
     room_name: ROOM_NAME,
     room_url: liveUrl,
     mode: typeof MODE !== "undefined" ? MODE : "pick",
     stadium: stadiumName,
     is_playing: Boolean(scores),
+    is_penalty: inPenalty,
+    shootout_rounds: shootoutRounds,
     red_score: scores ? scores.red : 0,
     blue_score: scores ? scores.blue : 0,
     elapsed_seconds: scores ? Math.round(scores.time || 0) : 0,
@@ -5371,6 +5448,20 @@ async function syncRoomStatusToWeb(force = false) {
     afk_players: afkPlayers,
     red_avg_elo: getTeamAvgStars(1),
     blue_avg_elo: getTeamAvgStars(2),
+    teamsInfo: {
+      red: {
+        name: redKit.name || "Đỏ",
+        colors: Array.isArray(redKit.colors) && redKit.colors.length > 0 ? redKit.colors : [0xe56e56],
+        textColor: Number.isFinite(redKit.textColor) ? redKit.textColor : 0xffffff,
+        angle: Number.isFinite(redKit.angle) ? redKit.angle : 0,
+      },
+      blue: {
+        name: blueKit.name || "Xanh",
+        colors: Array.isArray(blueKit.colors) && blueKit.colors.length > 0 ? blueKit.colors : [0x5689e5],
+        textColor: Number.isFinite(blueKit.textColor) ? blueKit.textColor : 0xffffff,
+        angle: Number.isFinite(blueKit.angle) ? blueKit.angle : 0,
+      },
+    },
     roster: {
       red: redNames,
       blue: blueNames,
@@ -5378,6 +5469,46 @@ async function syncRoomStatusToWeb(force = false) {
       afk: afkNames,
     },
   });
+}
+
+function buildFutsalPlayerSyncPayload(auth, parsed, fallbackName) {
+  let elo = getPlayerElo(parsed);
+  let peakElo = Math.max(elo, Number.isFinite(parsed && parsed.peakElo) ? Math.round(parsed.peakElo) : elo);
+  let stars = Math.max(0, Math.round((parsed && parsed.points) || 0));
+  let avgRating = parsed && parsed.ratingGames > 0 ? Number((parsed.ratingSum / parsed.ratingGames).toFixed(1)) : 6.0;
+  let card = computeCardSnapshot(parsed || {});
+  let cs = card.stats;
+  let wpItem = webProfileByAuth.get(auth);
+  let eqEff = wpItem && wpItem.cosmetics && typeof wpItem.cosmetics.goalEffectId === "number" ? wpItem.cosmetics.goalEffectId : null;
+  let displayName = (parsed && typeof parsed.name === "string" && parsed.name.trim()) || fallbackName || auth;
+
+  return {
+    auth,
+    name: displayName,
+    elo,
+    peak_elo: peakElo,
+    stars,
+    owned_effects: [],
+    equipped_effect: eqEff,
+    clan_tag: (wpItem && wpItem.cosmetics && wpItem.cosmetics.clanTag) || null,
+    primary_pos: card.primaryPos,
+    top_style: card.topStyle,
+    card_ovr: card.ovr,
+    stat_sho: cs.SHO,
+    stat_pas: cs.PAS,
+    stat_act: cs.ACT,
+    stat_def: cs.DEF,
+    stat_imp: cs.IMP,
+    stat_clu: cs.CLU,
+    games_5v5: Math.max(0, Math.round((parsed && parsed.games) || 0)),
+    wins: Math.max(0, Math.round((parsed && parsed.wins) || 0)),
+    goals: Math.max(0, Math.round((parsed && parsed.goals) || 0)),
+    assists: Math.max(0, Math.round((parsed && parsed.assists) || 0)),
+    clean_sheets: Math.max(0, Math.round((parsed && parsed.cleansheets) || 0)),
+    motms: Math.max(0, Math.round((parsed && parsed.motms) || 0)),
+    winstreak: Math.max(0, Math.round(Math.max((parsed && parsed.winstreak) || 0, (parsed && parsed.maxWinstreak) || 0))),
+    avg_rating: avgRating,
+  };
 }
 
 async function syncAllPlayersToWeb() {
@@ -5398,42 +5529,7 @@ async function syncAllPlayersToWeb() {
       if (!raw || raw[0] !== "{") continue;
       let parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object" || typeof parsed.points !== "number" || typeof parsed.name !== "string" || !parsed.name) continue;
-      let elo = getPlayerElo(parsed);
-      let peakElo = Math.max(elo, Number.isFinite(parsed.peakElo) ? Math.round(parsed.peakElo) : elo);
-      let stars = Math.max(0, Math.round(parsed.points || 0));
-      let avgRating = parsed.ratingGames > 0 ? Number((parsed.ratingSum / parsed.ratingGames).toFixed(1)) : 6.0;
-      let card = computeCardSnapshot(parsed);
-      let cs = card.stats;
-      let wpItem = webProfileByAuth.get(key);
-      let eqEff = wpItem && wpItem.cosmetics && typeof wpItem.cosmetics.goalEffectId === "number" ? wpItem.cosmetics.goalEffectId : null;
-
-      batch.push({
-        auth: key,
-        name: parsed.name,
-        elo,
-        peak_elo: peakElo,
-        stars,
-        owned_effects: [],
-        equipped_effect: eqEff,
-        clan_tag: (wpItem && wpItem.cosmetics && wpItem.cosmetics.clanTag) || null,
-        primary_pos: card.primaryPos,
-        top_style: card.topStyle,
-        card_ovr: card.ovr,
-        stat_sho: cs.SHO,
-        stat_pas: cs.PAS,
-        stat_act: cs.ACT,
-        stat_def: cs.DEF,
-        stat_imp: cs.IMP,
-        stat_clu: cs.CLU,
-        games_5v5: Math.max(0, Math.round(parsed.games || 0)),
-        wins: Math.max(0, Math.round(parsed.wins || 0)),
-        goals: Math.max(0, Math.round(parsed.goals || 0)),
-        assists: Math.max(0, Math.round(parsed.assists || 0)),
-        clean_sheets: Math.max(0, Math.round(parsed.cleansheets || 0)),
-        motms: Math.max(0, Math.round(parsed.motms || 0)),
-        winstreak: Math.max(0, Math.round(parsed.winstreak || 0)),
-        avg_rating: avgRating,
-      });
+      batch.push(buildFutsalPlayerSyncPayload(key, parsed, parsed.name));
     } catch (_) {}
   }
 
@@ -5490,7 +5586,7 @@ async function syncMatchToWeb(evalData, matchTime) {
       assists: Math.max(0, Math.round((updated && updated.assists) || 0)),
       cleanSheets: Math.max(0, Math.round((updated && updated.cleansheets) || 0)),
       motms: Math.max(0, Math.round((updated && updated.motms) || 0)),
-      winstreak: Math.max(0, Math.round((updated && updated.winstreak) || 0)),
+      winstreak: Math.max(0, Math.round(Math.max((updated && updated.winstreak) || 0, (updated && updated.maxWinstreak) || 0))),
       avgRating,
       ownedEffects: [],
       equippedEffect: eqEff,
@@ -5514,6 +5610,30 @@ async function syncMatchToWeb(evalData, matchTime) {
   });
 
   const matchUid = `${Date.now()}_${prevScore}_${(stadium && stadium.name) || "5v5"}`;
+  const hasPenResults = Boolean(
+    game &&
+    game.penalty &&
+    Array.isArray(game.penalty.results) &&
+    ((game.penalty.results[0] && game.penalty.results[0].length > 0) ||
+      (game.penalty.results[1] && game.penalty.results[1].length > 0))
+  );
+  const isPenMatch = Boolean((stadium && stadium.name === "penalty") || hasPenResults);
+  const penRedScore = isPenMatch && game && game.penalty ? game.penalty.results[0].filter(Boolean).length : 0;
+  const penBlueScore = isPenMatch && game && game.penalty ? game.penalty.results[1].filter(Boolean).length : 0;
+  const [regRedScore, regBlueScore] = String(prevScore || "0-0").split("-").map((v) => parseInt(v, 10) || 0);
+  const penaltyPayload = isPenMatch
+    ? {
+        isPenalty: true,
+        regularTimeScore: { red: regRedScore, blue: regBlueScore },
+        shootoutScore: { red: penRedScore, blue: penBlueScore },
+        winner: prevWinner,
+        shootoutRounds: {
+          red: [...((game && game.penalty && game.penalty.results[0]) || [])],
+          blue: [...((game && game.penalty && game.penalty.results[1]) || [])],
+        },
+      }
+    : null;
+
   const syncRes = await postToWebApi("/api/matches/sync", {
     matchUid,
     timestamp: new Date().toISOString(),
@@ -5521,6 +5641,10 @@ async function syncMatchToWeb(evalData, matchTime) {
     score: prevScore,
     winner: prevWinner,
     matchTime: Math.round(matchTime || 0),
+    isPenalty: isPenMatch,
+    penRedScore,
+    penBlueScore,
+    penalty: penaltyPayload,
     isClanWar: Boolean(evalData.isClanWar),
     teamClans: evalData.teamClans || {},
     teamAvgElos: { 1: getTeamAvgStars(1), 2: getTeamAvgStars(2) },
@@ -5555,6 +5679,21 @@ async function syncMatchToWeb(evalData, matchTime) {
         "bold",
         1
       );
+    }
+    const eloEntries = Object.entries(evalData.players)
+      .filter(([, ev]) => ev && ev.eloDelta !== 0)
+      .map(([auth, ev]) => {
+        const name = (ev.report && ev.report.name) || (getStats(auth) && getStats(auth).name) || auth;
+        const sign = ev.eloDelta > 0 ? "+" : "";
+        return { teamId: ev.teamId, text: `${name} ${ev.eloBefore}→${ev.eloAfter}(${sign}${ev.eloDelta})` };
+      });
+    const redElo = eloEntries.filter(e => e.teamId === 1).map(e => e.text);
+    const blueElo = eloEntries.filter(e => e.teamId === 2).map(e => e.text);
+    const eloLines = [];
+    if (redElo.length > 0) eloLines.push(`📊 ELO 🔴 ${redElo.join(" · ")}`);
+    if (blueElo.length > 0) eloLines.push(`${eloLines.length === 0 ? "📊 ELO " : ""}🔵 ${blueElo.join(" · ")}`);
+    if (eloLines.length > 0) {
+      room.sendAnnouncement(eloLines.join("\n"), null, 0xD6CEDB, "small", 0);
     }
   }
   if (syncRes && Array.isArray(syncRes.clanAnnouncements)) {
