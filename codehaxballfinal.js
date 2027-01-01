@@ -1699,11 +1699,9 @@ const AUTO_BAN_DIRECT_SPACED_REGEXES = AUTO_BAN_DIRECT_SPACED.map(kw => new RegE
 const buildTargetMatcher = (list) => list.map(t => t.length <= 3 ? { re: new RegExp(`\\b${t}\\b`) } : { str: t });
 const buildInsultMatcher = (list) => list.map(ins => ins.includes(" ") ? { spacedStr: ins } : { re: new RegExp(`\\b${ins}\\b`), compactStr: ins.length >= 4 ? ins : null });
 const AUTO_BAN_TARGETS_NAME = buildTargetMatcher(AUTO_BAN_TARGETS);
-const AUTO_BAN_TARGETS_CHAT = buildTargetMatcher(AUTO_BAN_TARGETS.filter(t => t !== "vn"));
 const AUTO_BAN_INSULTS_NAME = buildInsultMatcher(AUTO_BAN_INSULTS);
-const AUTO_BAN_INSULTS_CHAT = buildInsultMatcher(AUTO_BAN_INSULTS.filter(ins => ins !== "cho"));
 
-function getAutoBanReason(text, isChat = false) {
+function getAutoBanReason(text) {
   const raw = (text || "").toLowerCase();
   const normalized = raw
     .normalize("NFD")
@@ -1712,29 +1710,27 @@ function getAutoBanReason(text, isChat = false) {
   const compact = normalized.replace(/[^a-z0-9]/g, "");
   const spaced = normalized.replace(/[^a-z0-9]+/g, " ").trim();
 
-  if (compact.includes("haxballapp")) {
-    return "Tên người chơi bị cấm (haxball.app)";
+  if (compact.includes("haxballapp") || compact.includes("haxballstore") || compact.includes("universalhax")) {
+    return "Tên người chơi bị cấm (haxball.app / haxball.store / universalhax)";
   }
 
   if (
     raw.includes("///") ||
     raw.includes("hồ chó") ||
     raw.includes("bác hồ chó") ||
-    (!isChat && /\bho cho\b/.test(spaced)) ||
+    /\bho cho\b/.test(spaced) ||
     AUTO_BAN_DIRECT_COMPACT.some(kw => compact.includes(kw)) ||
     AUTO_BAN_DIRECT_SPACED_REGEXES.some(re => re.test(spaced))
   ) {
     return "Tên người chơi vi phạm nội quy (xúc phạm lãnh tụ / Đảng / phản quốc)";
   }
 
-  const targets = isChat ? AUTO_BAN_TARGETS_CHAT : AUTO_BAN_TARGETS_NAME;
-  const hasTarget = targets.some(t =>
+  const hasTarget = AUTO_BAN_TARGETS_NAME.some(t =>
     t.re ? t.re.test(spaced) : (spaced.includes(t.str) || compact.includes(t.str))
   );
   if (!hasTarget) return null;
 
-  const insults = isChat ? AUTO_BAN_INSULTS_CHAT : AUTO_BAN_INSULTS_NAME;
-  const hasInsult = (isChat && (/(?:^|[\s,.\?!])chó(?=$|[\s,.\?!])/.test(raw) || /\b(con cho|thang cho)\b/.test(spaced))) || insults.some(ins =>
+  const hasInsult = AUTO_BAN_INSULTS_NAME.some(ins =>
     ins.spacedStr
       ? spaced.includes(ins.spacedStr)
       : (ins.re.test(spaced) || (ins.compactStr && compact.includes(ins.compactStr)))
@@ -3893,8 +3889,6 @@ function initiateChat(player) {
 async function startPenaltyShootout() {
   isTakingPenalty = true;
   syncRsPenaltyFlag();
-  const regReplay = stopRecordingIfActive();
-  if (regReplay) pendingMatchReplay = regReplay;
   prevScore = Array(2).fill(room.getScores().red).join("-");
 
   // FIX LỖI TÌM THỦ MÔN: Dùng Number.MAX_VALUE và -Number.MAX_VALUE
@@ -4700,17 +4694,6 @@ room.onPlayerChat = function (player, message) {
   let playerKey = getAuth(player.id) || getConn(player.id) || player.id;
 
   // =========================================================================
-  // 🛑 AUTO-BAN TIN NHẮN QUẢNG CÁO (haxball.app) / XÚC PHẠM LÃNH TỤ / PHẢN QUỐC
-  // =========================================================================
-  if (!SUPER_ADMIN_AUTHS.includes(getAuth(player.id)) && !message.toLowerCase().startsWith("!login ")) {
-    const chatBanReason = getAutoBanReason(message, true);
-    if (chatBanReason) {
-      ban(player.id, chatBanReason.replace("Tên người chơi", "Tin nhắn"), 0);
-      return false;
-    }
-  }
-
-  // =========================================================================
   // 🛑 BỘ LỌC TỪ NGỮ CHỬI BẬY & AUTO-MUTE
   // =========================================================================
   let containsBadWord = containsBadWords(message);
@@ -5007,11 +4990,13 @@ room.onGameStart = function (byPlayer) {
   clearAfkRecords();
   trackAfk();
   let players = getNonAfkPlayers();
-  if (isRecordingActive) stopRecordingIfActive();
-  if (!isTakingPenalty) pendingMatchReplay = null;
-  if (WEB_API_URL && SYNC_API_KEY && SAVE_RECORDINGS && stadium && stadium.name === "5v5" && players.length >= MIN_PLAYERS_FOR_STATS * 2) {
-    room.startRecording();
-    isRecordingActive = true;
+  if (!isTakingPenalty) {
+    if (isRecordingActive) stopRecordingIfActive();
+    pendingMatchReplay = null;
+    if (WEB_API_URL && SYNC_API_KEY && SAVE_RECORDINGS && stadium && stadium.name === "5v5" && players.length >= MIN_PLAYERS_FOR_STATS * 2) {
+      room.startRecording();
+      isRecordingActive = true;
+    }
   }
 
   if (players.some(p => p.team === 0)) {
@@ -5181,12 +5166,15 @@ async function fetchWebProfile(auth, player) {
     webProfileByAuth.set(auth, data);
     if (data && data.linked) {
       let st = getStats(auth);
-      if ((!st.games || st.games === 0) && Number.isFinite(data.futsalElo) && data.futsalElo > 0) {
-        st.elo = data.futsalElo;
-        st.peakElo = Math.max(data.futsalPeakElo || data.futsalElo, data.futsalElo);
-        delete st.auth;
-        localStorage.setItem(auth, JSON.stringify(st));
-        invalidatePlayerStatsCache();
+      if (Number.isFinite(data.futsalElo) && data.futsalElo > 0) {
+        const nextPeak = Math.max(st.peakElo || 0, data.futsalPeakElo || data.futsalElo, data.futsalElo);
+        if (st.elo !== data.futsalElo || st.peakElo !== nextPeak) {
+          st.elo = data.futsalElo;
+          st.peakElo = nextPeak;
+          delete st.auth;
+          localStorage.setItem(auth, JSON.stringify(st));
+          invalidatePlayerStatsCache();
+        }
       }
       if (!syncedLinkedAuths.has(auth)) {
         postToWebApi("/api/players/sync", {
@@ -5247,6 +5235,10 @@ async function fetchWebProfile(auth, player) {
 }
 
 function linkFunc(value, player) {
+  if (player.team !== 0) {
+    room.sendAnnouncement("❌ Vui lòng ra Spec (khán giả) trước khi dùng lệnh !link.", player.id, 0xFF4444, "bold", 1);
+    return false;
+  }
   let code = (value || "").trim();
   if (!/^\d{6}$/.test(code)) {
     room.sendAnnouncement("Cú pháp: !link <mã 6 số> (lấy mã trong tab Hồ Sơ trên Web HAXLOR).", player.id, 0xFF4444, "bold", 1);
@@ -5272,6 +5264,14 @@ function linkFunc(value, player) {
     res._fetchedAt = Date.now();
     webProfileByAuth.set(auth, res);
     syncedLinkedAuths.add(auth);
+    if (Number.isFinite(res.futsalElo) && res.futsalElo > 0) {
+      let st = getStats(auth);
+      st.elo = res.futsalElo;
+      st.peakElo = Math.max(st.peakElo || 0, res.futsalPeakElo || res.futsalElo, res.futsalElo);
+      delete st.auth;
+      localStorage.setItem(auth, JSON.stringify(st));
+      invalidatePlayerStatsCache();
+    }
     room.sendAnnouncement(
       `✅ Liên kết thành công tài khoản Web "${res.username}"! Xu, Khung Avatar & Đồ Shop đã đồng bộ cho cả 6v6 và 5v5.`,
       player.id,
@@ -5351,49 +5351,49 @@ function computeCardSnapshot(item, posOverride = null) {
   }
 
   const PRIOR_GAMES = 5;
-  const BASE = 58;
+  const BASE = 63;
   let denom = games + PRIOR_GAMES;
   let winRate = (wins + PRIOR_GAMES * 0.5) / denom;
   let smoothedRating = (ratingSum + PRIOR_GAMES * 6.0) / (ratingGames + PRIOR_GAMES);
-  let eloBonus = Math.max(-6, Math.min(14, (elo - 1200) / 35));
+  let eloBonus = Math.max(-6, Math.min(18, (elo - 1200) / 28));
 
   let hasShots = shotsOnTarget > 0;
   let hasPasses = passes > 0;
   let hasDefEvents = saves > 0 || clearances > 0;
   let hasTouches = touches > 0;
-  let defRoleBonus = (primaryPos === "GK" || primaryPos === "CB") ? 4 : primaryPos === "CDM" ? 2 : 0;
+  let defRoleBonus = (primaryPos === "GK" || primaryPos === "CB") ? 5 : primaryPos === "CDM" ? 3 : 0;
 
   let sho = clampCardStat(
     hasShots
-      ? BASE + (goals / denom) * 42 + (shotsOnTarget / denom) * 4.5
-      : BASE + (goals / denom) * 50
+      ? BASE + (goals / denom) * 44 + (shotsOnTarget / denom) * 5.0
+      : BASE + (goals / denom) * 52
   );
   let pas = clampCardStat(
     hasPasses
-      ? BASE + (assists / denom) * 38 + Math.min(18, (passes / denom) * 2.2) + (smoothedRating - 6.0) * 3.5
-      : BASE + (assists / denom) * 46 + (smoothedRating - 6.0) * 5
+      ? BASE + (assists / denom) * 40 + Math.min(20, (passes / denom) * 2.4) + (smoothedRating - 6.0) * 3.8
+      : BASE + (assists / denom) * 48 + (smoothedRating - 6.0) * 5.2
   );
   let act = clampCardStat(
     hasTouches
-      ? BASE + Math.min(34, (touches / denom) * 1.45) + (smoothedRating - 6.0) * 3.0
-      : BASE + Math.min(20, games * 0.4) + (smoothedRating - 6.0) * 5
+      ? BASE + Math.min(34, (touches / denom) * 1.55) + (smoothedRating - 6.0) * 3.2
+      : BASE + Math.min(20, games * 0.45) + (smoothedRating - 6.0) * 5
   );
   let def = clampCardStat(
     hasDefEvents
-      ? BASE + (saves / denom) * 13 + (clearances / denom) * 11 + (cs / denom) * 32 + defRoleBonus
-      : BASE + (cs / denom) * 48 + (defRoleBonus > 0 ? defRoleBonus * 2 : 0)
+      ? BASE + (saves / denom) * 14 + (clearances / denom) * 12 + (cs / denom) * 34 + defRoleBonus
+      : BASE + (cs / denom) * 50 + (defRoleBonus > 0 ? defRoleBonus * 2 : 0)
   );
-  let imp = clampCardStat(BASE + (smoothedRating - 6.0) * 7.5 + (motms / denom) * 36 + eloBonus);
-  let clu = clampCardStat(BASE + (winRate - 0.5) * 36 + Math.min(16, maxStreak * 2.4) + (motms / denom) * 24);
+  let imp = clampCardStat(BASE + (smoothedRating - 6.0) * 8.2 + (motms / denom) * 38 + eloBonus);
+  let clu = clampCardStat(BASE + (winRate - 0.5) * 38 + Math.min(17, maxStreak * 2.5) + (motms / denom) * 26);
 
   let ovr = clampCardStat(
     primaryPos === "GK" || primaryPos === "CB"
-      ? def * 0.34 + imp * 0.22 + pas * 0.14 + clu * 0.12 + act * 0.12 + sho * 0.06
+      ? def * 0.40 + imp * 0.22 + pas * 0.13 + clu * 0.12 + act * 0.10 + sho * 0.03
       : primaryPos === "CDM"
-        ? def * 0.24 + pas * 0.22 + imp * 0.20 + act * 0.14 + clu * 0.12 + sho * 0.08
+        ? def * 0.28 + pas * 0.24 + imp * 0.20 + act * 0.13 + clu * 0.11 + sho * 0.04
         : primaryPos === "ST" || primaryPos === "CF"
-          ? sho * 0.34 + imp * 0.22 + clu * 0.14 + pas * 0.14 + act * 0.11 + def * 0.05
-          : pas * 0.28 + imp * 0.22 + act * 0.16 + sho * 0.14 + clu * 0.12 + def * 0.08
+          ? sho * 0.40 + imp * 0.22 + clu * 0.14 + pas * 0.13 + act * 0.09 + def * 0.02
+          : pas * 0.34 + imp * 0.22 + act * 0.15 + sho * 0.14 + clu * 0.11 + def * 0.04
   );
 
   let topStyle =
@@ -5432,7 +5432,7 @@ async function syncRoomStatusToWeb(force = false) {
     ? { red: [...(game.penalty.results[0] || [])], blue: [...(game.penalty.results[1] || [])] }
     : null;
 
-  await postToWebApi("/api/room-status", {
+  const statusRes = await postToWebApi("/api/room-status", {
     room_name: ROOM_NAME,
     room_url: liveUrl,
     mode: typeof MODE !== "undefined" ? MODE : "pick",
@@ -5469,6 +5469,13 @@ async function syncRoomStatusToWeb(force = false) {
       afk: afkNames,
     },
   });
+  if (statusRes && Array.isArray(statusRes.roomAnnouncements)) {
+    for (const ann of statusRes.roomAnnouncements) {
+      if (ann && ann.msg) {
+        room.sendAnnouncement(ann.msg, null, ann.color || 0x34D399, ann.style || "bold", ann.sound ?? 1);
+      }
+    }
+  }
 }
 
 function buildFutsalPlayerSyncPayload(auth, parsed, fallbackName) {
@@ -5634,6 +5641,23 @@ async function syncMatchToWeb(evalData, matchTime) {
       }
     : null;
 
+  const redKit = (rsGameState && rsGameState.currentRedKit) || { name: "Đỏ", angle: 0, textColor: 0xffffff, colors: [0xe56e56] };
+  const blueKit = (rsGameState && rsGameState.currentBlueKit) || { name: "Xanh", angle: 0, textColor: 0xffffff, colors: [0x5689e5] };
+  const teamsInfoPayload = {
+    red: {
+      name: redKit.name || "Đỏ",
+      colors: Array.isArray(redKit.colors) && redKit.colors.length > 0 ? redKit.colors : [0xe56e56],
+      textColor: Number.isFinite(redKit.textColor) ? redKit.textColor : 0xffffff,
+      angle: Number.isFinite(redKit.angle) ? redKit.angle : 0,
+    },
+    blue: {
+      name: blueKit.name || "Xanh",
+      colors: Array.isArray(blueKit.colors) && blueKit.colors.length > 0 ? blueKit.colors : [0x5689e5],
+      textColor: Number.isFinite(blueKit.textColor) ? blueKit.textColor : 0xffffff,
+      angle: Number.isFinite(blueKit.angle) ? blueKit.angle : 0,
+    },
+  };
+
   const syncRes = await postToWebApi("/api/matches/sync", {
     matchUid,
     timestamp: new Date().toISOString(),
@@ -5645,6 +5669,7 @@ async function syncMatchToWeb(evalData, matchTime) {
     penRedScore,
     penBlueScore,
     penalty: penaltyPayload,
+    teamsInfo: teamsInfoPayload,
     isClanWar: Boolean(evalData.isClanWar),
     teamClans: evalData.teamClans || {},
     teamAvgElos: { 1: getTeamAvgStars(1), 2: getTeamAvgStars(2) },
