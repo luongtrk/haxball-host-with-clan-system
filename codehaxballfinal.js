@@ -2355,6 +2355,7 @@ function applyResolvedKit(targetTeam, kitItem) {
     rarity: kitItem.rarity,
     effectStyle,
     hasDisc,
+    sourceKitItem: kitItem,
   };
   const nextGk = {
     name: "GK " + resolved.displayName,
@@ -3939,6 +3940,54 @@ async function swapWinningTeamAfterMatch() {
   captains[1] = captains[2];
   captains[2] = tmpCap;
   prevWinner = newWinner;
+  if (rsGameState) {
+    const defaultRed = { name: "Đỏ", angle: 0, textColor: 0xffffff, colors: [0xe56e56], isCustom: false, clanId: null };
+    const defaultRedGk = { name: "GK Đỏ", angle: 0, textColor: 0xffffff, colors: [0x111827] };
+    const defaultBlue = { name: "Xanh", angle: 0, textColor: 0xffffff, colors: [0x5689e5], isCustom: false, clanId: null };
+    const defaultBlueGk = { name: "GK Xanh", angle: 0, textColor: 0xffffff, colors: [0xf8fafc] };
+    const winKit = oldWinner === 1 ? rsGameState.currentRedKit : rsGameState.currentBlueKit;
+    const winGkKit = oldWinner === 1 ? rsGameState.currentRedGkKit : rsGameState.currentBlueGkKit;
+    const oppDefault = newWinner === 1 ? defaultBlue : defaultRed;
+    let nextWinKit = newWinner === 1 ? defaultRed : defaultBlue;
+    let nextWinGkKit = newWinner === 1 ? defaultRedGk : defaultBlueGk;
+    if (winKit && winKit.isCustom) {
+      if (winKit.sourceKitItem && rsKitEffect) {
+        const reResolved = rsKitEffect.resolveSingleTeamKit(winKit.sourceKitItem, newWinner, oppDefault);
+        nextWinKit = {
+          ...winKit,
+          name: reResolved.displayName,
+          angle: reResolved.kit.angle,
+          textColor: reResolved.kit.textColor,
+          colors: reResolved.kit.colors,
+        };
+        nextWinGkKit = {
+          name: "GK " + reResolved.displayName,
+          angle: reResolved.gkKit.angle,
+          textColor: reResolved.gkKit.textColor,
+          colors: reResolved.gkKit.colors,
+        };
+      } else if (!rsKitEffect || !rsKitEffect.kitsClash(winKit, oppDefault)) {
+        nextWinKit = winKit;
+        if (winGkKit) nextWinGkKit = winGkKit;
+      }
+    }
+    if (newWinner === 1) {
+      rsGameState.currentRedKit = nextWinKit;
+      rsGameState.currentRedGkKit = nextWinGkKit;
+      rsGameState.currentBlueKit = defaultBlue;
+      rsGameState.currentBlueGkKit = defaultBlueGk;
+    } else {
+      rsGameState.currentBlueKit = nextWinKit;
+      rsGameState.currentBlueGkKit = nextWinGkKit;
+      rsGameState.currentRedKit = defaultRed;
+      rsGameState.currentRedGkKit = defaultRedGk;
+    }
+    if (rsKitEffect) {
+      rsKitEffect.cancelTeamKitEffect(1);
+      rsKitEffect.cancelTeamKitEffect(2);
+    }
+    applyCurrentTeamKits();
+  }
   room.sendAnnouncement(`🔄 Đội thắng tự động đổi phe sang ${TEAM_NAMES[prevWinner]}!`, null, YELLOW, "bold", 0);
   return winnerIds;
 }
