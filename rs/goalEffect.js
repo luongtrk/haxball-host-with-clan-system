@@ -18,13 +18,13 @@ const shop_1 = require("./shop");
 // HIỆU ỨNG BÀN THẮNG (Goal Effects - Clean & Balanced 60FPS)
 // ==========================================
 exports.EFFECT_NAMES = [
-    "To nhỏ thất thường", // 0
+    "Nhịp Đập Phóng Thu", // 0
     "Attack On Titan", // 1
     "Vòng tròn đồng đội", // 2
     "Bóng 7 sắc cầu vồng", // 3
     "Bom đẩy lùi đối thủ", // 4
-    "Gôn nổ tùm lum", // 5
-    "Vỡ bóng tùm lum", // 6
+    "Công Phá Khung Thành", // 5
+    "Bóng Nổ Mảnh Quang", // 6
     "Pháo hoa di động", // 7
     "Súng máy (Machine Gun)", // 8
     "Hố đen vũ trụ", // 9
@@ -35,7 +35,7 @@ exports.EFFECT_NAMES = [
     "Lốc xoáy cuồng phong", // 14
     "Rainbow Kit (Cầu Vồng)", // 15 (Legendary)
     "Người khổng lồ đồng loạt", // 16
-    "Avatar vui nhộn", // 17
+    "Biểu Cảm Ăn Mừng", // 17
     "Sàn trượt băng nghệ thuật", // 18
     "Trái tim lãng mạn", // 19
     "Khắc chữ EZ siêu ngầu", // 20
@@ -247,6 +247,7 @@ const startRainbowColoring = (start, count, duration, paletteIndex = 0) => {
         step += 24;
     }, intervalTime));
 };
+let savedBallColorBeforeEffect = null;
 const cleanupEffects = (force = true) => {
     // Các timer riêng trong từng effect gọi cleanupEffects(false) — chờ onPositionsReset / onGameStop mới dọn dẹp
     if (!force && activeGoalEffectId !== null)
@@ -279,11 +280,14 @@ const cleanupEffects = (force = true) => {
         }
         catch (_) { }
     }
-    // Khôi phục màu bóng trắng cho Disc 0 nếu bị hiệu ứng đổi màu
-    try {
-        gameState_1.room.setDiscProperties(0, { color: 0xFFFFFF });
+    // Chỉ khôi phục màu bóng gốc khi hiệu ứng đổi màu bóng (case 3) vừa chạy
+    if (savedBallColorBeforeEffect !== null) {
+        try {
+            gameState_1.room.setDiscProperties(0, { color: savedBallColorBeforeEffect });
+        }
+        catch (_) { }
+        savedBallColorBeforeEffect = null;
     }
-    catch (_) { }
     // 🛡️ KHÔI PHỤC KÍCH THƯỚC & AVATAR CẦU THỦ VỀ TRẠNG THÁI GỐC
     if (gameState_1.room && typeof gameState_1.room.getPlayerList === "function") {
         try {
@@ -808,9 +812,14 @@ function celebrationEffect(player_1, effectId_1, game_1, goalPos_1, initialPlaye
                 // 🌈 Bóng 7 Sắc Cầu Vồng (Rainbow Ball - Smooth Color Transition)
                 let originalColor = 0xFFFFFF;
                 try {
-                    originalColor = gameState_1.room.getDiscProperties(0).color;
+                    const ballProps = gameState_1.room.getDiscProperties(0);
+                    if (ballProps && ballProps.color != null)
+                        originalColor = ballProps.color;
                 }
                 catch (e) { }
+                if (savedBallColorBeforeEffect === null) {
+                    savedBallColorBeforeEffect = originalColor;
+                }
                 let step = 0;
                 let rainbowPalette = currentRainbowPalette;
                 let ballInterval = trackEffectInterval(() => {
@@ -833,9 +842,10 @@ function celebrationEffect(player_1, effectId_1, game_1, goalPos_1, initialPlaye
                 trackTimer(setTimeout(() => {
                     clearInterval(ballInterval);
                     try {
-                        gameState_1.room.setDiscProperties(0, { color: originalColor });
+                        gameState_1.room.setDiscProperties(0, { color: savedBallColorBeforeEffect !== null && savedBallColorBeforeEffect !== void 0 ? savedBallColorBeforeEffect : originalColor });
                     }
                     catch (e) { }
+                    savedBallColorBeforeEffect = null;
                     activeGoalEffectId = null;
                 }, 4500));
                 break;

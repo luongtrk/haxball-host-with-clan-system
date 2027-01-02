@@ -5399,7 +5399,7 @@ function computeCardSnapshot(item, posOverride = null) {
     primaryPos = validPos.has(fallback) ? fallback : "CM";
   }
 
-  const PRIOR_GAMES = 5;
+  const PRIOR_GAMES = 12;
   const BASE = 63;
   let denom = games + PRIOR_GAMES;
   let winRate = (wins + PRIOR_GAMES * 0.5) / denom;
@@ -5444,6 +5444,9 @@ function computeCardSnapshot(item, posOverride = null) {
           ? sho * 0.40 + imp * 0.22 + clu * 0.14 + pas * 0.13 + act * 0.09 + def * 0.02
           : pas * 0.34 + imp * 0.22 + act * 0.15 + sho * 0.14 + clu * 0.11 + def * 0.04
   );
+
+  const ovrCap = games < 5 ? 74 : games < 10 ? 80 : games < 20 ? 86 : games < 30 ? 91 : 99;
+  ovr = Math.min(ovr, ovrCap);
 
   let topStyle =
     primaryPos === "GK" ? (cs >= 3 ? "Người Nhện" : "Thủ Môn Quét")
