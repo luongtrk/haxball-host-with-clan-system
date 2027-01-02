@@ -3735,6 +3735,8 @@ function saveStats(matchEval, matchTimeArg = null) {
       item.points = Math.max(0, (item.points || 0) + (ev.eloDelta > 0 ? 1 : 0));
       item.ratingSum = +((item.ratingSum || 0) + ev.matchRating).toFixed(2);
       item.ratingGames = (item.ratingGames || 0) + 1;
+      item.recentRatings = Array.isArray(item.recentRatings) ? item.recentRatings.slice(-4) : [];
+      item.recentRatings.push(Number(ev.matchRating.toFixed(1)));
       if (auth === motmAuth) item.motms++;
 
       if (!WEB_API_URL || !SYNC_API_KEY) {
@@ -5677,6 +5679,8 @@ function buildFutsalPlayerSyncPayload(auth, parsed, fallbackName) {
     motms: Math.max(0, Math.round((parsed && parsed.motms) || 0)),
     winstreak: Math.max(0, Math.round(Math.max((parsed && parsed.winstreak) || 0, (parsed && parsed.maxWinstreak) || 0))),
     avg_rating: avgRating,
+    posCounts: (parsed && parsed.posCounts && typeof parsed.posCounts === "object") ? parsed.posCounts : null,
+    recentRatings: Array.isArray(parsed && parsed.recentRatings) ? parsed.recentRatings.slice(-5) : [],
   };
 }
 
@@ -5757,6 +5761,8 @@ async function syncMatchToWeb(evalData, matchTime) {
       motms: Math.max(0, Math.round((updated && updated.motms) || 0)),
       winstreak: Math.max(0, Math.round(Math.max((updated && updated.winstreak) || 0, (updated && updated.maxWinstreak) || 0))),
       avgRating,
+      posCounts: (updated && updated.posCounts && typeof updated.posCounts === "object") ? updated.posCounts : null,
+      recentRatings: Array.isArray(updated && updated.recentRatings) ? updated.recentRatings.slice(-5) : [],
       ownedEffects: [],
       equippedEffect: eqEff,
       card,
