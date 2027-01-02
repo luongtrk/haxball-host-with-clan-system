@@ -267,37 +267,6 @@ function computeMatchRating(report, opponentScore, options = {}) {
 
   return { rating, rawPoints: rawDelta, unclampedRating, roleBonus: csBonus, winBonus: resultBonus, bonusLabel };
 }
-// ===== HỆ THỐNG ANTI-TOXIC =====
-const BAD_WORDS = ["chịch", "buòi", "buồi", "buoi", "đit", "fucking", "cunt", "dcmm", "đcmm", "me may", "con mẹ mày", "con me may", "loz", "lòn", "lon", "lồn", "cặc", "fuck", "bitch", "shit", "concac", "nigga", "địt", "con cac", "dit", "đmm", "ad ngu", "duma", "đụ", "backy", "namky", "bắc kỳ", "nam kỳ", "namki", "backi", "bac ky", "nam ky", "nam kì", "bắc kì"];
-const MAX_BAD_WORDS = 4;
-let badWordCounts = {};
-
-const SINGLE_BAD_WORDS = new Set(BAD_WORDS.filter(w => !w.includes(" ")));
-const PHRASE_BAD_WORD_REGEXES = BAD_WORDS
-  .filter(w => w.includes(" "))
-  .map(phrase => {
-    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(`(?:^|\\s)${escaped}(?=\\s|$)`);
-  });
-
-function containsBadWords(message) {
-  if (!message) return false;
-  const msg = message.toLowerCase();
-  const words = msg.split(/[\s,.\?!;:'"()\[\]{}<>\/\\|_-]+/).filter(Boolean);
-  for (const word of words) {
-    if (SINGLE_BAD_WORDS.has(word)) return true;
-    const collapsed = word.replace(/(.)\1+/g, "$1");
-    if (SINGLE_BAD_WORDS.has(collapsed)) return true;
-  }
-  if (PHRASE_BAD_WORD_REGEXES.length > 0) {
-    const cleanSpaced = msg.replace(/[,.\?!;:'"()\[\]{}<>\/\\|_-]+/g, " ").replace(/\s+/g, " ").trim();
-    const collapsedSpaced = cleanSpaced.replace(/(.)\1+/g, "$1");
-    for (const regex of PHRASE_BAD_WORD_REGEXES) {
-      if (regex.test(cleanSpaced) || regex.test(collapsedSpaced)) return true;
-    }
-  }
-  return false;
-}
 const GOAL_COMMENTARIES = {
   "-3": [
     "Bàn thắng rút ngắn cách biệt. Tuy nhiên khoảng cách vẫn còn rất lớn.",
@@ -562,6 +531,7 @@ class Game {
     };
     this.penalty = new Penalty();
     this.ballRecords = [];
+    this.saveHighlights = [];
     this.scoreSnapshot = { 1: 0, 2: 0 };
     this.matchDuration = 0;
   }
@@ -591,6 +561,7 @@ class Game {
   }
   reset() {
     this.resetBallRecords();
+    this.saveHighlights = [];
     this.penalty.clear();
     this.teams[1].resetStats();
     this.teams[2].resetStats();
@@ -889,7 +860,7 @@ function clearWarnings(playerConn) {
     saveWarnings();
   }
 }
-var lastMessages = [];
+var chatSpamState = new Map();
 var game = new Game;
 var surrenderVoter = new Surrender;
 var stadium = {
@@ -1115,6 +1086,10 @@ room.onGameTick = function () {
   // =========================================================================
   if (typeof checkCbLimit === "function") {
     checkCbLimit();
+  }
+
+  if (typeof isRecordingActive !== "undefined" && isRecordingActive && !isPaused) {
+    futsalRecordingTicks++;
   }
 
   tickCounter++;
@@ -1849,7 +1824,7 @@ function oversleepCallback(id) {
 
 function penaltyTimeoutCallback() {
   if (!isTakingPenalty) return;
-  room.sendChat("Cầu thủ đã không thực hiện penalty trong thời gian quy định");
+  room.sendAnnouncement("Cầu thủ đã không thực hiện penalty trong thời gian quy định", null, YELLOW, "small", 0);
   game.penalty.push(false);
   takePenalty();
 }
@@ -1904,6 +1879,28 @@ async function updateTeamPlayers() {
     isUpdatingTeams = false; // Mở khóa
   }
 }
+function recordFutsalSaveHighlight(keeperName, defTeam, shotSpeedPxPerTick, distToOwnGoal) {
+  if (!isRecordingActive || !game || !Array.isArray(game.saveHighlights) || game.saveHighlights.length >= 15) return;
+  const shotSpeedKmh = Math.round(((shotSpeedPxPerTick * 60) / 37) * 3.6 * 10) / 10;
+  if (!Number.isFinite(shotSpeedKmh) || shotSpeedKmh < 60 || distToOwnGoal > 260) return;
+  const scores = typeof room.getScores === "function" ? room.getScores() : null;
+  const timeNow = scores ? scores.time : game.matchDuration;
+  const seekSec = Math.max(0, Math.floor(futsalRecordingTicks / 60) - 5);
+  game.saveHighlights.push({
+    type: "big_save",
+    title: "Cứu thua xuất thần",
+    player: String(keeperName || "Thủ môn").slice(0, 40),
+    assist: null,
+    team: defTeam,
+    timeSec: Math.max(0, Math.floor(timeNow || 0)),
+    seekSec,
+    speedKmh: shotSpeedKmh,
+    distMeters: null,
+    scoreText: scores ? `${scores.red}-${scores.blue}` : null,
+    hypeScore: Math.min(95, 72 + Math.round((shotSpeedKmh - 60) * 0.5)),
+  });
+}
+
 function updateBallKick(player) {
   if (!isStatsTrackableMatch() || (player.team !== 1 && player.team !== 2)) return;
 
@@ -2000,6 +1997,7 @@ function updateBallKick(player) {
     currStats.stoppedShots++;
     currStats.xgPrevented = +(currStats.xgPrevented + (prevKick.xg || 0)).toFixed(3);
     currStats.lastSaveAwardTime = currKick.time;
+    recordFutsalSaveHighlight(player.name, currKick.team, prevKick.speed, distToOwnGoal);
   }
 
   if (
@@ -2050,6 +2048,7 @@ function trackBodyBlocks() {
         defStats.stoppedShots++;
         defStats.xgPrevented = +(defStats.xgPrevented + (last.xg || 0)).toFixed(3);
         defStats.lastSaveAwardTime = timeNow;
+        recordFutsalSaveHighlight(p.name, defTeam, last.speed, distToOwnGoal);
       }
       break;
     }
@@ -2084,7 +2083,7 @@ async function updateCaptain(teamId, newCaptain) {
     if (oldCaptainId !== 0 && room.getPlayer(oldCaptainId)) room.setPlayerTeam(oldCaptainId, 0);
   };
 
-  room.sendAnnouncement(`${newCaptain.name} đã được chọn làm đội trưởng của ${TEAM_NAMES[teamId]}`, null, GREEN, "bold", 0);
+  room.sendAnnouncement(`${newCaptain.name} đã được chọn làm đội trưởng của ${TEAM_NAMES[teamId]}`, null, GREEN, "small", 0);
 
   if (isPicking && (pickTurn == teamId)) {
     clearTimeout(timeouts.toPick);
@@ -2487,7 +2486,20 @@ function showStatsFunc(value, player) {
   return false;
 }
 
+const rcCooldowns = new Map();
+
 function rankCardFunc(value, player) {
+  const now = Date.now();
+  const prevAt = rcCooldowns.get(player.id) || 0;
+  if (now - prevAt < 5000) {
+    room.sendAnnouncement("⏳ Vui lòng đợi vài giây trước khi dùng lại !rc.", player.id, YELLOW, "small", 0);
+    return false;
+  }
+  rcCooldowns.set(player.id, now);
+  if (rcCooldowns.size > 200) {
+    const oldest = rcCooldowns.keys().next().value;
+    if (oldest !== undefined) rcCooldowns.delete(oldest);
+  }
   let showPlayer;
   if (!value) {
     showPlayer = player;
@@ -2656,7 +2668,7 @@ function specFunc(value, player) {
   let isCap = (player.id === captains[1]) ? 1 : (player.id === captains[2]) ? 2 : 0;
   if (isCap !== 0) {
     updateCaptain(isCap);
-    if (isPicking) room.sendChat(`⚠️ Đội trưởng ${TEAM_NAMES[isCap]} đã xin ra ghế dự bị. Đang chuyển quyền cho người khác...`);
+    if (isPicking) room.sendAnnouncement(`⚠️ Đội trưởng ${TEAM_NAMES[isCap]} đã xin ra ghế dự bị. Đang chuyển quyền cho người khác...`, null, YELLOW, "small", 0);
   }
 
   room.setPlayerTeam(player.id, 0);
@@ -2960,7 +2972,7 @@ function muteFunc(value, player) {
     : `${toPlayer.name} đã bị cấm chat trong ${period} phút bởi ${player.name}`;
   log(`${toPlayer.name} was muted by ${player.name} (duration: ${period}m, reason: ${reason})`);
   if (reason) msg += `: ${reason}`;
-  room.sendAnnouncement(msg, null, RED, "bold", 0);
+  room.sendAnnouncement(msg, null, RED, "small-bold", 0);
   return false;
 }
 
@@ -3213,7 +3225,7 @@ function afkFunc(value, player) {
     let isCap = (player.id === captains[1]) ? 1 : (player.id === captains[2]) ? 2 : 0;
     if (isCap !== 0) {
       updateCaptain(isCap);
-      if (isPicking) room.sendChat(`⚠️ Đội trưởng ${TEAM_NAMES[isCap]} đã treo máy (AFK). Đang chuyển quyền cho người khác...`);
+      if (isPicking) room.sendAnnouncement(`⚠️ Đội trưởng ${TEAM_NAMES[isCap]} đã treo máy (AFK). Đang chuyển quyền cho người khác...`, null, YELLOW, "small", 0);
     }
 
     afkList.add(player.id);
@@ -3455,7 +3467,7 @@ function updateGoalStats(team) {
   if (!shot) return;
 
   if (result.isOwnGoal) {
-    room.sendChat(`Một bàn phản lưới nhà do sai lầm của ${getTag(shot.player.name)}`);
+    room.sendAnnouncement(`Một bàn phản lưới nhà do sai lầm của ${getTag(shot.player.name)}`, null, 0xF87171, "small", 0);
     return;
   }
 
@@ -3480,7 +3492,7 @@ function updateGoalStats(team) {
       comment = comment.concat(", ", `đường kiến tạo từ ${getTag(assist.player.name)}`);
     };
   };
-  room.sendChat(comment);
+  room.sendAnnouncement(comment, null, 0xE2E8F0, "small", 0);
 
   let speed = convertToMeters(getDistance(shot.properties.xspeed, shot.properties.yspeed) * 60);
   let distance = convertToMeters(getDistance(shot.properties.x - ballPosition.x, shot.properties.y - ballPosition.y));
@@ -3560,6 +3572,7 @@ function evaluateMatch(matchTime, switchedSidesAuths = null) {
     let myAvgElo = teamAvgElo[teamId];
     let expectedScore = 1 / (1 + Math.pow(10, (oppAvgElo - myAvgElo) / 400));
     let teamEntries = Object.entries(game.teams[teamId].players);
+    let teamPositions = assignTeamOrderPositions(teamEntries, teamId);
     let gkAuth = null;
     let cbAuth = null;
     if (teamEntries.length > 0) {
@@ -3669,6 +3682,7 @@ function evaluateMatch(matchTime, switchedSidesAuths = null) {
         msgColor,
         icons,
         nextWinstreak,
+        matchPos: teamPositions[auth] || inferPosFromDepth(report.meanPosition, teamId),
       };
     }
   }
@@ -3712,7 +3726,7 @@ function saveStats(matchEval, matchTimeArg = null) {
       if (teamId == prevWinner && ev.isEligible) item.wins++;
       item.winstreak = ev.nextWinstreak;
       item.maxWinstreak = Math.max(item.maxWinstreak || 0, ev.nextWinstreak || 0);
-      let matchPos = inferPosFromDepth(report.meanPosition, teamId);
+      let matchPos = (ev && ev.matchPos) || inferPosFromDepth(report.meanPosition, teamId);
       if (!item.posCounts || typeof item.posCounts !== "object") item.posCounts = {};
       item.posCounts[matchPos] = (item.posCounts[matchPos] || 0) + 1;
       item.lastPos = matchPos;
@@ -3746,7 +3760,7 @@ function saveStats(matchEval, matchTimeArg = null) {
   }
 
   if (bountyClaimed) {
-    room.sendAnnouncement(`🎯 Phá chuỗi ${bountyVictimNames.join(", ")}! Đội ${TEAM_NAMES[prevWinner]} thắng trận!`, null, 0xFFD700, "bold", 2);
+    room.sendAnnouncement(`🎯 Phá chuỗi ${bountyVictimNames.join(", ")}! Đội ${TEAM_NAMES[prevWinner]} thắng trận!`, null, 0xFFD700, "small-bold", 2);
   }
 
   let newBounties = [];
@@ -3757,7 +3771,7 @@ function saveStats(matchEval, matchTimeArg = null) {
     }
   }
   if (newBounties.length > 0) {
-    room.sendAnnouncement(`🔥 ${newBounties.join(", ")} đạt chuỗi ${BOUNTY_MIN_STREAK} thắng liên tiếp!`, null, 0xFF4444, "bold", 2);
+    room.sendAnnouncement(`🔥 ${newBounties.join(", ")} đạt chuỗi ${BOUNTY_MIN_STREAK} thắng liên tiếp!`, null, 0xFF4444, "small-bold", 2);
   }
 
   // Local Clan & Daily/Monthly stats removed; managed centrally on Web HAXLOR.
@@ -3796,7 +3810,7 @@ function reportStats(matchEval) {
   } else {
     time = (room.getScores() && room.getScores().time) || 0;
   };
-  room.sendAnnouncement(scoreline, null, YELLOW, "bold", 0);
+  room.sendAnnouncement(scoreline, null, YELLOW, "small-bold", 0);
 
   let stats = game.getStats();
   let evalData = matchEval || evaluateMatch(time);
@@ -3860,41 +3874,67 @@ function celebrateGoal(team) {
     if (comments) comment = comments[Math.floor(Math.random() * comments.length)];
   };
 
-  room.sendChat(`⚽ ${scream} [${scoreline}] - ${comment}`);
+  room.sendAnnouncement(`⚽ ${scream} [${scoreline}] - ${comment}`, null, 0x34D399, "small-bold", 0);
 }
 
 
 function celebratePenalty(team) {
   if (team == 1) {
-    room.sendChat(randomChoice(PENALTY_GOAL_COMMENTARIES));
+    room.sendAnnouncement(randomChoice(PENALTY_GOAL_COMMENTARIES), null, 0x34D399, "small", 0);
   } else {
-    room.sendChat(randomChoice(PENALTY_MISS_COMMENTARIES));
+    room.sendAnnouncement(randomChoice(PENALTY_MISS_COMMENTARIES), null, 0xF87171, "small", 0);
   };
 }
 
 function checkSpam(player, message) {
-  let time = new Date().getTime();
-  if (
-    (lastMessages.length >= 4) &&
-    (message === lastMessages[0][0]) &&
-    (message === lastMessages[1][0]) &&
-    (message === lastMessages[2][0]) &&
-    (message === lastMessages[3][0]) &&
-    (time - lastMessages[0][2] < 8000)
-  ) {
-    muteFunc(`${getTag(player.name)} 1 Spam`, room.getPlayer(0));
-    return true;
-  } else if (
-    (lastMessages.length == 4) &&
-    (lastMessages.every(message => message[1] == player.id)) &&
-    (time - lastMessages[3][2] < 8000)
-  ) {
-    muteFunc(`${getTag(player.name)} 1 Nhắn quá nhanh`, room.getPlayer(0));
-    return true;
-  };
-  lastMessages.unshift([message, player.id, time]);
-  if (lastMessages.length > 5) lastMessages.pop();
-  return false;
+  const now = Date.now();
+  const key = getAuth(player.id) || getConn(player.id) || String(player.id);
+  let st = chatSpamState.get(key);
+  if (!st) {
+    if (chatSpamState.size > 500) {
+      const oldestKey = chatSpamState.keys().next().value;
+      if (oldestKey !== undefined) chatSpamState.delete(oldestKey);
+    }
+    st = { times: [], lastNorm: "", lastDupAt: 0, dupCount: 0, strikes: 0, lastStrikeAt: 0 };
+    chatSpamState.set(key, st);
+  }
+  if (st.lastStrikeAt && now - st.lastStrikeAt > 5 * 60 * 1000) {
+    st.strikes = 0;
+  }
+
+  const norm = String(message || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const isLongOrFloodChar = norm.length > 180 || /(.)\1{14,}/.test(norm);
+
+  st.times = st.times.filter(t => now - t < 6000);
+  st.times.push(now);
+
+  if (norm && norm === st.lastNorm && now - st.lastDupAt < 15000) {
+    st.dupCount++;
+  } else {
+    st.lastNorm = norm;
+    st.dupCount = 1;
+  }
+  st.lastDupAt = now;
+
+  let reason = "";
+  if (isLongOrFloodChar) reason = "Tin nhắn quá dài / spam ký tự";
+  else if (st.times.length >= 5) reason = "Nhắn quá nhanh";
+  else if (st.dupCount >= 3) reason = "Spam lặp lại nội dung";
+  if (!reason) return false;
+
+  st.times = [];
+  st.dupCount = 0;
+  st.strikes++;
+  st.lastStrikeAt = now;
+
+  if (st.strikes >= 2) {
+    setPlayerMute(player.id, 3, `Spam (${reason})`, player.name);
+    room.sendAnnouncement(`🔇 ${player.name} bị cấm chat 3 phút vì ${reason.toLowerCase()}.`, null, RED, "small-bold", 2);
+    st.strikes = 0;
+  } else {
+    room.sendAnnouncement(`⚠️ ${reason}! Vui lòng chậm lại (tái phạm sẽ bị cấm chat 3 phút).`, player.id, YELLOW, "bold", 2);
+  }
+  return true;
 }
 
 function trackAfk() {
@@ -4046,7 +4086,7 @@ async function swapWinningTeamAfterMatch() {
     }
     applyCurrentTeamKits();
   }
-  room.sendAnnouncement(`🔄 Đội thắng tự động đổi phe sang ${TEAM_NAMES[prevWinner]}!`, null, YELLOW, "bold", 0);
+  room.sendAnnouncement(`🔄 Đội thắng tự động đổi phe sang ${TEAM_NAMES[prevWinner]}!`, null, YELLOW, "small-bold", 0);
   return winnerIds;
 }
 
@@ -4155,14 +4195,14 @@ async function takePenalty() {
   if (game.penalty.results.flat(1).length == 10) {
     room.sendChat('Hai đội bước vào loạt sút "Sudden Death" (Cái chết bất ngờ). Mỗi cú sút từ bây giờ đều mang tính chất quyết định!');
   };
-  room.sendChat(`Cầu thủ ${getTag(room.getPlayer(penaltyTaker).name)} bước lên thực hiện quả luân lưu.`);
+  room.sendAnnouncement(`Cầu thủ ${getTag(room.getPlayer(penaltyTaker).name)} bước lên thực hiện quả luân lưu.`, null, 0xCBD5E1, "small", 0);
   room.sendAnnouncement(`Bạn có ${PENALTY_TIMEOUT} giây để thực hiện cú sút.`, penaltyTaker, 0x00FFFF, "bold", 2);
   timeouts.toTakePenalty = setTimeout(penaltyTimeoutCallback, PENALTY_TIMEOUT * 1000);
 }
 
 async function randPlayers(winnerIds = null) {
   let predictionWinners = getPredictionWinners();
-  (predictionWinners.length != 0) && room.sendChat(`Chúc mừng ${predictionWinners.map(winner => getTag(winner.name)).join(", ")} đã dự đoán đúng tỉ số và nhận được 1 suất đá chính`);
+  (predictionWinners.length != 0) && room.sendAnnouncement(`Chúc mừng ${predictionWinners.map(winner => getTag(winner.name)).join(", ")} đã dự đoán đúng tỉ số và nhận được 1 suất đá chính`, null, GREEN, "small", 0);
 
   let players = getNonAfkPlayers();
   const isPrevWin = (p) => winnerIds ? winnerIds.has(p.id) : p.team == prevWinner;
@@ -4220,7 +4260,7 @@ async function pickPlayers(winnerIds = null) {
   // Đổi đội trưởng cho đội thua
   let captain = getPredictionWinners()[0];
   if (captain !== undefined) {
-    room.sendChat(`Chúc mừng ${getTag(captain.name)} đã dự đoán đúng tỉ số và nhận được chiếc băng đội trưởng`);
+    room.sendAnnouncement(`Chúc mừng ${getTag(captain.name)} đã dự đoán đúng tỉ số và nhận được chiếc băng đội trưởng`, null, GREEN, "small", 0);
   } else {
     captain = (afkList.has(selectedCaptain) ? null : room.getPlayer(selectedCaptain)) || players.find(player => player.team == 0);
     selectedCaptain = null;
@@ -4366,7 +4406,7 @@ function handlePostGame(winner) {
   let MIN_MATCH_TIME = 40; // Tối thiểu 40s mới tính trận
 
   if (matchTime < MIN_MATCH_TIME && stadium.name !== "penalty") {
-    room.sendChat(`Trận kết thúc quá sớm (${Math.floor(matchTime)}s), không tính kết quả.`);
+    room.sendAnnouncement(`Trận kết thúc quá sớm (${Math.floor(matchTime)}s), không tính kết quả.`, null, YELLOW, "small", 0);
     stopRecordingIfActive(); // 🛡️ VÁ LỖI TRÀN RAM: Xả RAM khi trận hủy sớm
     return;
   }
@@ -4471,12 +4511,12 @@ function handlePostGame(winner) {
       });
 
     } else {
-      room.sendChat("Trận bị hủy do không đủ người hợp lệ.");
+      room.sendAnnouncement("Trận bị hủy do không đủ người hợp lệ.", null, YELLOW, "small", 0);
       stopRecordingIfActive(); // 🛡️ VÁ LỖI TRÀN RAM: Xả RAM khi team bị unbalance
     }
   } else {
     if (stadium.name === "5v5" || stadium.name === "penalty") {
-      room.sendChat("Không đủ người chơi tối thiểu để tính trận.");
+      room.sendAnnouncement("Không đủ người chơi tối thiểu để tính trận.", null, YELLOW, "small", 0);
     }
     stopRecordingIfActive(); // 🛡️ VÁ LỖI TRÀN RAM: Xả RAM cho map 1v1, 3v3, training
   }
@@ -4494,7 +4534,7 @@ room.onPlayerJoin = async function (player) {
   if (SUPER_ADMIN_AUTHS.includes(player.auth)) {
     room.setPlayerAdmin(player.id, true);
     setTimeout(() => {
-      room.sendAnnouncement(`👑 NHA VUA ${player.name} DA DEN! SAY HI TO NHÀ VUA! 👑`, null, 0xFBFC92, "bold", 2);
+      room.sendAnnouncement(`👑 NHA VUA ${player.name} DA DEN! SAY HI TO NHÀ VUA! 👑`, null, 0xFBFC92, "small-bold", 2);
     }, 500);
   }
   initiateChat(player);
@@ -4798,39 +4838,6 @@ room.onPlayerChat = function (player, message) {
     return false;
   }
 
-  let playerKey = getAuth(player.id) || getConn(player.id) || player.id;
-
-  // =========================================================================
-  // 🛑 BỘ LỌC TỪ NGỮ CHỬI BẬY & AUTO-MUTE
-  // =========================================================================
-  let containsBadWord = containsBadWords(message);
-
-  if (containsBadWord) {
-    if (typeof badWordCounts === 'undefined') badWordCounts = {};
-    let now = Date.now();
-    let bwEntry = badWordCounts[playerKey];
-    if (!bwEntry || (now - bwEntry.lastWarnedAt >= WARNING_RESET_MS)) {
-      bwEntry = { count: 0, lastWarnedAt: now };
-    }
-    bwEntry.count += 1;
-    bwEntry.lastWarnedAt = now;
-    badWordCounts[playerKey] = bwEntry;
-    let count = bwEntry.count;
-    let maxBadWords = typeof MAX_BAD_WORDS !== 'undefined' ? MAX_BAD_WORDS : 3;
-
-    if (count > maxBadWords) {
-      setPlayerMute(player.id, 10, "Chửi bậy", player.name);
-      room.sendAnnouncement(`🔇 ${player.name} bị cấm chat 10 phút vì chửi bậy.`, null, 0xFF0000, "bold", 2);
-      delete badWordCounts[playerKey];
-    } else {
-      room.sendAnnouncement(`⚠️ Cảnh báo ngôn từ (${count}/${maxBadWords}): không chửi bậy.`, player.id, 0xFFCC00, "bold", 2);
-      if (count === maxBadWords) {
-        room.sendAnnouncement("⚠️ Lần cuối! Thêm 1 lần nữa sẽ bị cấm chat 10 phút.", player.id, 0xFF0000, "bold", 2);
-      }
-    }
-    return false;
-  }
-
   const chatCmdAlias = message.startsWith("!") ? message.substring(1).split(/\s+/)[0].toLowerCase() : "";
   if (!message.startsWith("!") || (typeof COMMANDS_TO_VALIDATE !== 'undefined' && COMMANDS_TO_VALIDATE.includes(chatCmdAlias))) {
     let muteEntry = getMuteEntry(player.id);
@@ -4945,6 +4952,7 @@ room.onTeamVictory = function (scores) {
 }
 
 var futsalMatchStartGen = 0;
+var futsalRecordingTicks = 0;
 
 room.onGameStart = function (byPlayer) {
   futsalMatchStartGen++;
@@ -5101,6 +5109,7 @@ room.onGameStart = function (byPlayer) {
     if (isRecordingActive) stopRecordingIfActive();
     pendingMatchReplay = null;
     if (WEB_API_URL && SYNC_API_KEY && SAVE_RECORDINGS && stadium && stadium.name === "5v5" && players.length >= MIN_PLAYERS_FOR_STATS * 2) {
+      futsalRecordingTicks = 0;
       room.startRecording();
       isRecordingActive = true;
     }
@@ -5146,7 +5155,7 @@ room.onGameStop = async function (byPlayer) {
 
   // Nếu Admin chủ động bấm Stop bằng tay thì hủy ghi hình và dừng
   if ((byPlayer !== null) && (byPlayer.id != 0)) {
-    room.sendChat("Trận đấu đã bị hủy bỏ bởi Admin");
+    room.sendAnnouncement("Trận đấu đã bị hủy bỏ bởi Admin", null, YELLOW, "small", 0);
     stopRecordingIfActive();
     postGameHandled = false;
     return; // Đã xóa dòng midGamePick.active thừa ở đây vì đã dọn dẹp ở trên
@@ -5407,13 +5416,51 @@ function inferPosFromDepth(meanPos, teamId) {
   let goalX = getGoalLineX();
   if (!goalX || !Number.isFinite(meanPos) || (teamId !== 1 && teamId !== 2)) return "CM";
   let attDepth = ((teamId === 1 ? 1 : -1) * meanPos) / goalX;
-  if (attDepth <= -0.62) return "GK";
-  if (attDepth <= -0.30) return "CB";
-  if (attDepth <= -0.10) return "CDM";
-  if (attDepth <= 0.12) return "CM";
-  if (attDepth <= 0.30) return "CAM";
-  if (attDepth <= 0.48) return "CF";
+  if (attDepth <= -0.60) return "GK";
+  if (attDepth <= -0.28) return "CB";
+  if (attDepth <= -0.08) return "CDM";
+  if (attDepth <= 0.10) return "CM";
+  if (attDepth <= 0.22) return "CAM";
   return "ST";
+}
+
+function assignTeamOrderPositions(teamEntries, teamId) {
+  const out = {};
+  if (!Array.isArray(teamEntries) || teamEntries.length === 0 || (teamId !== 1 && teamId !== 2)) return out;
+  const active = teamEntries.filter(([, r]) => r && (r.positionTicks || 0) >= 15 && Number.isFinite(r.meanPosition));
+  if (active.length <= 1) {
+    for (const [auth, r] of teamEntries) {
+      out[auth] = inferPosFromDepth(r && r.meanPosition, teamId);
+    }
+    return out;
+  }
+  active.sort((a, b) => (teamId === 1 ? a[1].meanPosition - b[1].meanPosition : b[1].meanPosition - a[1].meanPosition));
+  const n = active.length;
+  const goalX = getGoalLineX();
+  for (let i = 0; i < n; i++) {
+    const [auth, r] = active[i];
+    let pos = "CM";
+    if (n === 2) {
+      pos = i === 0 ? "GK" : "ST";
+    } else if (n === 3) {
+      pos = i === 0 ? "GK" : i === 2 ? "ST" : "CM";
+    } else if (n === 4) {
+      pos = i === 0 ? "GK" : i === 1 ? "CB" : i === 3 ? "ST" : "CM";
+    } else {
+      if (i === 0) pos = "GK";
+      else if (i === 1) pos = "CB";
+      else if (i === n - 1) pos = "ST";
+      else {
+        const attDepth = goalX ? (((teamId === 1 ? 1 : -1) * r.meanPosition) / goalX) : 0;
+        pos = i === n - 2 ? (attDepth >= 0.05 ? "CAM" : "CM") : (attDepth < 0 ? "CDM" : "CM");
+      }
+    }
+    out[auth] = pos;
+  }
+  for (const [auth, r] of teamEntries) {
+    if (!out[auth]) out[auth] = inferPosFromDepth(r && r.meanPosition, teamId);
+  }
+  return out;
 }
 
 function clampCardStat(v) {
@@ -5439,13 +5486,18 @@ function computeCardSnapshot(item, posOverride = null) {
   let ratingSum = Number(item && item.ratingSum) || 0;
 
   let validPos = new Set(["GK", "CB", "CDM", "CM", "CAM", "CF", "ST"]);
-  let lastPos = item && validPos.has(item.lastPos) ? item.lastPos : null;
+  let rawLastPos = item && validPos.has(item.lastPos) ? item.lastPos : null;
+  let lastPos = rawLastPos === "CF" ? "ST" : rawLastPos;
   let primaryPos = null;
   if (item && item.posCounts && typeof item.posCounts === "object") {
-    let bestCount = 0;
+    const mergedCounts = {};
     for (const [k, rawCnt] of Object.entries(item.posCounts)) {
       if (!validPos.has(k)) continue;
-      let cnt = Math.max(0, Number(rawCnt) || 0);
+      const normK = k === "CF" ? "ST" : k;
+      mergedCounts[normK] = (mergedCounts[normK] || 0) + Math.max(0, Number(rawCnt) || 0);
+    }
+    let bestCount = 0;
+    for (const [k, cnt] of Object.entries(mergedCounts)) {
       if (cnt > bestCount || (cnt > 0 && cnt === bestCount && k === lastPos)) {
         bestCount = cnt;
         primaryPos = k;
@@ -5661,7 +5713,7 @@ async function syncMatchToWeb(evalData, matchTime) {
   let enrichedPlayers = Object.entries(evalData.players).map(([auth, ev]) => {
     let report = ev.report || {};
     let updated = getStats(auth);
-    let pos = inferPosFromDepth(report.meanPosition, ev.teamId);
+    let pos = (ev && ev.matchPos) || inferPosFromDepth(report.meanPosition, ev.teamId);
     let eloAfter = Number.isFinite(ev.eloAfter) ? ev.eloAfter : getPlayerElo(updated);
     let eloDelta = Number.isFinite(ev.eloDelta) ? ev.eloDelta : Math.round(ev.pointsEarned || 0);
     let eloBefore = Number.isFinite(ev.eloBefore) ? ev.eloBefore : Math.max(0, eloAfter - eloDelta);
@@ -5786,6 +5838,7 @@ async function syncMatchToWeb(evalData, matchTime) {
     xg: teamStats.xg || [0, 0],
     fastestShot: matchFastestShot,
     longestGoal: matchLongestGoal,
+    highlights: Array.isArray(game.saveHighlights) ? game.saveHighlights : [],
     motmAuth: evalData.motmAuth || null,
     players: enrichedPlayers,
   });
