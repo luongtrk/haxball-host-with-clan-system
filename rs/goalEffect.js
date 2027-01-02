@@ -247,7 +247,6 @@ const startRainbowColoring = (start, count, duration, paletteIndex = 0) => {
         step += 24;
     }, intervalTime));
 };
-let savedBallColorBeforeEffect = null;
 const cleanupEffects = (force = true) => {
     // Các timer riêng trong từng effect gọi cleanupEffects(false) — chờ onPositionsReset / onGameStop mới dọn dẹp
     if (!force && activeGoalEffectId !== null)
@@ -280,14 +279,11 @@ const cleanupEffects = (force = true) => {
         }
         catch (_) { }
     }
-    // Chỉ khôi phục màu bóng gốc nếu hiệu ứng đổi màu bóng (case 3) vừa chạy
-    if (savedBallColorBeforeEffect !== null) {
-        try {
-            gameState_1.room.setDiscProperties(0, { color: savedBallColorBeforeEffect });
-        }
-        catch (_) { }
-        savedBallColorBeforeEffect = null;
+    // Khôi phục màu bóng trắng cho Disc 0 nếu bị hiệu ứng đổi màu
+    try {
+        gameState_1.room.setDiscProperties(0, { color: 0xFFFFFF });
     }
+    catch (_) { }
     // 🛡️ KHÔI PHỤC KÍCH THƯỚC & AVATAR CẦU THỦ VỀ TRẠNG THÁI GỐC
     if (gameState_1.room && typeof gameState_1.room.getPlayerList === "function") {
         try {
@@ -810,14 +806,11 @@ function celebrationEffect(player_1, effectId_1, game_1, goalPos_1, initialPlaye
             }
             case 3: {
                 // 🌈 Bóng 7 Sắc Cầu Vồng (Rainbow Ball - Smooth Color Transition)
-                let originalColor = 0xBDFF80;
+                let originalColor = 0xFFFFFF;
                 try {
-                    const ballProps = gameState_1.room.getDiscProperties(0);
-                    if (ballProps && ballProps.color != null)
-                        originalColor = ballProps.color;
+                    originalColor = gameState_1.room.getDiscProperties(0).color;
                 }
                 catch (e) { }
-                savedBallColorBeforeEffect = originalColor;
                 let step = 0;
                 let rainbowPalette = currentRainbowPalette;
                 let ballInterval = trackEffectInterval(() => {
@@ -843,7 +836,6 @@ function celebrationEffect(player_1, effectId_1, game_1, goalPos_1, initialPlaye
                         gameState_1.room.setDiscProperties(0, { color: originalColor });
                     }
                     catch (e) { }
-                    savedBallColorBeforeEffect = null;
                     activeGoalEffectId = null;
                 }, 4500));
                 break;
