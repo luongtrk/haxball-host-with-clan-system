@@ -2500,18 +2500,76 @@ function rankCardFunc(value, player) {
   }
   let targetAuth = getAuth(showPlayer.id);
   let item = getStats(targetAuth);
-  let card = computeCardSnapshot(item);
-  let avgRating = item.ratingGames > 0 ? (item.ratingSum / item.ratingGames).toFixed(1) : "6.0";
+  let displayName = item.name || showPlayer.name;
   let webHint = WEB_API_URL ? `\nXem thẻ: ${WEB_SITE_URL}/stats/cards?mode=futsal` : "";
 
-  room.sendAnnouncement(
-    `Rank Card ${item.name || showPlayer.name}: OVR ${card.ovr} [${card.primaryPos} - ${card.topStyle}] | ${getPlayerElo(item)} ELO | TB ${avgRating}/10\n` +
-    `SHO ${card.stats.SHO}  PAS ${card.stats.PAS}  DEF ${card.stats.DEF}  IMP ${card.stats.IMP}  ACT ${card.stats.ACT}  CLU ${card.stats.CLU}${webHint}`,
-    player.id,
-    BLUE,
-    "small-bold",
-    0
-  );
+  const sendCard = (name, card, eloVal, avgRatingVal) => {
+    if (!room.getPlayer(player.id)) return;
+    const avgStr = Number.isFinite(Number(avgRatingVal)) ? Number(avgRatingVal).toFixed(1) : "6.0";
+    room.sendAnnouncement(
+      `Rank Card ${name}: OVR ${card.ovr} [${card.primaryPos} - ${card.topStyle}] | ${Math.round(eloVal)} ELO | TB ${avgStr}/10\n` +
+      `SHO ${card.stats.SHO}  PAS ${card.stats.PAS}  ACT ${card.stats.ACT}  DEF ${card.stats.DEF}  IMP ${card.stats.IMP}  CLU ${card.stats.CLU}${webHint}`,
+      player.id,
+      BLUE,
+      "small-bold",
+      0
+    );
+  };
+
+  const sendLocalFallback = () => {
+    let card = computeCardSnapshot(item);
+    let avgRating = item.ratingGames > 0 ? item.ratingSum / item.ratingGames : 6.0;
+    sendCard(displayName, card, getPlayerElo(item), avgRating);
+  };
+
+  const cachedWp = webProfileByAuth.get(targetAuth);
+  if (!WEB_API_URL || !SYNC_API_KEY || typeof fetch !== "function" || (cachedWp && cachedWp.linked === false)) {
+    sendLocalFallback();
+    return false;
+  }
+
+  // Giữ rankCardFunc đồng bộ trả về false để ẩn !rc khỏi chat công khai
+  (async () => {
+    let timer = null;
+    try {
+      if (!syncedLinkedAuths.has(targetAuth)) {
+        const syncRes = await postToWebApi("/api/players/sync", {
+          players: [buildFutsalPlayerSyncPayload(targetAuth, item, showPlayer.name)],
+        });
+        if (syncRes && syncRes.ok) {
+          if (syncedLinkedAuths.size > 5000) syncedLinkedAuths.clear();
+          syncedLinkedAuths.add(targetAuth);
+        }
+      }
+      let opts = { headers: { "x-sync-key": SYNC_API_KEY } };
+      if (typeof AbortController !== "undefined") {
+        let controller = new AbortController();
+        timer = setTimeout(() => controller.abort(), 2500);
+        opts.signal = controller.signal;
+      }
+      const res = await fetch(
+        `${WEB_API_URL}/api/player-profile?auth=${encodeURIComponent(targetAuth)}&name=${encodeURIComponent(showPlayer.name || "")}`,
+        opts
+      );
+      if (res.ok) {
+        const data = await res.json();
+        data._fetchedAt = Date.now();
+        webProfileByAuth.set(targetAuth, data);
+        if (data && data.linked && data.futsalCard) {
+          sendCard(displayName, data.futsalCard, data.futsalCard.elo, data.futsalCard.avgRating);
+          return;
+        }
+      }
+    } catch (_) {
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+    if (cachedWp && cachedWp.linked && cachedWp.futsalCard) {
+      sendCard(displayName, cachedWp.futsalCard, cachedWp.futsalCard.elo, cachedWp.futsalCard.avgRating);
+      return;
+    }
+    sendLocalFallback();
+  })();
   return false;
 }
 
